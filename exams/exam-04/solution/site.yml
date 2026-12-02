@@ -1,0 +1,48 @@
+---
+- name: Déclarer le socle du support
+  ansible.builtin.import_playbook: ../../../projects/18-system-baseline/solution/site.yml
+  vars:
+    p18_hostname: "{{ inventory_hostname }}.help.ex294.test"
+
+- name: Paramétrer la réutilisation
+  ansible.builtin.import_playbook: ../../../projects/19-custom-roles/solution/site.yml
+  vars:
+    p19_environment: assistance
+
+- name: Employer le rôle de collection
+  ansible.builtin.import_playbook: ../../../projects/20-collections-system-roles/solution/site.yml
+  vars:
+    p20_notice: Portail assistance EX294
+
+- name: Livrer le secret sans le journaliser
+  ansible.builtin.import_playbook: ../../../projects/21-ansible-vault/solution/site.yml
+
+- name: Déployer le vhost et sa sonde
+  ansible.builtin.import_playbook: ../../../projects/13-web-systemd/solution/site.yml
+  vars:
+    p13_server_name: aide.ex294.test
+
+- name: Autoriser uniquement la zone de pratique
+  hosts: webservers
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Préparer les outils de filtrage
+      ansible.builtin.dnf:
+        name: [firewalld, python3-firewall]
+        state: present
+    - name: Fixer durablement l’état de firewalld
+      ansible.builtin.systemd_service:
+        name: firewalld
+        state: started
+        enabled: true
+    - name: Autoriser le service annoncé en permanence
+      ansible.posix.firewalld:
+        zone: internal
+        service: http
+        state: enabled
+        permanent: true
+        immediate: true

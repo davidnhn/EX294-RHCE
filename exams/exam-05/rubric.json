@@ -1,0 +1,389 @@
+{
+  "title": "Examen 05 · Dépannage d’un parc installé",
+  "minutes": 240,
+  "criteria": [
+    {
+      "id": "05-A",
+      "title": "Accès HTTP restauré sur le port dédié",
+      "points": 55,
+      "objectives": [
+        "EX294-CORE-FAIL",
+        "EX294-ADM-SERVICE"
+      ],
+      "probes": [
+        {
+          "label": "Page HTTP vérifiée",
+          "hosts": [
+            "web01"
+          ],
+          "argv": [
+            "curl",
+            "--max-time",
+            "5",
+            "-fsS",
+            "http://127.0.0.1:18094/"
+          ],
+          "expect": {
+            "stdout": "Projet 14 web01"
+          }
+        },
+        {
+          "label": "Page HTTP vérifiée",
+          "hosts": [
+            "web02"
+          ],
+          "argv": [
+            "curl",
+            "--max-time",
+            "5",
+            "-fsS",
+            "http://127.0.0.1:18094/"
+          ],
+          "expect": {
+            "stdout": "Projet 14 web02"
+          }
+        },
+        {
+          "label": "httpd enabled",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "systemctl",
+            "is-enabled",
+            "httpd"
+          ],
+          "expect": {
+            "stdout": "enabled"
+          }
+        }
+      ]
+    },
+    {
+      "id": "05-B",
+      "title": "Règles et étiquettes persistantes",
+      "points": 55,
+      "objectives": [
+        "EX294-ADM-FIREWALL",
+        "EX294-ADM-SECURITY"
+      ],
+      "probes": [
+        {
+          "label": "Zone active",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "firewall-cmd",
+            "--zone=internal",
+            "--query-port=18094/tcp"
+          ],
+          "expect": {
+            "stdout": "yes"
+          },
+          "privileged": true
+        },
+        {
+          "label": "Zone permanente",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "firewall-cmd",
+            "--permanent",
+            "--zone=internal",
+            "--query-port=18094/tcp"
+          ],
+          "expect": {
+            "stdout": "yes"
+          },
+          "privileged": true
+        },
+        {
+          "label": "Type HTTP du fichier",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "ls",
+            "-Zd",
+            "/srv/ex294-14/index.html"
+          ],
+          "expect": {
+            "contains": [
+              "httpd_sys_content_t"
+            ]
+          }
+        },
+        {
+          "label": "Mode SELinux",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "getenforce"
+          ],
+          "expect": {
+            "stdout": "Enforcing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "05-C",
+      "title": "Résolution et accès NFS restaurés",
+      "points": 60,
+      "objectives": [
+        "EX294-RHCSA-FS",
+        "EX294-ADM-FS"
+      ],
+      "probes": [
+        {
+          "label": "Le nom est résolu",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "getent",
+            "ahostsv4",
+            "nfs.ex294.test"
+          ],
+          "expect": {
+            "regex": "^(?!192\\.0\\.2\\.10\\b)[0-9.]+\\s+"
+          }
+        },
+        {
+          "label": "Lecture de la source fixe",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "cat",
+            "/mnt/ex294-nfs/catalog.txt"
+          ],
+          "expect": {
+            "stdout": "Catalogue NFS EX294"
+          }
+        },
+        {
+          "label": "Lecture via autofs",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "cat",
+            "/srv/ex294-automount/catalog/catalog.txt"
+          ],
+          "expect": {
+            "stdout": "Catalogue NFS EX294"
+          }
+        },
+        {
+          "label": "Entrée persistante",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "findmnt",
+            "--fstab",
+            "-n",
+            "-o",
+            "SOURCE",
+            "--mountpoint",
+            "/mnt/ex294-nfs"
+          ],
+          "expect": {
+            "contains": [
+              "nfs.ex294.test:/srv/ex294-share16"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "05-D",
+      "title": "Sauvegarde restaurable et planifiée",
+      "points": 55,
+      "objectives": [
+        "EX294-ADM-ARCHIVE",
+        "EX294-ADM-SCHEDULE"
+      ],
+      "probes": [
+        {
+          "label": "Extraction de l’archive à jour",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "tar",
+            "-xOzf",
+            "/var/lib/ex294-17/archive/catalog.tar.gz",
+            "catalog.txt"
+          ],
+          "expect": {
+            "stdout": "Catalogue incident corrigé"
+          },
+          "privileged": true
+        },
+        {
+          "label": "ex294-backup.timer active",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "systemctl",
+            "is-active",
+            "ex294-backup.timer"
+          ],
+          "expect": {
+            "stdout": "active"
+          }
+        },
+        {
+          "label": "ex294-backup.timer enabled",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "systemctl",
+            "is-enabled",
+            "ex294-backup.timer"
+          ],
+          "expect": {
+            "stdout": "enabled"
+          }
+        },
+        {
+          "label": "Tâche cron réparée",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "cat",
+            "/etc/cron.d/ex294-17-catalog"
+          ],
+          "expect": {
+            "contains": [
+              "*/5 * * * * root /usr/local/bin/ex294-backup"
+            ]
+          },
+          "privileged": true
+        }
+      ]
+    },
+    {
+      "id": "05-E",
+      "title": "Délégation ciblée rétablie",
+      "points": 45,
+      "objectives": [
+        "EX294-NODE-BECOME",
+        "EX294-ADM-USERS"
+      ],
+      "probes": [
+        {
+          "label": "Délégation utilisée en tant que compte",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "runuser",
+            "-u",
+            "ex294ops",
+            "--",
+            "sudo",
+            "-n",
+            "/usr/bin/id",
+            "-u"
+          ],
+          "expect": {
+            "stdout": "0"
+          },
+          "privileged": true
+        },
+        {
+          "label": "Propriétaire et mode",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "stat",
+            "-c",
+            "%U:%G %a",
+            "/srv/ex294-support"
+          ],
+          "expect": {
+            "stdout": "root:ex294support 2770"
+          }
+        }
+      ]
+    },
+    {
+      "id": "05-F",
+      "title": "Socle cohérent après redémarrage",
+      "points": 30,
+      "objectives": [
+        "EX294-REBOOT",
+        "EX294-RHCSA-DEPLOY"
+      ],
+      "probes": [
+        {
+          "label": "Réglage CPU mémoire prévu",
+          "hosts": [
+            "web01",
+            "web02",
+            "infra01"
+          ],
+          "argv": [
+            "sysctl",
+            "-n",
+            "vm.swappiness"
+          ],
+          "expect": {
+            "stdout": "20"
+          }
+        },
+        {
+          "label": "chronyd active",
+          "hosts": [
+            "web01",
+            "web02",
+            "infra01"
+          ],
+          "argv": [
+            "systemctl",
+            "is-active",
+            "chronyd"
+          ],
+          "expect": {
+            "stdout": "active"
+          }
+        },
+        {
+          "label": "chronyd enabled",
+          "hosts": [
+            "web01",
+            "web02",
+            "infra01"
+          ],
+          "argv": [
+            "systemctl",
+            "is-enabled",
+            "chronyd"
+          ],
+          "expect": {
+            "stdout": "enabled"
+          }
+        }
+      ]
+    }
+  ]
+}

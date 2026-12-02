@@ -1,0 +1,98 @@
+---
+- name: Ajuster le socle de la médiathèque
+  ansible.builtin.import_playbook: ../../../projects/18-system-baseline/solution/site.yml
+  vars:
+    p18_hostname: "{{ inventory_hostname }}.media.ex294.test"
+    p18_swappiness: 25
+
+- name: Allouer les volumes après vérification du disque
+  ansible.builtin.import_playbook: ../../../projects/15-storage-lvm/solution/site.yml
+  vars:
+    p15_data_size: 3g
+
+- name: Publier le témoin sur le XFS attendu
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Exiger que la donnée aboutisse au montage XFS
+      ansible.builtin.command: findmnt -rn -o FSTYPE --mountpoint /srv/ex294-data
+      register: exam03_mount
+      changed_when: false
+      failed_when: exam03_mount.rc != 0 or exam03_mount.stdout != 'xfs'
+    - name: Publier un fichier d’exercice
+      ansible.builtin.copy:
+        dest: /srv/ex294-data/mediatheque.txt
+        content: "Médiathèque EX294\n"
+        owner: root
+        group: root
+        mode: '0644'
+
+- name: Fournir les deux modes de montage des références
+  ansible.builtin.import_playbook: ../../../projects/16-nfs-network/solution/site.yml
+
+- name: Publier le document HTTP du scénario
+  hosts: webservers
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Installer les paquets nécessaires
+      ansible.builtin.dnf:
+        name: [httpd]
+        state: present
+    - name: Publier un fichier d’exercice
+      ansible.builtin.copy:
+        dest: /var/www/html/mediatheque.txt
+        content: "Médiathèque {{ inventory_hostname }}\n"
+        owner: root
+        group: root
+        mode: '0644'
+    - name: Fixer durablement l’état de httpd
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: started
+        enabled: true
+
+- name: Établir la donnée à sauvegarder
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Préparer le dossier /var/lib/ex294-17
+      ansible.builtin.file:
+        path: /var/lib/ex294-17
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+    - name: Préparer le dossier /var/lib/ex294-17/data
+      ansible.builtin.file:
+        path: /var/lib/ex294-17/data
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+    - name: Publier un fichier d’exercice
+      ansible.builtin.copy:
+        dest: /var/lib/ex294-17/data/catalog.txt
+        content: "Inventaire médiathèque\n"
+        owner: root
+        group: root
+        mode: '0600'
+
+- name: Planifier l’archivage des références
+  ansible.builtin.import_playbook: ../../../projects/17-backup-scheduling/solution/site.yml
+
+- name: Publier un catalogue paramétré
+  ansible.builtin.import_playbook: ../../../projects/19-custom-roles/solution/site.yml
+  vars:
+    p19_environment: mediatheque

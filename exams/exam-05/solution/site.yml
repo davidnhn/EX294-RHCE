@@ -1,0 +1,15 @@
+---
+- name: Converger sur la politique HTTP attendue
+  ansible.builtin.import_playbook: ../../../projects/14-firewalld-selinux/solution/site.yml
+
+- name: Rétablir la résolution et les montages
+  ansible.builtin.import_playbook: ../../../projects/16-nfs-network/solution/site.yml
+
+- name: Mettre à jour la sauvegarde et ses unités
+  ansible.builtin.import_playbook: ../../../projects/17-backup-scheduling/solution/site.yml
+
+- name: Rétablir la délégation sudo validée
+  ansible.builtin.import_playbook: ../../../projects/12-users-groups/solution/site.yml
+
+- name: Appliquer le réglage de mémoire voulu
+  ansible.builtin.import_playbook: ../../../projects/18-system-baseline/solution/site.yml

@@ -4,19 +4,20 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 export ANSIBLE_CONFIG="$PWD/ansible.cfg"
 
-yamllint .github .ansible-lint ansible-navigator.yml requirements.yml inventories lab projects
+yamllint .github .ansible-lint ansible-navigator.yml requirements.yml inventories lab projects exams
 
 # Les imports et l'inventaire ont leurs propres formats. Vérifier la syntaxe des
 # points d'entrée au premier niveau, puis passer les tâches au lint.
 shopt -s nullglob
-playbooks=(projects/*/{starter,solution,tests}/*.yml)
+playbooks=(projects/*/{starter,solution,tests}/*.yml exams/probe.yml exams/exam-*/{setup,solution}/*.yml)
 for playbook in "${playbooks[@]}"; do
     ansible-playbook --syntax-check "$playbook"
 done
 ansible-lint --offline "${playbooks[@]}" lab/tasks/assert-managed.yml
 while IFS= read -r -d '' script; do
     bash -n "$script"
-done < <(find projects scripts -type f -name '*.sh' -print0)
+done < <(find projects scripts exams -type f -name '*.sh' -print0)
+python3 -m unittest discover -s exams/tests
 
 work=$(mktemp -d)
 trap 'rm -f -- "$work/services.txt" "$work/guard.ini" "$work/"*.err; rmdir -- "$work"' EXIT

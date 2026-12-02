@@ -1,0 +1,34 @@
+---
+- name: Mesurer l’état des VM par commandes natives
+  hosts: managed
+  gather_facts: false
+  pre_tasks:
+    - name: Confirmer l’identité du nœud avant les sondes
+      ansible.builtin.import_tasks: ../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Interroger chaque interface de validation
+      # Chaque liste argv est passée directement, sans shell ni expansion de variables.
+      # Un retour non nul est une observation. Le correcteur décide s'il est attendu.
+      ansible.builtin.command:
+        argv: "{{ item.argv }}"
+        expand_argument_vars: false
+      loop: "{{ grader_probes | selectattr('hosts', 'contains', inventory_hostname) | list }}"
+      become: "{{ item.privileged | default(false) | bool }}"
+      register: grader_observations
+      changed_when: false
+      failed_when: false
+      no_log: true
+      environment:
+        LC_ALL: C
+
+    - name: Conserver les preuves dans un dossier temporaire du contrôleur
+      ansible.builtin.template:
+        src: observations.json.j2
+        dest: "{{ grader_directory }}/{{ inventory_hostname }}.json"
+        mode: '0600'
+      delegate_to: localhost
+      become: false
+      no_log: true
+      vars:
+        ansible_connection: local
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"

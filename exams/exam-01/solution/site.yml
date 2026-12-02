@@ -1,0 +1,83 @@
+---
+- name: Rendre les valeurs qui décrivent l’atelier
+  hosts: managed
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Préparer le dossier /var/tmp/ex294-exam01
+      ansible.builtin.file:
+        path: /var/tmp/ex294-exam01
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+    - name: Consigner l’alias stable
+      ansible.builtin.copy:
+        dest: /var/tmp/ex294-exam01/inventory-id
+        content: "{{ inventory_hostname }}\n"
+        owner: root
+        group: root
+        mode: '0644'
+    - name: Calculer le profil à partir de la portée de l’hôte
+      ansible.builtin.copy:
+        dest: /var/tmp/ex294-exam01/profile
+        content: "profile={{ 'front' if 'webservers' in group_names else 'infra' }}\n"
+        owner: root
+        group: root
+        mode: '0644'
+
+- name: Préparer l’atelier web
+  hosts: webservers
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Installer les paquets nécessaires
+      ansible.builtin.dnf:
+        name: [httpd]
+        state: present
+    - name: Distribuer le lanceur du groupe web
+      ansible.builtin.copy:
+        dest: /var/tmp/ex294-exam01/launch.txt
+        content: "Atelier EX294 {{ inventory_hostname }}\n"
+        owner: root
+        group: root
+        mode: '0644'
+    - name: Servir le document d’atelier
+      ansible.builtin.copy:
+        dest: /var/www/html/ex294-exam01.txt
+        content: "Atelier EX294 {{ inventory_hostname }}\n"
+        owner: root
+        group: root
+        mode: '0644'
+    - name: Fixer durablement l’état de httpd
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: started
+        enabled: true
+
+- name: Préparer l’infrastructure de l’atelier
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Installer les paquets nécessaires
+      ansible.builtin.dnf:
+        name: [tree]
+        state: present
+
+    - name: Rendre la liste du groupe par boucle dans le modèle
+      ansible.builtin.template:
+        src: targets.j2
+        dest: /var/tmp/ex294-exam01/targets
+        owner: root
+        group: root
+        mode: '0644'

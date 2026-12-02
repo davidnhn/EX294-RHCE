@@ -1,0 +1,51 @@
+# Examen 03 · Infrastructure d’une médiathèque
+
+**Durée** 240 minutes. **Barème** 300 points.
+
+## État initial
+
+Restaurez 03-ready sur les trois VM et le disque secondaire de 8 Gio. Le disque est vide et son lien by-id a été consigné par l’opérateur. Le siège peut utiliser les dépôts approuvés et les collections téléchargées à l’avance. Les trois VM sont en enforcing.
+
+## Énoncé
+
+### 1 · Socle
+
+Sur chaque VM, utilisez le nom statique `ALIAS.media.ex294.test`, chronyd actif et activé et `vm.swappiness=25` effectif et persistant.
+
+### 2 · Stockage
+
+Sur le disque dédié d’infra01, créez `vg_ex294/lv_data` de 3 Gio avec XFS monté sur `/srv/ex294-data`, et un volume ext4 sous `/srv/ex294-ext4`. Activez et inscrivez dans fstab `vg_ex294/lv_swap`. Déposez le témoin `Médiathèque EX294` dans `/srv/ex294-data/mediatheque.txt` en root:root 0644. Préservez tout autre disque.
+
+### 3 · Distribution
+
+Exportez `/srv/ex294-share16` en lecture seule aux deux web sous `nfs.ex294.test`. Le fichier `catalog.txt` contient `Catalogue NFS EX294`. La lecture réussit dans `/mnt/ex294-nfs` et `/srv/ex294-automount/catalog`. Le premier montage est persistant, le second déclenché à la demande.
+
+### 4 · HTTP
+
+Sur les deux web, Apache activé sert `/mediatheque.txt` avec la ligne `Médiathèque ALIAS`.
+
+### 5 · Archive
+
+Sur infra01, `ex294-backup.timer` génère `/var/lib/ex294-17/archive/catalog.tar.gz`. Une extraction de `catalog.txt` donne `Inventaire médiathèque`.
+
+### 6 · Rôle
+
+Rendez `/var/lib/ex294-catalog/catalog.json` avec les champs JSON `environment` à `mediatheque` et `node` égal à l’alias. Utilisez un rôle réutilisable.
+
+### 7 · Persistance
+
+Prouvez le résultat après redémarrage, dont XFS et NFS, avec SELinux enforcing.
+
+## Réussite
+
+| Compétence | Critère | Points |
+| --- | --- | ---: |
+| 03-A | Socle système persistant | 45 |
+| 03-B | LVM, XFS, ext4 et swap | 60 |
+| 03-C | Partage NFS et autofs | 55 |
+| 03-D | Site et démarrage par systemd | 50 |
+| 03-E | Archive restaurable et timer | 40 |
+| 03-F | Catalogue issu d’un rôle | 30 |
+| 03-G | Sécurité du système et fichiers | 20 |
+
+Vérifiez depuis control avec `python3 exams/grade.py 03`. Conservez les preuves avant et après redémarrage puis après rejeu sur une base restaurée. [Protocole](../README.md) · [Restauration](reset/README.md).

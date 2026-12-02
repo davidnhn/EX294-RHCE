@@ -1,0 +1,121 @@
+---
+- name: Établir le groupe et le contrat d’accès
+  hosts: managed
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Créer le groupe de service
+      ansible.builtin.group:
+        name: ex294svc02
+        state: present
+
+    - name: Créer le compte avec une identité stable
+      ansible.builtin.user:
+        name: ex294exam02
+        uid: 27402
+        groups: ex294svc02
+        append: true
+        create_home: true
+        state: present
+    - name: Préparer le dossier /srv/ex294-exam02
+      ansible.builtin.file:
+        path: /srv/ex294-exam02
+        state: directory
+        owner: root
+        group: ex294svc02
+        mode: '2770'
+    - name: Publier le fichier de politique
+      ansible.builtin.copy:
+        dest: /etc/ex294-exam02.conf
+        content: "tier=ops\nmanaged=true\n"
+        owner: root
+        group: root
+        mode: '0644'
+
+- name: Publier le document HTTP du scénario
+  hosts: webservers
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Installer les paquets nécessaires
+      ansible.builtin.dnf:
+        name: [httpd]
+        state: present
+    - name: Publier un fichier d’exercice
+      ansible.builtin.copy:
+        dest: /var/www/html/ex294-exam02.txt
+        content: "Exploitation EX294\n"
+        owner: root
+        group: root
+        mode: '0644'
+    - name: Fixer durablement l’état de httpd
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: started
+        enabled: true
+
+- name: Rendre HTTP accessible dans la zone privée
+  hosts: webservers
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Installer les paquets nécessaires
+      ansible.builtin.dnf:
+        name: [firewalld, python3-firewall]
+        state: present
+    - name: Fixer durablement l’état de firewalld
+      ansible.builtin.systemd_service:
+        name: firewalld
+        state: started
+        enabled: true
+
+    - name: Déclarer le service HTTP de manière persistante
+      ansible.posix.firewalld:
+        service: http
+        zone: internal
+        state: enabled
+        permanent: true
+        immediate: true
+
+- name: Fournir le jeu de données de sauvegarde
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Préparer le dossier /var/lib/ex294-17
+      ansible.builtin.file:
+        path: /var/lib/ex294-17
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+    - name: Préparer le dossier /var/lib/ex294-17/data
+      ansible.builtin.file:
+        path: /var/lib/ex294-17/data
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+    - name: Préparer la donnée pour la sauvegarde
+      ansible.builtin.copy:
+        dest: /var/lib/ex294-17/data/catalog.txt
+        content: "Catalogue exploitation EX294\n"
+        owner: root
+        group: root
+        mode: '0600'
+
+- name: Planifier et produire les archives
+  ansible.builtin.import_playbook: ../../../projects/17-backup-scheduling/solution/site.yml

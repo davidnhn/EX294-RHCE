@@ -1,0 +1,348 @@
+{
+  "title": "Examen 02 · Administration Linux d’un service",
+  "minutes": 150,
+  "criteria": [
+    {
+      "id": "02-A",
+      "title": "Identité et UID dédiés",
+      "points": 50,
+      "objectives": [
+        "EX294-ADM-USERS"
+      ],
+      "probes": [
+        {
+          "label": "UID fixe",
+          "hosts": [
+            "web01",
+            "web02",
+            "infra01"
+          ],
+          "argv": [
+            "id",
+            "-u",
+            "ex294exam02"
+          ],
+          "expect": {
+            "stdout": "27402"
+          }
+        },
+        {
+          "label": "Groupe de service",
+          "hosts": [
+            "web01",
+            "web02",
+            "infra01"
+          ],
+          "argv": [
+            "id",
+            "-nG",
+            "ex294exam02"
+          ],
+          "expect": {
+            "contains": [
+              "ex294svc02"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "02-B",
+      "title": "Dossier de groupe et fichier géré",
+      "points": 50,
+      "objectives": [
+        "EX294-ADM-SECURITY",
+        "EX294-ADM-FILES"
+      ],
+      "probes": [
+        {
+          "label": "Propriétaire et mode",
+          "hosts": [
+            "web01",
+            "web02",
+            "infra01"
+          ],
+          "argv": [
+            "stat",
+            "-c",
+            "%U:%G %a",
+            "/srv/ex294-exam02"
+          ],
+          "expect": {
+            "stdout": "root:ex294svc02 2770"
+          }
+        },
+        {
+          "label": "Propriétaire et mode",
+          "hosts": [
+            "web01",
+            "web02",
+            "infra01"
+          ],
+          "argv": [
+            "stat",
+            "-c",
+            "%U:%G %a",
+            "/etc/ex294-exam02.conf"
+          ],
+          "expect": {
+            "stdout": "root:root 644"
+          }
+        },
+        {
+          "label": "Politique d’exploitation",
+          "hosts": [
+            "web01",
+            "web02",
+            "infra01"
+          ],
+          "argv": [
+            "cat",
+            "/etc/ex294-exam02.conf"
+          ],
+          "expect": {
+            "stdout": "tier=ops\nmanaged=true"
+          }
+        }
+      ]
+    },
+    {
+      "id": "02-C",
+      "title": "Exploitation Apache",
+      "points": 50,
+      "objectives": [
+        "EX294-ADM-PKG",
+        "EX294-ADM-SERVICE"
+      ],
+      "probes": [
+        {
+          "label": "RPM httpd",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "rpm",
+            "-q",
+            "httpd"
+          ],
+          "expect": {}
+        },
+        {
+          "label": "httpd active",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "systemctl",
+            "is-active",
+            "httpd"
+          ],
+          "expect": {
+            "stdout": "active"
+          }
+        },
+        {
+          "label": "httpd enabled",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "systemctl",
+            "is-enabled",
+            "httpd"
+          ],
+          "expect": {
+            "stdout": "enabled"
+          }
+        },
+        {
+          "label": "Contenu HTTP",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "curl",
+            "--max-time",
+            "5",
+            "-fsS",
+            "http://127.0.0.1/ex294-exam02.txt"
+          ],
+          "expect": {
+            "stdout": "Exploitation EX294"
+          }
+        }
+      ]
+    },
+    {
+      "id": "02-D",
+      "title": "Filtrage réseau et SELinux",
+      "points": 50,
+      "objectives": [
+        "EX294-ADM-FIREWALL",
+        "EX294-ADM-SECURITY"
+      ],
+      "probes": [
+        {
+          "label": "Service autorisé au runtime",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "firewall-cmd",
+            "--zone=internal",
+            "--query-service=http"
+          ],
+          "expect": {
+            "stdout": "yes"
+          },
+          "privileged": true
+        },
+        {
+          "label": "Service autorisé en permanent",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "firewall-cmd",
+            "--permanent",
+            "--zone=internal",
+            "--query-service=http"
+          ],
+          "expect": {
+            "stdout": "yes"
+          },
+          "privileged": true
+        },
+        {
+          "label": "Politique enforcing",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "getenforce"
+          ],
+          "expect": {
+            "stdout": "Enforcing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "02-E",
+      "title": "Archive exploitable",
+      "points": 50,
+      "objectives": [
+        "EX294-ADM-ARCHIVE"
+      ],
+      "probes": [
+        {
+          "label": "Restaurer le contenu de l’archive",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "tar",
+            "-xOzf",
+            "/var/lib/ex294-17/archive/catalog.tar.gz",
+            "catalog.txt"
+          ],
+          "expect": {
+            "stdout": "Catalogue exploitation EX294"
+          },
+          "privileged": true
+        },
+        {
+          "label": "Propriétaire et mode",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "stat",
+            "-c",
+            "%U:%G %a",
+            "/var/lib/ex294-17"
+          ],
+          "expect": {
+            "stdout": "root:root 700"
+          }
+        }
+      ]
+    },
+    {
+      "id": "02-F",
+      "title": "Planification persistante",
+      "points": 50,
+      "objectives": [
+        "EX294-ADM-SCHEDULE",
+        "EX294-REBOOT"
+      ],
+      "probes": [
+        {
+          "label": "ex294-backup.timer enabled",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "systemctl",
+            "is-enabled",
+            "ex294-backup.timer"
+          ],
+          "expect": {
+            "stdout": "enabled"
+          }
+        },
+        {
+          "label": "ex294-backup.timer active",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "systemctl",
+            "is-active",
+            "ex294-backup.timer"
+          ],
+          "expect": {
+            "stdout": "active"
+          }
+        },
+        {
+          "label": "crond active",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "systemctl",
+            "is-active",
+            "crond"
+          ],
+          "expect": {
+            "stdout": "active"
+          }
+        },
+        {
+          "label": "Tâche cron dédiée",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "cat",
+            "/etc/cron.d/ex294-17-catalog"
+          ],
+          "expect": {
+            "contains": [
+              "*/5 * * * * root /usr/local/bin/ex294-backup"
+            ]
+          },
+          "privileged": true
+        }
+      ]
+    }
+  ]
+}

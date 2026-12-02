@@ -1,0 +1,104 @@
+---
+- name: Préparer le socle initial
+  ansible.builtin.import_playbook: ../../../projects/18-system-baseline/solution/site.yml
+
+- name: Préparer le compte de délégation
+  ansible.builtin.import_playbook: ../../../projects/12-users-groups/solution/site.yml
+
+- name: Préparer le service protégé
+  ansible.builtin.import_playbook: ../../../projects/14-firewalld-selinux/solution/site.yml
+
+- name: Préparer le partage sur le réseau privé
+  ansible.builtin.import_playbook: ../../../projects/16-nfs-network/solution/site.yml
+
+- name: Préparer la chaîne de sauvegarde
+  ansible.builtin.import_playbook: ../../../projects/17-backup-scheduling/solution/site.yml
+
+- name: Semer une dérive de contexte sur le second serveur web
+  hosts: web02
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Appliquer une étiquette volontairement inadaptée au fichier d’exercice
+      ansible.builtin.file:
+        path: /srv/ex294-14/index.html
+        setype: var_t
+
+    - name: Démonter uniquement la source NFS fixe du scénario
+      ansible.posix.mount:
+        path: /mnt/ex294-nfs
+        state: unmounted
+
+    - name: Modifier le nom du serveur dans le fichier de laboratoire
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '^.*\s+nfs\.ex294\.test(\s|$)'
+        line: 192.0.2.10 nfs.ex294.test
+
+    - name: Réinitialiser l’état de la carte autofs
+      ansible.builtin.systemd_service:
+        name: autofs
+        state: restarted
+
+- name: Semer une dérive réseau sur le premier serveur web
+  hosts: web01
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Retirer le port d’exercice de la zone privée
+      ansible.posix.firewalld:
+        zone: internal
+        port: 18094/tcp
+        state: disabled
+        permanent: true
+        immediate: true
+
+- name: Semer trois dérives propres à l’infrastructure
+  hosts: infra01
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Désactiver le timer de l’exercice
+      ansible.builtin.systemd_service:
+        name: ex294-backup.timer
+        state: stopped
+        enabled: false
+
+    - name: Retirer la tâche cron qui pourrait régénérer l’archive
+      ansible.builtin.cron:
+        name: ex294-17 catalog
+        user: root
+        cron_file: ex294-17-catalog
+        state: absent
+
+    - name: Retirer la délégation isolée du groupe de support
+      ansible.builtin.file:
+        path: /etc/sudoers.d/72-ex294-support
+        state: absent
+
+    - name: Enregistrer une valeur noyau différente
+      ansible.posix.sysctl:
+        name: vm.swappiness
+        value: '50'
+        sysctl_file: /etc/sysctl.d/85-ex294.conf
+        sysctl_set: true
+        reload: true
+    - name: Modifier la donnée sans actualiser la sauvegarde
+      ansible.builtin.copy:
+        dest: /var/lib/ex294-17/data/catalog.txt
+        content: "Catalogue incident corrigé\n"
+        owner: root
+        group: root
+        mode: '0600'

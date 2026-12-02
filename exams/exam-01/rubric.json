@@ -1,0 +1,282 @@
+{
+  "title": "Examen 01 · Fondamentaux d’un atelier",
+  "minutes": 90,
+  "criteria": [
+    {
+      "id": "01-A",
+      "title": "Inventaire et identité des trois nœuds",
+      "points": 50,
+      "objectives": [
+        "EX294-CORE-INV",
+        "EX294-CONF-GROUP"
+      ],
+      "probes": [
+        {
+          "label": "Identité rendue",
+          "hosts": [
+            "web01"
+          ],
+          "argv": [
+            "cat",
+            "/var/tmp/ex294-exam01/inventory-id"
+          ],
+          "expect": {
+            "stdout": "web01"
+          }
+        },
+        {
+          "label": "Identité rendue",
+          "hosts": [
+            "web02"
+          ],
+          "argv": [
+            "cat",
+            "/var/tmp/ex294-exam01/inventory-id"
+          ],
+          "expect": {
+            "stdout": "web02"
+          }
+        },
+        {
+          "label": "Identité rendue",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "cat",
+            "/var/tmp/ex294-exam01/inventory-id"
+          ],
+          "expect": {
+            "stdout": "infra01"
+          }
+        }
+      ]
+    },
+    {
+      "id": "01-B",
+      "title": "Variables et conditions de groupe",
+      "points": 50,
+      "objectives": [
+        "EX294-CORE-VARS",
+        "EX294-CORE-COND"
+      ],
+      "probes": [
+        {
+          "label": "Profil web",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "cat",
+            "/var/tmp/ex294-exam01/profile"
+          ],
+          "expect": {
+            "stdout": "profile=front"
+          }
+        },
+        {
+          "label": "Profil infrastructure",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "cat",
+            "/var/tmp/ex294-exam01/profile"
+          ],
+          "expect": {
+            "stdout": "profile=infra"
+          }
+        }
+      ]
+    },
+    {
+      "id": "01-C",
+      "title": "Diffusion de fichier avec attributs",
+      "points": 50,
+      "objectives": [
+        "EX294-NODE-FILE",
+        "EX294-ADM-FILES"
+      ],
+      "probes": [
+        {
+          "label": "Lanceur web",
+          "hosts": [
+            "web01"
+          ],
+          "argv": [
+            "cat",
+            "/var/tmp/ex294-exam01/launch.txt"
+          ],
+          "expect": {
+            "stdout": "Atelier EX294 web01"
+          }
+        },
+        {
+          "label": "Lanceur web",
+          "hosts": [
+            "web02"
+          ],
+          "argv": [
+            "cat",
+            "/var/tmp/ex294-exam01/launch.txt"
+          ],
+          "expect": {
+            "stdout": "Atelier EX294 web02"
+          }
+        },
+        {
+          "label": "Propriétaire et mode",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "stat",
+            "-c",
+            "%U:%G %a",
+            "/var/tmp/ex294-exam01/launch.txt"
+          ],
+          "expect": {
+            "stdout": "root:root 644"
+          }
+        },
+        {
+          "label": "Exclusion d’infra01",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "test",
+            "!",
+            "-e",
+            "/var/tmp/ex294-exam01/launch.txt"
+          ],
+          "expect": {}
+        }
+      ]
+    },
+    {
+      "id": "01-D",
+      "title": "Catalogue des cibles et template",
+      "points": 50,
+      "objectives": [
+        "EX294-CORE-LOOP",
+        "EX294-CONTENT-TEMPLATE"
+      ],
+      "probes": [
+        {
+          "label": "Ordre des alias",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "cat",
+            "/var/tmp/ex294-exam01/targets"
+          ],
+          "expect": {
+            "stdout": "web01\nweb02"
+          }
+        }
+      ]
+    },
+    {
+      "id": "01-E",
+      "title": "Paquet distribué et vérifiable",
+      "points": 50,
+      "objectives": [
+        "EX294-ADM-PKG"
+      ],
+      "probes": [
+        {
+          "label": "Paquet tree installé",
+          "hosts": [
+            "infra01"
+          ],
+          "argv": [
+            "rpm",
+            "-q",
+            "tree"
+          ],
+          "expect": {
+            "regex": "^tree-"
+          }
+        }
+      ]
+    },
+    {
+      "id": "01-F",
+      "title": "Service web actif, persistant et accessible",
+      "points": 50,
+      "objectives": [
+        "EX294-ADM-SERVICE",
+        "EX294-PLAY-STATE",
+        "EX294-REBOOT"
+      ],
+      "probes": [
+        {
+          "label": "httpd active",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "systemctl",
+            "is-active",
+            "httpd"
+          ],
+          "expect": {
+            "stdout": "active"
+          }
+        },
+        {
+          "label": "httpd enabled",
+          "hosts": [
+            "web01",
+            "web02"
+          ],
+          "argv": [
+            "systemctl",
+            "is-enabled",
+            "httpd"
+          ],
+          "expect": {
+            "stdout": "enabled"
+          }
+        },
+        {
+          "label": "Page d’atelier",
+          "hosts": [
+            "web01"
+          ],
+          "argv": [
+            "curl",
+            "--max-time",
+            "5",
+            "-fsS",
+            "http://127.0.0.1/ex294-exam01.txt"
+          ],
+          "expect": {
+            "stdout": "Atelier EX294 web01"
+          }
+        },
+        {
+          "label": "Page d’atelier",
+          "hosts": [
+            "web02"
+          ],
+          "argv": [
+            "curl",
+            "--max-time",
+            "5",
+            "-fsS",
+            "http://127.0.0.1/ex294-exam01.txt"
+          ],
+          "expect": {
+            "stdout": "Atelier EX294 web02"
+          }
+        }
+      ]
+    }
+  ]
+}

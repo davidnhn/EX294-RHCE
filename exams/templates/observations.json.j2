@@ -1,0 +1,8 @@
+{
+{% for result in grader_observations.results | default([]) %}
+  {{ result.item.probe_id | to_json }}: {
+    "rc": {{ result.rc | default(255) | int }},
+    "stdout": {{ result.stdout | default('') | to_json }}
+  }{{ "," if not loop.last else "" }}
+{% endfor %}
+}
