@@ -1,0 +1,60 @@
+---
+- name: Déployer un premier site
+  # Ce play est un élément de la liste de plays. hosts choisit un groupe de l'inventaire.
+  hosts: webservers
+  become: true
+  # On collecte uniquement les facts utiles après avoir vérifié l'identité.
+  gather_facts: false
+  any_errors_fatal: true
+  vars:
+    # Variable de play, une chaîne. L'apprenant peut la surcharger avec -e.
+    lab_site_title: EX294 - Premier site
+  pre_tasks:
+    - name: Vérifier l'identité avant modification
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+
+    - name: Lire la famille d'OS et sa version majeure
+      ansible.builtin.setup:
+        # filter est une liste de clés exportées par setup.
+        filter:
+          - ansible_os_family
+          - ansible_distribution_major_version
+
+    - name: Confirmer la cible EL10
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.os_family == 'RedHat'
+          - ansible_facts.distribution_major_version == '10'
+        fail_msg: La solution attend un nœud de laboratoire EL10.
+
+  tasks:
+    - name: Assurer la présence du paquet Apache
+      # Le module compare l'état RPM souhaité et l'état installé. present ne met
+      # pas le paquet à jour si une version installée satisfait déjà la demande.
+      ansible.builtin.dnf:
+        name: httpd
+        state: present
+
+    - name: Publier une page adaptée à l'alias
+      # La barre verticale conserve les lignes. Le rendu échappe le texte fourni
+      # par la variable de titre avant de l'insérer dans le texte HTML.
+      ansible.builtin.copy:
+        content: |
+          <!doctype html>
+          <html lang="fr">
+          <meta charset="utf-8">
+          <title>{{ lab_site_title | e }}</title>
+          <h1>{{ lab_site_title | e }}</h1>
+          <p>Hôte : {{ inventory_hostname | e }}</p>
+          </html>
+        dest: /var/www/html/index.html
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Assurer l'activité du service après démarrage
+      # started converge sur l'état courant. enabled agit sur le démarrage futur.
+      ansible.builtin.service:
+        name: httpd
+        state: started
+        enabled: true

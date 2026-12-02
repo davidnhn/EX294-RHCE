@@ -85,3 +85,11 @@ Les variables de connexion peuvent remplacer les paramètres de configuration et
 ## Préparation
 
 Pendant les dernières séances, utilisez la documentation locale autorisée dans les exercices. Chronométrez la lecture puis commencez par inventorier les hôtes et vérifier leur accès. Après chaque groupe de tâches, observez l’état réel avec une commande native. Gardez du temps pour un deuxième passage, les contrôles de disponibilité et un rejeu sur une base restaurée. Reportez les échecs par compétence dans [PROGRESS.md](../PROGRESS.md).
+
+## Ressources
+
+- Les objectifs publics définissent le périmètre et AU294 documente la cible de formation. [EX294](https://www.redhat.com/en/services/training/ex294-red-hat-certified-engineer-rhce-exam-red-hat-enterprise-linux) · [EX200](https://www.redhat.com/en/services/training/ex200-red-hat-certified-system-administrator-rhcsa-exam) · [AU294](https://www.redhat.com/fr/services/training/au294-red-hat-linux-automation-with-ansible)
+- Pour vérifier une option ou un comportement, consultez la série de Core utilisée par le laboratoire, le guide des playbooks, la documentation de Navigator et les rôles système RHEL 10. [Ansible Core 2.16](https://docs.ansible.com/projects/ansible-core/2.16/) · [Guide des playbooks](https://docs.ansible.com/projects/ansible-core/2.16/playbook_guide/index.html) · [Navigator](https://docs.ansible.com/projects/navigator/) · [RHEL System Roles](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/automating_system_administration_by_using_rhel_system_roles/index)
+- Les travaux pratiques francophones de Stéphane Robert utilisent AlmaLinux 9 et Core 2.18. Vérifiez les paramètres de modules avant d’adapter une technique à 2.16. [Ansible Training](https://github.com/stephrobert/ansible-training)
+- RHCE9Vagrant décrit une topologie de six VM RHEL 9. Ses consignes de mise en place se lisent avec la version et la topologie propres à ce dépôt. [RHCE9Vagrant](https://github.com/RedHatRanger/RHCE9Vagrant)
+- La deuxième édition vidéo de Sander van Vugt accompagne l’examen de 2023. [Pearson IT Certification](https://www.pearsonitcertification.com/store/red-hat-certified-engineer-rhce-ex294-2nd-edition-9780138271657)

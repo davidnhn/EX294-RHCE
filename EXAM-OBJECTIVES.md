@@ -2,7 +2,7 @@
 
 Référentiel consulté le 2 décembre 2026. **HIGH** désigne une compétence à reproduire seul, **MEDIUM** une compétence à mettre en œuvre avec la documentation locale, **LOW** un approfondissement professionnel. Les priorités sont pédagogiques. Red Hat ne fournit pas de pondération publique par objectif.
 
-**Fourni** signifie qu’un exercice et une méthode de vérification figurent dans ce dépôt. **Planifié** désigne un exercice décrit pour un lot ultérieur. La colonne statut décrit les livrables pédagogiques. Pour les preuves réellement exécutées, consultez le [journal de validation](docs/validation.md). Les exercices des lots suivants portent des identifiants prévisionnels. Les intitulés ci-dessous sont reformulés en français.
+**Fourni** signifie qu’un exercice et une méthode de vérification figurent dans ce dépôt. **Partiel** indique qu’une première mise en pratique est fournie et que la ligne comporte des éléments réservés à un lot ultérieur. **Planifié** désigne un exercice à développer. La colonne statut décrit les livrables pédagogiques. Pour les preuves réellement exécutées, consultez le [journal de validation](docs/validation.md). Les exercices des lots suivants portent des identifiants prévisionnels. Les intitulés ci-dessous sont reformulés en français.
 
 ## EX294
 
@@ -20,10 +20,10 @@ Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX
 | EX294-RHCSA-SHELL | Analyser un script simple | HIGH | VM isolées | 01 C | bash -n, test | sortie et codes sur entrées valides et invalides | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-INV | Lire et expliquer un inventaire | HIGH | 00 | 02 E1 | ansible-inventory | groupes et variables attendus | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-MODULE | Appeler un module | HIGH | 00, 02–03 | 04 E1 | ansible.builtin.ping, ansible.builtin.copy | pong et contenu attendu | Seul, documentation locale | [EX294] | Fourni |
-| EX294-CORE-VARS | Utiliser des variables | HIGH | 00, 02–03 | 04 E2; 05 | vars, debug, -e | contenu calculé et priorité | Seul, documentation locale | [EX294] | Planifié |
-| EX294-CORE-FACTS | Exploiter des facts | HIGH | 00, 02–03 | 04 E3; 05 | ansible.builtin.setup | famille et version attendues | Seul, documentation locale | [EX294] | Planifié |
+| EX294-CORE-VARS | Utiliser des variables | HIGH | 00, 02–03 | 04 E2; 05 | vars, debug, -e | contenu calculé et priorité | Seul, documentation locale | [EX294] | Fourni |
+| EX294-CORE-FACTS | Exploiter des facts | HIGH | 00, 02–03 | 04 E3; 05 | ansible.builtin.setup | famille et version attendues | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-LOOP | Écrire une boucle | HIGH | 00, 02–03 | 06 E1 | loop, loop_control | une ressource par item | Seul, documentation locale | [EX294] | Planifié |
-| EX294-CORE-COND | Écrire une condition | HIGH | 00, 02–03 | 06 E2 | when, defined | exécution et omission ciblées | Seul, documentation locale | [EX294] | Planifié |
+| EX294-CORE-COND | Écrire une condition | HIGH | 00, 02–03 | 04 E3; 06 E2 | when, defined | exécution et omission ciblées | Seul, documentation locale | [EX294] | Partiel |
 | EX294-CORE-PLAY | Définir un play | HIGH | 00, 02–03 | 04 E1; 10 | hosts, become | seuls les hôtes ciblés changent | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-FAIL | Traiter les échecs | HIGH | 00, 02–03 | 07 E1–E3 | block, rescue, assert | erreur reproduite et état récupéré | Seul, documentation locale | [EX294] | Planifié |
 | EX294-CORE-PLAYBOOK | Construire un playbook | HIGH | 00, 02–03 | 04 Défi | ansible-playbook | page et service conformes | Seul, documentation locale | [EX294] | Fourni |
@@ -38,8 +38,8 @@ Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX
 | EX294-NODE-BECOME | Configurer l’élévation | HIGH | 00 | 03 E2 | visudo, sudo, become | id -u vaut 0 avec become | Seul, documentation locale | [EX294] | Fourni |
 | EX294-NODE-FILE | Déployer des fichiers | HIGH | 00, 02–03 | 04 E2; 09 | ansible.builtin.copy, stat | contenu et mode attendus | Seul, documentation locale | [EX294] | Fourni |
 | EX294-RUN-TOOLS | Exécuter avec Navigator et ansible-playbook | HIGH | 00, 02–03 | 04 Défi; 22 | ansible-navigator run, ansible-playbook | même état observable via les deux chemins | Seul, documentation locale | [EX294] | Fourni |
-| EX294-RUN-FIND-MODULE | Découvrir et utiliser un module via Navigator | HIGH | 00 | 02 E3; 22 | ansible-navigator doc, collections | invocation valide et résultat vérifié | Seul, documentation locale | [EX294] | Planifié |
-| EX294-RUN-INVENTORY | Examiner un inventaire et configurer Navigator | HIGH | 00 | 02 E3; 22 | ansible-navigator inventory, settings | groupes attendus et runtime confirmé | Seul, documentation locale | [EX294] | Planifié |
+| EX294-RUN-FIND-MODULE | Découvrir et utiliser un module via Navigator | HIGH | 00 | 02 E3; 04 TP; 22 | ansible-navigator doc, collections | invocation valide et résultat vérifié | Seul, documentation locale | [EX294] | Partiel |
+| EX294-RUN-INVENTORY | Examiner un inventaire et configurer Navigator | HIGH | 00 | 02 E3; 22 | ansible-navigator inventory, settings | groupes attendus et runtime confirmé | Seul, documentation locale | [EX294] | Fourni |
 | EX294-GIT-CLONE | Cloner un dépôt | HIGH | 00 | 02 TP; 23 | git clone | remote et HEAD attendus | Seul, documentation locale | [EX294] | Fourni |
 | EX294-GIT-ADD | Ajouter des fichiers au dépôt | HIGH | 00 | 02 TP; 23 | git add, git diff --cached | diff indexé contrôlé | Seul, documentation locale | [EX294] | Fourni |
 | EX294-VSCODE-PUSH | Écrire un playbook et le pousser depuis VS Code | MEDIUM | 00 | 02 TP; 23 | Source Control, git push | commit retrouvé dans un deuxième clone | Seul, documentation locale | [EX294] | Fourni |
@@ -54,16 +54,16 @@ Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX
 | EX294-ROLE-INSTALL | Installer et invoquer un rôle | HIGH | 00, 02–03 | 20 E1 | ansible-galaxy role install | rôle local résolu et exécuté | Seul, documentation locale | [EX294] | Planifié |
 | EX294-COLL-INSTALL | Installer et invoquer une collection | HIGH | 00, 02–03 | 20 E2 | ansible-galaxy collection install | version et FQCN confirmés | Seul, documentation locale | [EX294] | Planifié |
 | EX294-COLL-CONTENT | Utiliser les rôles et modules d’une collection | HIGH | 00, 02–03 | 20 E3 | RHEL System Roles, ansible-doc | configuration et état réel vérifiés | Seul, documentation locale | [EX294] | Planifié |
-| EX294-ADM-PKG | Automatiser les paquets et dépôts | HIGH | 00, 02–03 | 04 TP; 11 | dnf, yum_repository, rpm_key | paquet et dépôt avec GPG | Seul, documentation locale | [EX294] | Planifié |
+| EX294-ADM-PKG | Automatiser les paquets et dépôts | HIGH | 00, 02–03 | 04 TP; 11 | dnf, yum_repository, rpm_key | paquet et dépôt avec GPG | Seul, documentation locale | [EX294] | Partiel |
 | EX294-ADM-SERVICE | Automatiser les services | HIGH | 00, 02–03 | 04 Défi; 08, 13 | service, systemd_service | service actif, activé et rendu HTTP | Seul, documentation locale | [EX294] | Fourni |
 | EX294-ADM-FIREWALL | Automatiser le pare-feu | HIGH | 00, 02–03 | 14 E1 | ansible.posix.firewalld | accès et règle permanente | Seul, documentation locale | [EX294] | Planifié |
 | EX294-ADM-FS | Automatiser les systèmes de fichiers | HIGH | 00, 02–03 | 15 E2; 16 | community.general.filesystem, ansible.posix.mount | type, destination et montage au boot | Seul, documentation locale | [EX294] | Planifié |
 | EX294-ADM-DEVICE | Automatiser les périphériques de stockage | HIGH | 00, 02–03 | 15 E1–E3 | parted, lvg, lvol | PV, VG, LV et taille contrôlés | Seul, documentation locale | [EX294] | Planifié |
-| EX294-ADM-FILES | Automatiser le contenu de fichiers | HIGH | 00, 02–03 | 04 E2; 09 | copy, lineinfile, blockinfile | valeur, contexte et mode exacts | Seul, documentation locale | [EX294] | Planifié |
+| EX294-ADM-FILES | Automatiser le contenu de fichiers | HIGH | 00, 02–03 | 04 E2; 09 | copy, lineinfile, blockinfile | valeur, contexte et mode exacts | Seul, documentation locale | [EX294] | Partiel |
 | EX294-ADM-ARCHIVE | Automatiser l’archivage | HIGH | 00, 02–03 | 17 E1 | community.general.archive, unarchive | restauration et somme identique | Seul, documentation locale | [EX294] | Planifié |
 | EX294-ADM-SCHEDULE | Automatiser la planification | HIGH | 00, 02–03 | 17 E2 | cron, systemd_service | déclenchement réel | Seul, documentation locale | [EX294] | Planifié |
 | EX294-ADM-SECURITY | Automatiser la sécurité | HIGH | 00, 02–03 | 12, 14 | authorized_key, semanage, restorecon | contexte, port, booléen et accès | Seul, documentation locale | [EX294] | Planifié |
-| EX294-ADM-USERS | Automatiser utilisateurs et groupes | HIGH | 00 | 03 TP; 12 | ansible.builtin.user, group | getent, id et sudo | Seul, documentation locale | [EX294] | Planifié |
+| EX294-ADM-USERS | Automatiser utilisateurs et groupes | HIGH | 00 | 03 TP; 12 | ansible.builtin.user, group | getent, id et sudo | Seul, documentation locale | [EX294] | Partiel |
 | EX294-CONTENT-TEMPLATE | Produire une configuration à partir d’un template | HIGH | 00, 02–03 | 09 E2; 13 | ansible.builtin.template | configuration variable, syntaxe native valide | Seul, documentation locale | [EX294] | Planifié |
 | EX294-CONTENT-VAULT | Protéger les données utilisées par un playbook | HIGH | 00, 02–03 | 21 E1–E3 | ansible-vault, --vault-id, no_log | exécution avec secret chiffré et logs propres | Seul, documentation locale | [EX294] | Planifié |
 | EX294-REBOOT | Faire persister l’état demandé | HIGH | 00, 02–03 | 04 Défi; 13–18, 24 | reboot, systemctl, findmnt | nouvel ID de boot et mêmes preuves | Seul, documentation locale | [EX294] | Fourni |

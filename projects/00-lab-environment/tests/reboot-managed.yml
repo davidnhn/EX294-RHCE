@@ -1,0 +1,19 @@
+---
+- name: Redémarrer une VM de laboratoire à la fois
+  hosts: managed
+  gather_facts: false
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  pre_tasks:
+    - name: Exiger une confirmation explicite
+      ansible.builtin.assert:
+        that: lab_reboot_confirm | default(false) | bool
+        fail_msg: "Confirmez le redémarrage avec -e lab_reboot_confirm=true après vérification de la cible."
+    - name: Vérifier l'identité avant le redémarrage
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Redémarrer et vérifier le nouvel ID de boot
+      # reboot utilise l'identité du démarrage, attend le retour de SSH puis exécute un test.
+      ansible.builtin.reboot:
+        reboot_timeout: 300

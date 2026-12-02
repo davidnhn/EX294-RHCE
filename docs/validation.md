@@ -13,9 +13,31 @@
 
 `--check` simule les modules compatibles. Un nouveau paquet peut rester indisponible pour les tâches suivantes en simulation. `--syntax-check` vérifie le chargement du playbook. Une vérification sur VM utilise les commandes et protocoles propres au service. Les changements initiaux peuvent varier suivant le snapshot.
 
+## Rejouer les contrôles
+
+Sur Linux, activez un venv Python 3.12 depuis la racine du dépôt et lancez les mêmes commandes que la [CI GitHub](../.github/workflows/validate.yml).
+
+```bash
+python -m pip install -r requirements-dev.txt -r requirements-navigator.txt
+python -m pip check
+bash scripts/test-static.sh
+ansible-navigator inventory -i inventories/lab/hosts.yml --graph
+ansible-navigator doc ansible.builtin.copy
+ansible-navigator run projects/02-ansible-configuration/solution/playbook.yml -i localhost,
+```
+
+Le script local utilise `visudo` pour le cas invalide. Sur WSL avec un clone dans `/mnt/c`, indiquez le fichier de configuration avec `export ANSIBLE_CONFIG="$PWD/ansible.cfg"` avant les commandes Navigator.
+
+Sur les VM, commencez par le [contrôle de préparation](../projects/00-lab-environment/02-guided-lab.md) exécuté en console. Depuis `control`, suivez l’[amorçage](../projects/03-ssh-bootstrap/02-guided-lab.md) et contrôlez SSH, les attributs de la clé et sudo. Le [défi web](../projects/04-yaml-first-playbooks/05-exam-challenges.md) enchaîne convergence, redémarrage séquentiel et restauration de `03-ready`. Enregistrez la version de RHEL, les versions Ansible, le snapshot et les résultats des contrôles avant et après. Les stations RHCSA qui nécessitent la console, le stockage ou une source locale ont leurs propres preuves.
+
 ## Journal
 
 | Date | Périmètre | Exécution |
 | --- | --- | --- |
 | 2026-12-02 | Lot 0 | Sources officielles EX294, EX200, AU294, RHCE et compatibilité documentaire examinées |
 | 2026-12-02 | Lot 0 | Résolution des versions épinglées sous Ubuntu WSL, Python 3.12.3. Installation des outils et `pip check` réussis |
+| 2026-12-02 | Lot 1, statique | `scripts/test-static.sh` a réussi sous Ubuntu WSL, avec yamllint, neuf appels à `--syntax-check`, ansible-lint sur onze fichiers et `bash -n` |
+| 2026-12-02 | Lot 1, fonctionnel local | Parité INI/YAML, patterns, script RHCSA, playbook local, Navigator en mode natif et cycle Git clone/add/commit/push vers un dépôt bare local vérifiés |
+| 2026-12-02 | Lot 1, scénarios négatifs | Six rejets observés pour les motifs attendus. Groupe erroné, module inconnu, sortie de script incorrecte, reboot sans confirmation, cible locale hors périmètre et fichier sudoers invalide |
+| 2026-12-02 | Lot 1, intégration VM | En attente de quatre VM RHEL 10. Les vérifications SSH, sudo, DNF, systemd, HTTP, idempotence, reboot et restauration sont documentées |
+| 2026-12-02 | CI hébergée | Workflow créé. Ses commandes ont été exécutées sous WSL. Le dépôt local ne comporte pas de remote GitHub |

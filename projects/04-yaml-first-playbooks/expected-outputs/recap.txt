@@ -1,0 +1,8 @@
+Exemple attendu après le deuxième passage. Le total de ok dépend du playbook.
+
+PLAY RECAP
+web01 : ok=9 changed=0 unreachable=0 failed=0 skipped=0 rescued=0 ignored=0
+web02 : ok=9 changed=0 unreachable=0 failed=0 skipped=0 rescued=0 ignored=0
+
+Le contrôle indépendant confirme un RPM httpd, systemd actif et activé, ainsi
+que HTTP 200 avec le titre et l'alias d'inventaire dans le contenu de la page.

@@ -1,0 +1,13 @@
+Exemple attendu, ordre des groupes susceptible de varier.
+
+@all:
+  |--@ungrouped:
+  |--@managed:
+  |  |--@webservers:
+  |  |  |--web01
+  |  |  |--web02
+  |  |--@infrastructure:
+  |  |  |--infra01
+
+Le pattern managed:&webservers:!web02 donne un seul hôte, web01.
+Pour web02, ansible_user vaut automation et web_team vaut platform.

@@ -1,0 +1,4 @@
+Connexion normale : id -un affiche automation.
+Avec sudo : id -u affiche 0.
+ansible.builtin.ping retourne pong pour chaque VM.
+Le test Ansible termine avec changed=0, failed=0 et unreachable=0 par VM.

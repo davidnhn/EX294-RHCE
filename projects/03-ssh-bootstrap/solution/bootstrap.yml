@@ -1,0 +1,63 @@
+---
+- name: Préparer le compte d'automatisation
+  hosts: managed
+  # On se connecte comme labadmin. Les tâches d'écriture s'exécutent comme root.
+  become: true
+  gather_facts: false
+  vars:
+    automation_public_key_path: "~/.ssh/ex294_automation.pub"
+    # lookup est résolu sur le contrôleur. trim retire la fin de ligne du fichier.
+    automation_public_key: "{{ lookup('ansible.builtin.file', automation_public_key_path) | trim }}"
+  pre_tasks:
+    - name: Vérifier la bonne VM avant modification
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+
+    - name: Vérifier le format de la clé de pratique
+      ansible.builtin.assert:
+        that:
+          - automation_public_key is match('^ssh-ed25519 [A-Za-z0-9+/=]+( [^\r\n]*)?$')
+        fail_msg: Fournissez une clé publique Ed25519 sur une seule ligne.
+
+  tasks:
+    - name: Créer le groupe du compte dédié
+      ansible.builtin.group:
+        name: automation
+        state: present
+
+    - name: Créer le compte avec dossier personnel
+      ansible.builtin.user:
+        # Le groupe est principal. Aucun mot de passe de connexion n'est configuré.
+        name: automation
+        group: automation
+        home: /home/automation
+        create_home: true
+        shell: /bin/bash
+        state: present
+
+    - name: Préparer le répertoire SSH
+      ansible.builtin.file:
+        path: /home/automation/.ssh
+        state: directory
+        owner: automation
+        group: automation
+        # Des guillemets conservent le mode comme chaîne octale.
+        mode: '0700'
+
+    - name: Installer la clé publique réservée au laboratoire
+      ansible.builtin.copy:
+        # copy compare le contenu et l'état du fichier avant de remplacer.
+        content: "{{ automation_public_key }}\n"
+        dest: /home/automation/.ssh/authorized_keys
+        owner: automation
+        group: automation
+        mode: '0600'
+
+    - name: Déclarer le sudo de laboratoire
+      ansible.builtin.copy:
+        content: "automation ALL=(root) NOPASSWD: ALL\n"
+        dest: /etc/sudoers.d/90-ex294-automation
+        owner: root
+        group: root
+        mode: '0440'
+        # %s est remplacé par le chemin temporaire. Une erreur laisse l'ancienne version en place.
+        validate: /usr/sbin/visudo -cf %s

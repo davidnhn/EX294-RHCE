@@ -1,0 +1,2 @@
+# Pour un test local avec visudo -cf. Ne pas installer dans /etc/sudoers.d.
+automation ALL=(root NOPASSWD: ALL

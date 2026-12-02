@@ -1,0 +1,10 @@
+---
+# YAML valide. Le module volontairement inexistant donne un échec au syntax-check.
+- name: Diagnostiquer un nom de module
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Appeler un module supposé
+      ansible.builtin.coppy:
+        dest: /tmp/ex294-exemple.txt
+        content: test

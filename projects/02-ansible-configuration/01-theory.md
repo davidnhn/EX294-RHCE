@@ -1,0 +1,7 @@
+# Résolution de configuration et sélection des hôtes
+
+Core charge le premier fichier utilisable parmi `ANSIBLE_CONFIG`, `ansible.cfg` dans le répertoire courant, `~/.ansible.cfg` et `/etc/ansible/ansible.cfg`. Un répertoire courant modifiable par tous empêche le chargement automatique de son fichier. Préférez un clone Linux privé. `ansible --version` affiche le fichier effectif et `ansible-config dump --only-changed` donne les valeurs modifiées avec leur origine. [Configuration officielle](https://docs.ansible.com/projects/ansible-core/2.16/reference_appendices/config.html)
+
+Un alias identifie l’hôte dans les plays. `ansible_host` fournit l’adresse réelle. Les variables communes appartiennent à `group_vars` et les exceptions à `host_vars` situés à côté de la source d’inventaire. Avec cette hiérarchie, `web02` reçoit le même utilisateur que `web01` et une équipe différente. Pour comparer des inventaires, chargez les deux séparément. Charger simultanément les deux fichiers masque un écart de groupe ou de variable.
+
+Navigator a son propre fichier de configuration. Le mode stdout imprime les résultats dans le terminal. Avec EE désactivé, les binaires du venv actif servent à l’exécution. Avec EE activé, l’image choisie fournit un autre runtime. `settings --effective` et la version de Core permettent de vérifier ce qui a réellement été chargé. [Configuration Navigator](https://docs.ansible.com/projects/navigator/settings/)

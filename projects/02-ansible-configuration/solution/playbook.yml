@@ -1,0 +1,11 @@
+---
+- name: Lire l'alias local
+  hosts: localhost
+  # Le runtime gère un hôte local. On peut l'exécuter sans agent SSH ni accès au lab.
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Afficher la cible
+      ansible.builtin.debug:
+        # inventory_hostname désigne le nom utilisé par le play dans l'inventaire.
+        msg: "{{ inventory_hostname }}"

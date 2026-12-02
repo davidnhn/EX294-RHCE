@@ -1,0 +1,48 @@
+---
+- name: Contrôler l'état Apache par RPM, systemd et HTTP
+  hosts: webservers
+  gather_facts: false
+  vars:
+    lab_site_title: EX294 - Premier site
+  pre_tasks:
+    - name: Confirmer l'identité du serveur testé
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Vérifier les propriétés du fichier livré
+      ansible.builtin.stat:
+        path: /var/www/html/index.html
+      register: served_file
+
+    # Les commandes natives observent l'état indépendamment des modules de déploiement.
+    - name: Interroger RPM directement  # noqa: command-instead-of-module
+      ansible.builtin.command: rpm -q httpd
+      changed_when: false
+
+    - name: Vérifier l'activité du service  # noqa: command-instead-of-module
+      ansible.builtin.command: systemctl is-active --quiet httpd
+      changed_when: false
+
+    - name: Vérifier l'activation au démarrage  # noqa: command-instead-of-module
+      ansible.builtin.command: systemctl is-enabled httpd
+      changed_when: false
+      register: boot_service
+
+    - name: Lire la page par HTTP depuis le nœud
+      ansible.builtin.uri:
+        url: http://127.0.0.1/
+        status_code: 200
+        return_content: true
+        use_proxy: false
+      register: served_page
+
+    - name: Contrôler la feuille livrée et l'état persistant
+      ansible.builtin.assert:
+        that:
+          - served_file.stat.isreg | default(false)
+          - served_file.stat.mode == '0644'
+          - served_file.stat.uid == 0
+          - served_file.stat.gid == 0
+          - boot_service.stdout == 'enabled'
+          - ('<h1>' ~ (lab_site_title | e) ~ '</h1>') in served_page.content
+          - >-
+            ('<p>Hôte : ' ~ inventory_hostname ~ '</p>') in served_page.content

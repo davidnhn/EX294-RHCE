@@ -1,0 +1,19 @@
+---
+- name: Déployer un premier site
+  # Une suite d'états par hôte, avec élévation pour le paquet, le fichier et systemd.
+  hosts: webservers
+  become: true
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier la cible du laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+    - name: Collecter les données système
+      ansible.builtin.setup:
+        filter:
+          - ansible_os_family
+          - ansible_distribution_major_version
+  tasks:
+    - name: Afficher la progression
+      ansible.builtin.debug:
+        msg: "Cible de l’exercice : {{ inventory_hostname }}"
+    # Ajouter le paquet, le fichier d'accueil et le service permanent.

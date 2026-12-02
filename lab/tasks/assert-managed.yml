@@ -1,0 +1,33 @@
+---
+# Le contrôle se fait sur l'hôte distant avant toute modification. Un alias seul peut
+# pointer vers une adresse erronée. Le marqueur est préparé par console au projet 00.
+- name: Examiner les attributs du marqueur
+  ansible.builtin.stat:
+    path: /etc/ex294-lab-id
+    follow: false
+  register: lab_marker_file
+  become: false
+
+- name: Exiger un marqueur de laboratoire protégé
+  ansible.builtin.assert:
+    that:
+      - lab_marker_file.stat.isreg | default(false)
+      - lab_marker_file.stat.uid == 0
+      - lab_marker_file.stat.gid == 0
+      - lab_marker_file.stat.mode == '0644'
+    fail_msg: Identité de laboratoire refusée. Le marqueur est absent ou ses attributs sont invalides.
+  become: false
+
+- name: Lire l'identité de la VM
+  ansible.builtin.slurp:
+    src: /etc/ex294-lab-id
+  register: lab_identity
+  become: false
+
+- name: Confirmer le périmètre de laboratoire
+  ansible.builtin.assert:
+    that:
+      - inventory_hostname in ['web01', 'web02', 'infra01']
+      - (lab_identity.content | b64decode | trim) == ('ex294-lab:' ~ inventory_hostname)
+    fail_msg: "Identité de laboratoire refusée sur {{ inventory_hostname }}. Vérifiez l'inventaire et la console."
+  become: false

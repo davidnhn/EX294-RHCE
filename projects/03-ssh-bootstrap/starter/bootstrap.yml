@@ -1,0 +1,13 @@
+---
+- name: Préparer le compte d'automatisation
+  hosts: managed
+  become: true
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier la cible du laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Examiner la cible lors de la première étape
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}"
+    # Ajouter le groupe et le compte, puis .ssh, la clé et sudoers validé.

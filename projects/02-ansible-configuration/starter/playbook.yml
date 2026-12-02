@@ -1,0 +1,11 @@
+---
+- name: Lire l'alias local
+  # Premier play sans SSH : localhost est l'hôte voulu et la connexion est locale.
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Afficher la cible
+      ansible.builtin.debug:
+        # Remplacer le texte par une expression Jinja2 utilisant la variable magique.
+        msg: "À compléter"

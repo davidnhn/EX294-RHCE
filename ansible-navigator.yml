@@ -1,0 +1,11 @@
+---
+ansible-navigator:
+  mode: stdout
+  # Démarrage avec le même Core que le CLI. Le projet 22 bascule dans un EE.
+  execution-environment:
+    enabled: false
+  playbook-artifact:
+    enable: false
+  logging:
+    file: .ansible-navigator.log
+    level: warning

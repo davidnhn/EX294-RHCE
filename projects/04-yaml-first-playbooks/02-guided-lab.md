@@ -1,0 +1,32 @@
+# TP · Déployer une page sur deux hôtes
+
+Depuis la racine du dépôt sur `control`, activez le venv et vérifiez que la clé du projet 03 est disponible. Lisez d’abord le graphe et vérifiez la connexion sur le groupe web.
+
+```bash
+ansible webservers --list-hosts
+ansible webservers -m ansible.builtin.ping
+ansible web01 -m ansible.builtin.setup -a 'filter=ansible_distribution*'
+ansible-doc -s ansible.builtin.copy
+ansible-doc -s ansible.builtin.service
+```
+
+1. Sur une branche d’exercice, ouvrez [starter/site.yml](starter/site.yml). Le play cible `webservers`. Les pré-tâches vérifient le marqueur puis collectent les données système requises. Ajoutez une tâche qui assure la présence de `httpd`, avant les tâches qui utilisent son arborescence.
+2. Déclarez dans le play la variable `lab_site_title`, par défaut `EX294 - Premier site`. Rendez une page texte dans `/var/www/html/index.html` avec `ansible.builtin.copy` et un bloc `content: |`. Utilisez les paramètres d’attributs pour obtenir `root:root` et `0644`. La réponse attendue contient `<h1>EX294 - Premier site</h1>` et `<p>Hôte : web01</p>`, avec l’alias réel sur chaque hôte.
+3. Garantissez que `httpd` est démarré et activé au boot. Vérifiez la syntaxe, puis les cibles, avant le premier passage sur `web01`.
+
+   ```bash
+   ansible-playbook projects/04-yaml-first-playbooks/starter/site.yml --syntax-check
+   ansible-playbook projects/04-yaml-first-playbooks/starter/site.yml --list-hosts
+   ansible-playbook projects/04-yaml-first-playbooks/starter/site.yml --limit web01
+   ansible-playbook projects/04-yaml-first-playbooks/tests/verify.yml --limit web01
+   ```
+
+4. Appliquez aux deux hôtes. Comparez au [corrigé commenté](solution/site.yml). Exécutez le [contrôle](tests/verify.yml). Il interroge le paquet, les attributs, systemd et le contenu HTTP sur chaque VM. Pour inspecter directement la réponse, lancez `curl -fsS http://127.0.0.1/` dans une session SSH sur chacun des nœuds. L’accès depuis une autre VM sera traité au projet pare-feu.
+5. Exécutez la même solution une deuxième fois avec Navigator. Gardez le même inventaire et l’état initial du TP.
+
+   ```bash
+   ansible-navigator run projects/04-yaml-first-playbooks/solution/site.yml -m stdout
+   bash projects/04-yaml-first-playbooks/tests/check-idempotence.sh
+   ```
+
+   Le script applique la solution deux fois puis exécute la validation indépendante. Pour évaluer votre propre playbook fournissez son chemin en premier argument. Comparez au [résultat attendu](expected-outputs/recap.txt).

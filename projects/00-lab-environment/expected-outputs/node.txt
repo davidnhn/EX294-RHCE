@@ -1,0 +1,8 @@
+Exemple pour web01. Les adresses de l'adaptateur NAT et les noms d'interface varient.
+
+Marqueur : ex294-lab:web01
+Propriétaire et mode : root:root 644
+SELinux : Enforcing
+sshd : active, enabled
+Python : 3.12 avec les modules dnf et selinux
+Interface privée : 192.168.56.11/24

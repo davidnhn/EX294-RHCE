@@ -1,0 +1,5 @@
+---
+ansible_user: automation
+ansible_port: 22
+# Le module dnf doit utiliser le Python qui peut importer les bindings système.
+ansible_python_interpreter: /usr/bin/python3

@@ -1,0 +1,40 @@
+---
+- name: Contrôler identité de connexion et privilèges
+  hosts: managed
+  gather_facts: false
+  pre_tasks:
+    - name: Confirmer le périmètre et l'identité
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Observer l'utilisateur sans élévation
+      ansible.builtin.command: id -un
+      changed_when: false
+      register: connected_user
+
+    - name: Observer l'UID avec élévation
+      # On mesure l'identité du processus créé réellement par become.
+      ansible.builtin.command: id -u
+      become: true
+      changed_when: false
+      register: elevated_uid
+
+    - name: Lire les attributs de la clé autorisée
+      ansible.builtin.stat:
+        path: /home/automation/.ssh/authorized_keys
+      register: authorized_key_file
+
+    - name: Lire les attributs du dossier SSH
+      ansible.builtin.stat:
+        path: /home/automation/.ssh
+      register: ssh_directory
+
+    - name: Confirmer utilisateur, privilège et accès SSH
+      ansible.builtin.assert:
+        that:
+          - connected_user.stdout == 'automation'
+          - elevated_uid.stdout == '0'
+          - authorized_key_file.stat.exists
+          - authorized_key_file.stat.pw_name == 'automation'
+          - authorized_key_file.stat.mode == '0600'
+          - ssh_directory.stat.pw_name == 'automation'
+          - ssh_directory.stat.mode == '0700'
