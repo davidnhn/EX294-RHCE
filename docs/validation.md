@@ -48,3 +48,10 @@ Sur les VM, commencez par le [contrôle de préparation](../projects/00-lab-envi
 | 2026-12-02 | Lot 4, intégration | Construction OCI, Dev Containers, RPM RHEL System Roles et projet transversal à vérifier dans le laboratoire |
 | 2026-12-02 | Lot 5 | Syntaxe et lint des cinq corrigés, du scénario de préparation et des sondes. Cinq tests unitaires passent, y compris le score complet et la preuve manquante. Le correcteur retourne zéro avec collecte incomplète sur un inventaire local sans marqueur |
 | 2026-12-02 | Lot 5, Vault | Le générateur a créé une fixture chiffrée depuis une source de mot de passe temporaire. Le déchiffrement local a confirmé l’empreinte de correction sans afficher la valeur |
+| 2026-12-02 | Lot 6 | Suite finale WSL réussie avec 76 points d’entrée de playbooks, lint sur 87 fichiers, cinq tests unitaires, sept rejets attendus, 25 projets, 120 entrées d’objectifs et 335 liens relatifs vérifiés |
+| 2026-12-02 | Lot 6, exécution locale | Navigator natif, contrôle de convergence sur localhost, interprétation de l’artefact JSON du correcteur et audit des barèmes exécutés |
+| 2026-12-02 | Intégration restante | Aucune VM de laboratoire trouvée. Les déploiements RHEL, les reboots, le rejeu sur snapshots et les notes sur systèmes réels demandent les quatre VM. Le runtime OCI et Dev Containers demandent aussi un moteur disponible |
+
+## Ajustements issus des essais
+
+Le scénario de reprise JSON reconnaît le message produit par Core 2.16 pour un rejet de validation. Les contrôles natifs conservent leurs exceptions de lint sur les seules tâches de lecture concernées. L’aide Galaxy a demandé la description de chaque option du rôle. L’audit du stockage a ajouté le refus d’un PV détecté par lsblk et absent du rapport LVM. Le générateur de Vault accepte une source de mot de passe privée pour les essais sans terminal.

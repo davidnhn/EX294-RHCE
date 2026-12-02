@@ -18,6 +18,7 @@ while IFS= read -r -d '' script; do
     bash -n "$script"
 done < <(find projects scripts exams -type f -name '*.sh' -print0)
 python3 -m unittest discover -s exams/tests
+python3 scripts/audit-curriculum.py
 
 work=$(mktemp -d)
 trap 'rm -f -- "$work/services.txt" "$work/guard.ini" "$work/"*.err; rmdir -- "$work"' EXIT
@@ -55,3 +56,5 @@ expect_failure "$work/identity.err" 'Identité de laboratoire refusée' \
     ansible-playbook -i "$work/guard.ini" projects/03-ssh-bootstrap/solution/bootstrap.yml
 expect_failure "$work/sudoers.err" 'syntax error' \
     env LC_ALL=C visudo -cf projects/03-ssh-bootstrap/broken-examples/sudoers.txt
+expect_failure "$work/storage.err" 'lien by-id requis' \
+    python3 projects/15-storage-lvm/solution/files/inspect_disk.py /dev/sda

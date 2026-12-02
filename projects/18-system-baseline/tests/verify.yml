@@ -22,14 +22,19 @@
       ansible.builtin.command: systemctl is-enabled chronyd
       changed_when: false
       register: p18_enable
+    - name: Contrôler l’état du service  # noqa: command-instead-of-module
+      ansible.builtin.command: systemctl is-active --quiet chronyd
+      changed_when: false
     - name: Vérifier l’accès au service de temps
       ansible.builtin.command: chronyc tracking
       changed_when: false
       register: p18_tracking
-    - name: Examiner les sources configurées
-      ansible.builtin.command: chronyc -n sources
+    - name: Vérifier la source prévue dans la configuration
+      ansible.builtin.command:
+        argv: [grep, -Fx, "server {{ p18_ntp_server }} iburst", /etc/chrony.conf]
+      become: true
       changed_when: false
-      register: p18_sources
+      when: p18_ntp_server | length > 0
     - name: Lire les attributs de la référence
       ansible.builtin.stat:
         path: /etc/ex294-baseline

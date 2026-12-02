@@ -33,7 +33,7 @@ if [[ $(getenforce) != Enforcing || $(id -u labadmin) == 0 ]] || ! id -nG labadm
 fi
 
 # L'opérateur prépare Python pour les tests et laisse le compte automation à l'apprenant.
-dnf -y install python3 python3-dnf python3-libselinux openssh-server sudo man-db man-pages /usr/bin/info
+dnf -y install python3 python3-dnf python3-libselinux openssh-server sudo man-db man-pages /usr/bin/info /usr/bin/curl
 if [[ $node == control ]]; then
     dnf -y install git python3-pip openssh-clients
 fi

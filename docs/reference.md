@@ -69,6 +69,17 @@ Les variables de connexion peuvent remplacer les paramètres de configuration et
 | Appliquer une règle firewalld | `ansible.posix.firewalld`, collection à installer |
 | Gérer VG, LV et FS | `community.general.lvg`, `community.general.lvol`, `community.general.filesystem`, collection à installer |
 | Monter un FS et gérer fstab | `ansible.posix.mount`, collection à installer |
+| Lire ou combiner des variables | `ansible.builtin.include_vars`, `ansible.builtin.set_fact`, `ansible.builtin.debug` |
+| Définir les attentes et erreurs | `ansible.builtin.assert`, `ansible.builtin.fail`, `ansible.builtin.wait_for` |
+| Mettre à jour un fichier existant | `ansible.builtin.lineinfile`, `ansible.builtin.blockinfile`, `ansible.builtin.replace` |
+| Rechercher et collecter | `ansible.builtin.find`, `ansible.builtin.fetch` |
+| Gérer dépôts et signatures | `ansible.builtin.yum_repository`, `ansible.builtin.rpm_key` |
+| Déployer des clés publiques | `ansible.posix.authorized_key` |
+| Paramétrer SELinux | `community.general.sefcontext`, `community.general.seport`, `ansible.posix.seboolean` |
+| Déclarer une partition | `community.general.parted` |
+| Planifier, restaurer et redémarrer | `ansible.builtin.cron`, `ansible.builtin.unarchive`, `ansible.builtin.reboot` |
+| Régler le nom et les variables noyau | `ansible.builtin.hostname`, `ansible.posix.sysctl` |
+| Écrire des paramètres INI | `community.general.ini_file` |
 
 ## Symptômes fréquents
 

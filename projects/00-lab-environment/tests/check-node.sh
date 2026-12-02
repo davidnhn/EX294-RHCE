@@ -12,6 +12,7 @@ getent passwd labadmin
 systemctl is-active --quiet sshd
 systemctl is-enabled --quiet sshd
 /usr/bin/python3 -c 'import dnf, selinux, sys; assert sys.version_info[:2] == (3, 12)'
+command -v curl
 ip -br address
 lsblk -o NAME,PATH,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL,SERIAL
 if [[ $node == control ]]; then

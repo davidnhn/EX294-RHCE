@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read system metadata and reserve an explicitly selected training disk."""
+"""Lire les métadonnées et réserver un disque dédié au laboratoire."""
 import json
 import os
 from pathlib import Path
@@ -71,6 +71,7 @@ def reserve(alias):
                  and not mounted(part), "partition inattendue ou montée")
             need(part.get("fstype") in (None, "", "LVM2_member"), "signature existante non LVM")
             part_pvs = [row for row in pvs if resolved(row["pv_name"]) == part["path"]]
+            need(part.get("fstype") != "LVM2_member" or part_pvs, "PV invisible dans le rapport LVM")
             need(all(row["vg_name"] in ("", VG) for row in part_pvs), "PV utilisé par un autre groupe")
             volumes = {resolved(row["lv_path"]): row["lv_name"] for row in lvs if row["vg_name"] == VG}
             need(set(volumes.values()) <= set(VOLUMES), "volume inattendu dans le VG")

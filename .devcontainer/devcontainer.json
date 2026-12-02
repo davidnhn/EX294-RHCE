@@ -10,7 +10,8 @@
       ],
       "settings": {
         "ansible.ansible.path": "/opt/ex294/bin/ansible",
-        "ansible.executionEnvironment.enabled": false
+        "ansible.executionEnvironment.enabled": false,
+        "ansible.validation.lint.enabled": false
       }
     }
   }

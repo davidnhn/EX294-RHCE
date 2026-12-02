@@ -23,6 +23,14 @@
       ansible.builtin.command: findmnt --fstab --noheadings --output FSTYPE --mountpoint /srv/ex294-data
       changed_when: false
       register: p15_fstab
+    - name: Confirmer l’entrée persistante ext4
+      ansible.builtin.command: findmnt --fstab --noheadings --output FSTYPE --mountpoint /srv/ex294-ext4
+      changed_when: false
+      register: p15_fstab_ext4
+    - name: Confirmer l’entrée persistante swap
+      ansible.builtin.command: findmnt --fstab --noheadings --output FSTYPE --source /dev/vg_ex294/lv_swap
+      changed_when: false
+      register: p15_fstab_swap
     - name: Observer l’usage du swap
       ansible.builtin.command: lsblk --noheadings --output MOUNTPOINT /dev/vg_ex294/lv_swap
       changed_when: false
@@ -34,4 +42,6 @@
           - "p15_xfs.stdout == 'xfs'"
           - "p15_ext4.stdout == 'ext4'"
           - "p15_fstab.stdout == 'xfs'"
+          - "p15_fstab_ext4.stdout == 'ext4'"
+          - "p15_fstab_swap.stdout == 'swap'"
           - "'[SWAP]' in p15_swap_read.stdout"

@@ -2,7 +2,7 @@
 
 Référentiel consulté le 2 décembre 2026. **HIGH** désigne une compétence à reproduire seul, **MEDIUM** une compétence à mettre en œuvre avec la documentation locale, **LOW** un approfondissement professionnel. Les priorités sont pédagogiques. Red Hat ne fournit pas de pondération publique par objectif.
 
-**Fourni** signifie qu’un exercice et une méthode de vérification figurent dans ce dépôt. **Partiel** indique qu’une première mise en pratique est fournie et que la ligne comporte des éléments réservés à un lot ultérieur. **Planifié** désigne un exercice à développer. La colonne statut décrit les livrables pédagogiques. Pour les preuves réellement exécutées, consultez le [journal de validation](docs/validation.md). Les exercices des lots suivants portent des identifiants prévisionnels. Les intitulés ci-dessous sont reformulés en français.
+**Fourni** signifie qu’un exercice et une méthode de vérification figurent dans ce dépôt. La colonne statut décrit les livrables pédagogiques. Le [journal de validation](docs/validation.md) recense les preuves exécutées en local et les contrôles à exécuter sur VM. Les intitulés ci-dessous sont reformulés en français. Les [barèmes des examens blancs](exams/README.md) réutilisent les identifiants stables de la matrice.
 
 ## EX294
 

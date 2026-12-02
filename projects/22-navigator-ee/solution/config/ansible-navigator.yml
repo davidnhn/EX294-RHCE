@@ -9,3 +9,6 @@ ansible-navigator:
       policy: never
   playbook-artifact:
     enable: false
+  logging:
+    file: .ansible-navigator.log
+    level: warning
