@@ -1,0 +1,1 @@
+La notice contient le message demandé et le fichier INI indique source = collection. En volet RHEL, chronyc indique l’adresse configurée.

@@ -1,0 +1,8 @@
+---
+- name: Créer le répertoire avant le rendu du catalogue
+  ansible.builtin.file:
+    path: "{{ ex294_catalog_base_directory }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'

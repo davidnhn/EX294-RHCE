@@ -1,0 +1,36 @@
+---
+- name: Contrôler le rôle et la configuration installés
+  hosts: managed
+  gather_facts: false
+  vars:
+    p20_notice: Exercices EX294
+    p20_use_system_role: false
+    p20_system_role: redhat.rhel_system_roles.timesync
+    p20_ntp_address: ""
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Lire la notice créée
+      ansible.builtin.command: cat /var/tmp/ex294-20-notice
+      changed_when: false
+      register: p20_actual_notice
+    - name: Lire le fichier de réglages
+      ansible.builtin.command: cat /var/tmp/ex294-20-settings.ini
+      changed_when: false
+      register: p20_ini
+    - name: Vérifier le rendu du rôle et du module
+      ansible.builtin.assert:
+        that:
+          - "p20_actual_notice.stdout == p20_notice"
+          - "'source = collection' in p20_ini.stdout_lines"
+    - name: Vérifier la source chargée par le service de temps
+      ansible.builtin.command: chronyc -n sources
+      changed_when: false
+      register: p20_sources
+      when: p20_use_system_role | bool
+    - name: Confirmer la présence de la source
+      ansible.builtin.assert:
+        that:
+          - "p20_ntp_address in p20_sources.stdout"
+      when: p20_use_system_role | bool

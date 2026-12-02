@@ -1,0 +1,12 @@
+---
+- name: Planifier le déploiement par groupes
+  hosts: managed
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Observer les groupes pour organiser les imports
+      ansible.builtin.debug:
+        var: group_names
+    # Assembler les sous-systèmes dans l’ordre et ajouter les contrôles séparés.

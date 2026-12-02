@@ -1,0 +1,11 @@
+---
+ansible-navigator:
+  mode: stdout
+  execution-environment:
+    enabled: true
+    container-engine: podman
+    image: localhost/ex294-ee:2.16.15
+    pull:
+      policy: never
+  playbook-artifact:
+    enable: false

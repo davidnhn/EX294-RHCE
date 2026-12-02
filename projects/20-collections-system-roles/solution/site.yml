@@ -1,0 +1,48 @@
+---
+- name: Appliquer du contenu installé et un rôle système sur demande
+  hosts: managed
+  gather_facts: false
+  become: true
+  vars:
+    p20_notice: Exercices EX294
+    p20_use_system_role: false
+    p20_system_role: redhat.rhel_system_roles.timesync
+    p20_ntp_address: ""
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Exécuter le rôle de la collection déjà installée
+      # Inclure dynamiquement rend explicite la frontière entre installation et exécution.
+      ansible.builtin.include_role:
+        name: labops.training.notice
+      vars:
+        notice_message: "{{ p20_notice }}"
+
+    - name: Utiliser un module supplémentaire d’une collection épinglée
+      community.general.ini_file:
+        path: /var/tmp/ex294-20-settings.ini
+        section: runtime
+        option: source
+        value: collection
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Vérifier le choix de source avant d’appliquer un rôle de temps
+      ansible.builtin.assert:
+        that:
+          - p20_system_role == 'redhat.rhel_system_roles.timesync'
+          - p20_ntp_address is match('^[0-9]{1,3}(\.[0-9]{1,3}){3}$')
+      when: p20_use_system_role | bool
+
+    - name: Appliquer le rôle système RHEL pour le temps
+      ansible.builtin.include_role:
+        name: "{{ p20_system_role }}"
+      vars:
+        timesync_ntp_provider: chrony
+        timesync_ntp_servers:
+          - hostname: "{{ p20_ntp_address }}"
+            iburst: true
+      when: p20_use_system_role | bool

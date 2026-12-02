@@ -1,0 +1,36 @@
+---
+- name: Employer un secret Vault sans l’exposer
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  vars:
+    p21_vault_file: "{{ playbook_dir }}/../../../.lab/21/secret.yml"
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Charger la variable chiffrée depuis le contrôleur
+      ansible.builtin.include_vars:
+        file: "{{ p21_vault_file }}"
+        name: p21_private
+      no_log: true
+
+    - name: Exiger une valeur de test suffisamment longue
+      ansible.builtin.assert:
+        that:
+          - p21_private.p21_secret is string
+          - p21_private.p21_secret | length >= 20
+      no_log: true
+
+    - name: Livrer la valeur uniquement au consommateur prévu
+      # Vault protège le fichier source. Le consommateur requiert une valeur en clair,
+      # donc la destination et les traces Ansible font l’objet de protections distinctes.
+      ansible.builtin.copy:
+        content: "{{ p21_private.p21_secret }}\n"
+        dest: /etc/ex294-vault-proof
+        owner: root
+        group: root
+        mode: '0600'
+      no_log: true
+      diff: false

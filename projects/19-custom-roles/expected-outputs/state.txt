@@ -1,0 +1,1 @@
+Le JSON porte schema=1, environment=campus et les noms attendus. Les deux web déclarent httpd, infra01 n’a que sshd et chronyd.

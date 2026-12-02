@@ -1,0 +1,1 @@
+Les trois nœuds partagent le socle et les accès. Les deux web servent le portail et lisent NFS. Infra01 exporte le catalogue et exécute la sauvegarde. Les catalogues JSON reflètent le rôle de chaque VM. Les contrôles optionnels LVM s’ajoutent avec p24_with_storage.

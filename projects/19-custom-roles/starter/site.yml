@@ -1,0 +1,12 @@
+---
+- name: Préparer l’invocation du rôle
+  hosts: managed
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Observer la variante attendue
+      ansible.builtin.debug:
+        msg: "{{ 'web' if 'webservers' in group_names else 'socle' }}"
+    # Extraire tâches et modèle dans deux rôles liés par une dépendance.

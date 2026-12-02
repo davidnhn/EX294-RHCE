@@ -1,0 +1,10 @@
+---
+- name: Repérer le runtime courant
+  hosts: localhost
+  gather_facts: false
+  connection: local
+  tasks:
+    - name: Afficher la version de Core
+      ansible.builtin.debug:
+        var: ansible_version.full
+    # Ajouter le chemin de Python et une validation de version.

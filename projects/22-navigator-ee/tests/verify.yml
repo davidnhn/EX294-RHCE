@@ -1,0 +1,15 @@
+---
+- name: Observer la présence des collections dans le runtime
+  hosts: localhost
+  gather_facts: false
+  connection: local
+  tasks:
+    - name: Lire les collections visibles au runtime
+      ansible.builtin.command: ansible-galaxy collection list
+      changed_when: false
+      register: p22_collections
+    - name: Confirmer les versions nécessaires aux exercices
+      ansible.builtin.assert:
+        that:
+          - "p22_collections.stdout is search('ansible.posix\\\\s+1.6.2')"
+          - "p22_collections.stdout is search('community.general\\\\s+10.7.0')"

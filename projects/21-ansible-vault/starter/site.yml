@@ -1,0 +1,12 @@
+---
+- name: Préparer une source chiffrée
+  hosts: infrastructure
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Vérifier le contexte d’exercice
+      ansible.builtin.debug:
+        var: inventory_hostname
+    # Charger le fichier avec include_vars puis protéger toutes les tâches qui utilisent sa valeur.

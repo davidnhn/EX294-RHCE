@@ -44,3 +44,5 @@ Sur les VM, commencez par le [contrôle de préparation](../projects/00-lab-envi
 | 2026-12-02 | CI hébergée | Workflow créé. Ses commandes ont été exécutées sous WSL. Le dépôt local ne comporte pas de remote GitHub |
 | 2026-12-02 | Lot 2 | Suite WSL réussie avec 27 points d’entrée de playbooks, ansible-lint sur 33 fichiers et les contrôles locaux existants. Les scénarios exécutés sur les nœuds attendent le laboratoire RHEL |
 | 2026-12-02 | Lot 3 | Installation des collections 1.6.2 et 10.7.0. Suite isolée WSL réussie avec 51 points d’entrée de playbooks et lint sur 57 fichiers. Archive réelle produite, rejouée puis restaurée, expression du timer analysée et chemin disque non stable refusé sans accès au bloc |
+| 2026-12-02 | Lot 4 | Suite WSL réussie avec 69 points d’entrée de playbooks. Collection construite, installée, documentée puis exécutée sur localhost. Rôle autonome installé depuis son tarball. Contrôles natifs Core, collections, configuration Navigator et Git exécutés |
+| 2026-12-02 | Lot 4, intégration | Construction OCI, Dev Containers, RPM RHEL System Roles et projet transversal à vérifier dans le laboratoire |

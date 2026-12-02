@@ -1,0 +1,4 @@
+---
+# Les paramètres à l'invocation remplacent ces valeurs par défaut.
+ex294_service_catalog_environment: training
+ex294_service_catalog_services: [sshd]

@@ -1,0 +1,1 @@
+Le remote expose refs/heads/practice/vscode. Dans le conteneur, le play local utilise Core 2.16 et git rev-parse indique un clone avec un HEAD valide.

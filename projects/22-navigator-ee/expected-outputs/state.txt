@@ -1,0 +1,1 @@
+Le play retourne Core 2.16.15. Le venv natif et l’EE ont des chemins Python différents. Les versions 1.6.2 et 10.7.0 apparaissent dans le runtime d’exercice.

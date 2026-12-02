@@ -1,0 +1,5 @@
+---
+- name: Vérifier le catalogue publié
+  # Cette lecture est déclenchée uniquement lorsque template publie une modification.
+  ansible.builtin.command: "/usr/bin/python3 -m json.tool {{ ex294_catalog_base_directory }}/catalog.json"
+  changed_when: false

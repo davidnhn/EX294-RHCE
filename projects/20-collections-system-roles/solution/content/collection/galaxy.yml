@@ -1,0 +1,10 @@
+---
+namespace: labops
+name: training
+version: 1.0.0
+readme: README.md
+authors: [Projet EX294]
+description: Collection locale pour les exercices Galaxy
+license: [MIT]
+tags: [linux]
+dependencies: {}

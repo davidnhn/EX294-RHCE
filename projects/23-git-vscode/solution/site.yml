@@ -1,0 +1,10 @@
+---
+- name: Écrire un playbook exécutable depuis l’éditeur
+  hosts: localhost
+  gather_facts: false
+  connection: local
+  tasks:
+
+    - name: Observer un clone utilisé par Ansible
+      ansible.builtin.debug:
+        msg: "Playbook {{ playbook_dir }} via Core {{ ansible_version.full }}"

@@ -1,0 +1,10 @@
+---
+- name: Publier le catalogue à partir de la liste de services
+  ansible.builtin.template:
+    src: catalog.json.j2
+    dest: "{{ ex294_catalog_base_directory }}/catalog.json"
+    owner: root
+    group: root
+    mode: '0644'
+    validate: /usr/bin/python3 -m json.tool %s
+  notify: Vérifier le catalogue publié

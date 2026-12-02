@@ -1,0 +1,7 @@
+---
+- name: Publier le texte demandé par l’appelant
+  # Le module n'écrit que lorsque le texte ou le mode diffère.
+  ansible.builtin.copy:
+    content: "{{ notice_message }}\n"
+    dest: "{{ notice_path }}"
+    mode: '0644'

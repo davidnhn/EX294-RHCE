@@ -1,0 +1,20 @@
+---
+- name: Contrôler le clone et le runtime depuis le terminal intégré
+  hosts: localhost
+  gather_facts: false
+  connection: local
+  tasks:
+    - name: Observer la racine Git  # noqa: command-instead-of-module
+      ansible.builtin.command: git -C {{ (playbook_dir ~ '/../../..') | quote }} rev-parse --is-inside-work-tree
+      changed_when: false
+      register: p23_git
+    - name: Vérifier le commit courant  # noqa: command-instead-of-module
+      ansible.builtin.command: git -C {{ (playbook_dir ~ '/../../..') | quote }} rev-parse --verify HEAD
+      changed_when: false
+      register: p23_head
+    - name: Confirmer Git et la version de Core
+      ansible.builtin.assert:
+        that:
+          - "p23_git.stdout == 'true'"
+          - "p23_head.stdout is match('^[a-f0-9]{40,64}$')"
+          - "ansible_version.major == 2 and ansible_version.minor == 16"

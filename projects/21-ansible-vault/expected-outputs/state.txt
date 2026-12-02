@@ -1,0 +1,1 @@
+Le consommateur est en root:root 0600, l’empreinte correspond au Vault et aucun secret n’apparaît dans les sorties. Le deuxième passage ne modifie pas le fichier.

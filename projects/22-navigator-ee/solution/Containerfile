@@ -1,0 +1,12 @@
+# Le script build fournit une référence UBI figée par digest.
+ARG EE_BASE
+FROM ${EE_BASE}
+RUN dnf -y install python3.12 python3.12-pip openssh-clients git tar gzip \
+    && dnf clean all
+RUN python3.12 -m venv /opt/ex294
+ENV PATH="/opt/ex294/bin:${PATH}"
+COPY requirements.txt requirements.yml /tmp/
+RUN pip install --no-cache-dir -r /tmp/requirements.txt ansible-runner==2.4.3 \
+    && ansible-galaxy collection install -r /tmp/requirements.yml -p /usr/share/ansible/collections
+WORKDIR /workspace
+CMD ["bash"]

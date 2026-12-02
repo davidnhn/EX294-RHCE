@@ -1,0 +1,19 @@
+---
+- name: Déployer le catalogue avec des paramètres différents par groupe
+  hosts: managed
+  gather_facts: false
+  become: true
+  vars:
+    p19_environment: campus
+    p19_services: [sshd, chronyd]
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Appliquer l’atelier de catalogue en tant que rôle
+      ansible.builtin.import_role:
+        name: ex294_service_catalog
+      vars:
+        ex294_service_catalog_environment: "{{ p19_environment }}"
+        ex294_service_catalog_services: "{{ p19_services + (['httpd'] if 'webservers' in group_names else []) }}"

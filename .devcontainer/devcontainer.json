@@ -1,0 +1,17 @@
+{
+  "name": "EX294 Ansible Core 2.16",
+  "image": "localhost/ex294-ee:2.16.15",
+  "remoteUser": "root",
+  "overrideCommand": true,
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "redhat.ansible"
+      ],
+      "settings": {
+        "ansible.ansible.path": "/opt/ex294/bin/ansible",
+        "ansible.executionEnvironment.enabled": false
+      }
+    }
+  }
+}

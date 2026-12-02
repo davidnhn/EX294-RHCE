@@ -1,0 +1,9 @@
+---
+galaxy_info:
+  role_name: ex294_catalog_base
+  namespace: labops
+  author: Projet EX294
+  description: Préparer le répertoire du catalogue
+  license: MIT
+  min_ansible_version: '2.16'
+dependencies: []

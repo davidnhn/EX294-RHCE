@@ -1,0 +1,26 @@
+---
+- name: Lire le rendu et comparer les paramètres du rôle
+  hosts: managed
+  gather_facts: false
+  vars:
+    p19_environment: campus
+    p19_services: [sshd, chronyd]
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Examiner le JSON publié
+      ansible.builtin.command: python3 -m json.tool /var/lib/ex294-catalog/catalog.json
+      changed_when: false
+      register: p19_json
+
+    - name: Décoder le catalogue observé
+      ansible.builtin.set_fact:
+        p19_catalog: "{{ p19_json.stdout | from_json }}"
+    - name: Valider les valeurs dépendantes de la cible
+      ansible.builtin.assert:
+        that:
+          - "p19_catalog.environment == p19_environment"
+          - "p19_catalog.node == inventory_hostname"
+          - "p19_catalog.services == p19_services + (['httpd'] if 'webservers' in group_names else [])"
+          - "p19_catalog.schema == 1"

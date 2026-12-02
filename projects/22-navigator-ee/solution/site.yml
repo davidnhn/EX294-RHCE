@@ -1,0 +1,15 @@
+---
+- name: Identifier le runtime courant de formation
+  hosts: localhost
+  gather_facts: false
+  connection: local
+  tasks:
+    - name: Confirmer la série de Core attendue
+      ansible.builtin.assert:
+        that:
+          - "ansible_version.major == 2"
+          - "ansible_version.minor == 16"
+
+    - name: Afficher les versions sans informations d’authentification
+      ansible.builtin.debug:
+        msg: "Core {{ ansible_version.full }} via {{ ansible_playbook_python }}"

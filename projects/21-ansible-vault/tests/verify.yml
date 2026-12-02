@@ -1,0 +1,44 @@
+---
+- name: Vérifier la destination et le contenu sans afficher le secret
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  vars:
+    p21_vault_file: "{{ playbook_dir }}/../../../.lab/21/secret.yml"
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Charger la valeur attendue sans la journaliser
+      ansible.builtin.include_vars:
+        file: "{{ p21_vault_file }}"
+        name: p21_expected
+      no_log: true
+
+    - name: Mesurer propriétaire et mode
+      ansible.builtin.stat:
+        path: /etc/ex294-vault-proof
+        get_checksum: false
+      register: p21_file
+
+    - name: Vérifier les attributs avant lecture
+      ansible.builtin.assert:
+        that:
+          - p21_file.stat.isreg | default(false)
+          - p21_file.stat.uid == 0
+          - p21_file.stat.gid == 0
+          - p21_file.stat.mode == '0600'
+
+    - name: Comparer l’empreinte au secret fourni sans les journaliser
+      ansible.builtin.stat:
+        path: /etc/ex294-vault-proof
+        checksum_algorithm: sha256
+      register: p21_fingerprint
+      no_log: true
+
+    - name: Confirmer la livraison du secret demandé
+      ansible.builtin.assert:
+        that:
+          - p21_fingerprint.stat.checksum == ((p21_expected.p21_secret ~ '\n') | hash('sha256'))
+      no_log: true

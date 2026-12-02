@@ -1,0 +1,11 @@
+---
+argument_specs:
+  main:
+    short_description: Publier une notice d’exercice
+    options:
+      notice_message:
+        type: str
+        description: Texte à publier dans le fichier de notice.
+      notice_path:
+        type: path
+        description: Chemin absolu du fichier destiné à recevoir la notice.
