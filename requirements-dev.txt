@@ -1,0 +1,4 @@
+-r requirements.txt
+ansible-compat==24.9.1
+ansible-lint==24.9.2
+yamllint==1.35.1

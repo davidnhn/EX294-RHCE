@@ -1,0 +1,2 @@
+# Exécution dans un venv Linux avec Python 3.12.
+ansible-core==2.16.15

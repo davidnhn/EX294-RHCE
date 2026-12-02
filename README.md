@@ -1,0 +1,21 @@
+# Préparation RHCE — EX294
+
+Parcours pratique en français pour apprendre à automatiser l’administration de RHEL avec Ansible. Il s’adresse à un profil DevOps qui connaît déjà Linux et Git et souhaite maîtriser Ansible, Jinja2 et les particularités de RHEL.
+
+La réussite d’EX294 confère le titre **Red Hat Certified Advanced System Administrator in Ansible**. Le titre **Red Hat Certified Engineer in Ansible** requiert aussi le RHCSA. Le laboratoire suit la cible publiée pour AU294. Vérifiez la version d’examen proposée à l’inscription. [EX294][ex294] · [RHCE in Ansible][rhce] · [AU294][au294]
+
+## Démarrer
+
+1. Construisez les quatre VM avec le [projet 00](projects/00-lab-environment/README.md).
+2. Évaluez vos acquis Linux avec le [projet 01](projects/01-rhcsa-assessment/README.md).
+3. Configurez Ansible et son inventaire avec le [projet 02](projects/02-ansible-configuration/README.md).
+4. Préparez l’accès aux nœuds avec le [projet 03](projects/03-ssh-bootstrap/README.md).
+5. Déployez et vérifiez votre premier service avec le [projet 04](projects/04-yaml-first-playbooks/README.md).
+
+La [feuille de route](ROADMAP.md) indique l’ordre des projets et les lots prévus. La [matrice](EXAM-OBJECTIVES.md) relie les objectifs publics aux exercices et aux vérifications. Le [suivi personnel](PROGRESS.md) permet de noter les acquis et les points à retravailler.
+
+Pour une première séance hors ligne, utilisez le [guide de documentation locale](docs/offline.md) et les [repères YAML, Jinja2 et RHEL](docs/reference.md). La [validation](docs/validation.md) décrit les commandes et les résultats effectivement obtenus. L’[architecture](docs/architecture.md) explique la cible, les dépendances et la séparation entre opérateur, apprenant et correcteur.
+
+[ex294]: https://www.redhat.com/en/services/training/ex294-red-hat-certified-engineer-rhce-exam-red-hat-enterprise-linux
+[rhce]: https://www.redhat.com/en/services/certification/red-hat-certified-engineer-in-ansible
+[au294]: https://www.redhat.com/fr/services/training/au294-red-hat-linux-automation-with-ansible

@@ -1,0 +1,15 @@
+.venv/
+.ansible/
+.cache/
+__pycache__/
+.lab/
+*.retry
+*.vdi
+*.vmdk
+*.iso
+*.pem
+*.key
+.env
+vault-password*
+inventory.local.*
+*-artifact-*.json
