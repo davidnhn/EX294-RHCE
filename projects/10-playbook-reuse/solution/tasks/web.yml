@@ -1,0 +1,8 @@
+---
+- name: Écrire le fichier de variante web
+  ansible.builtin.copy:
+    content: "web\n"
+    dest: /var/tmp/ex294-10-web
+    owner: root
+    group: root
+    mode: '0644'

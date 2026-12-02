@@ -1,0 +1,4 @@
+---
+p05_services:
+  - sshd
+  - chronyd

@@ -1,0 +1,45 @@
+---
+- name: Produire un relevé de chaque nœud
+  hosts: managed
+  gather_facts: true
+  become: true
+  vars:
+    p05_tier: standard
+  vars_files:
+    - vars/default-report.yml
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Charger les libellés de rapport dans un dictionnaire
+      ansible.builtin.include_vars:
+        file: vars/labels.yml
+        name: p05_labels
+
+    - name: Lire la version du noyau
+      # uname expose le noyau courant. La commande ne change aucun état.
+      ansible.builtin.command: uname -r
+      changed_when: false
+      register: p05_kernel
+
+    - name: Composer le dictionnaire du rapport
+      # register contient stdout et rc. hostvars accède ici à une valeur d'inventaire,
+      # disponible même si la cible de --limit exclut le premier hôte web.
+      ansible.builtin.set_fact:
+        p05_report:
+          node: "{{ inventory_hostname }}"
+          family: "{{ ansible_facts.os_family }}"
+          kernel: "{{ p05_kernel.stdout }}"
+          tier: "{{ p05_tier }}"
+          services: "{{ p05_services }}"
+          label: "{{ p05_labels.report }}"
+          web_team: "{{ hostvars[groups['webservers'][0]].web_team }}"
+
+    - name: Rendre le rapport vérifiable
+      ansible.builtin.copy:
+        content: "{{ p05_report | to_nice_json }}\n"
+        dest: /var/tmp/ex294-05.json
+        owner: root
+        group: root
+        mode: '0644'

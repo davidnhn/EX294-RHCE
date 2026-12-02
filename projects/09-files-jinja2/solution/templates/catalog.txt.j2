@@ -1,0 +1,10 @@
+{{ p09_catalog_title }}
+node={{ inventory_hostname }}
+{% for host in groups['webservers'] | sort %}
+web={{ host }} team={{ hostvars[host].web_team | default('unassigned') }}
+{% endfor %}
+{% if 'infrastructure' in group_names %}
+role=infrastructure
+{% else %}
+role=web
+{% endif %}

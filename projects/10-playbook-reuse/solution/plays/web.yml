@@ -1,0 +1,21 @@
+---
+- name: Déployer la variante web
+  hosts: webservers
+  gather_facts: false
+  become: true
+  vars:
+    p10_enable_web: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../../lab/tasks/assert-managed.yml
+      tags: always
+  tasks:
+
+    - name: Inclure la variante si elle est demandée
+      # Le tag de l'include rend le choix visible. apply tague chaque tâche incluse.
+      ansible.builtin.include_tasks:
+        file: ../tasks/web.yml
+        apply:
+          tags: web
+      when: p10_enable_web | bool
+      tags: web

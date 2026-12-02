@@ -22,10 +22,10 @@ Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX
 | EX294-CORE-MODULE | Appeler un module | HIGH | 00, 02–03 | 04 E1 | ansible.builtin.ping, ansible.builtin.copy | pong et contenu attendu | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-VARS | Utiliser des variables | HIGH | 00, 02–03 | 04 E2; 05 | vars, debug, -e | contenu calculé et priorité | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-FACTS | Exploiter des facts | HIGH | 00, 02–03 | 04 E3; 05 | ansible.builtin.setup | famille et version attendues | Seul, documentation locale | [EX294] | Fourni |
-| EX294-CORE-LOOP | Écrire une boucle | HIGH | 00, 02–03 | 06 E1 | loop, loop_control | une ressource par item | Seul, documentation locale | [EX294] | Planifié |
-| EX294-CORE-COND | Écrire une condition | HIGH | 00, 02–03 | 04 E3; 06 E2 | when, defined | exécution et omission ciblées | Seul, documentation locale | [EX294] | Partiel |
+| EX294-CORE-LOOP | Écrire une boucle | HIGH | 00, 02–03 | 06 E1 | loop, loop_control | une ressource par item | Seul, documentation locale | [EX294] | Fourni |
+| EX294-CORE-COND | Écrire une condition | HIGH | 00, 02–03 | 04 E3; 06 E2 | when, defined | exécution et omission ciblées | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-PLAY | Définir un play | HIGH | 00, 02–03 | 04 E1; 10 | hosts, become | seuls les hôtes ciblés changent | Seul, documentation locale | [EX294] | Fourni |
-| EX294-CORE-FAIL | Traiter les échecs | HIGH | 00, 02–03 | 07 E1–E3 | block, rescue, assert | erreur reproduite et état récupéré | Seul, documentation locale | [EX294] | Planifié |
+| EX294-CORE-FAIL | Traiter les échecs | HIGH | 00, 02–03 | 07 E1–E3 | block, rescue, assert | erreur reproduite et état récupéré | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-PLAYBOOK | Construire un playbook | HIGH | 00, 02–03 | 04 Défi | ansible-playbook | page et service conformes | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-CONFIG | Comprendre la recherche de configuration | HIGH | 00 | 02 E2 | ansible-config | fichier effectif et source des options | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-ROLE | Lire et appliquer un rôle | HIGH | 00, 02–03 | 19 E1 | roles, include_role | rôle réutilisé avec deux jeux de variables | Seul, documentation locale | [EX294] | Planifié |
@@ -46,9 +46,9 @@ Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX
 | EX294-VSCODE-NAV | Configurer Navigator depuis VS Code | MEDIUM | 00 | 02 E3; 23 | terminal intégré, settings --effective | configuration effective lue | Seul, documentation locale | [EX294] | Fourni |
 | EX294-VSCODE-CONTAINER | Exécuter depuis un conteneur de développement Ansible | MEDIUM | 00, 02–03 | 23 E2 | Dev Containers, ansible-playbook | runtime conteneurisé et état vérifié | Seul, documentation locale | [EX294] | Planifié |
 | EX294-PLAY-MODULES | Travailler avec les modules courants | HIGH | 00, 02–03 | 04 E1–E2; 09 | ping, copy, dnf, service | connexion, contenu, paquet et service | Seul, documentation locale | [EX294] | Fourni |
-| EX294-PLAY-RESULT | Capturer la sortie d’une commande | HIGH | 00, 02–03 | 05 E2 | command, register, stdout | sortie réutilisée et changed=0 | Seul, documentation locale | [EX294] | Planifié |
-| EX294-PLAY-CONDITION | Piloter un play par conditions | HIGH | 00, 02–03 | 06 E2; 10 | when, tags | seul le sous-ensemble cible change | Seul, documentation locale | [EX294] | Planifié |
-| EX294-PLAY-ERROR | Définir la gestion des erreurs | HIGH | 00, 02–03 | 07 E1–E3 | failed_when, block, rescue | branche d’échec et restauration observables | Seul, documentation locale | [EX294] | Planifié |
+| EX294-PLAY-RESULT | Capturer la sortie d’une commande | HIGH | 00, 02–03 | 05 E2 | command, register, stdout | sortie réutilisée et changed=0 | Seul, documentation locale | [EX294] | Fourni |
+| EX294-PLAY-CONDITION | Piloter un play par conditions | HIGH | 00, 02–03 | 06 E2; 10 | when, tags | seul le sous-ensemble cible change | Seul, documentation locale | [EX294] | Fourni |
+| EX294-PLAY-ERROR | Définir la gestion des erreurs | HIGH | 00, 02–03 | 07 E1–E3 | failed_when, block, rescue | branche d’échec et restauration observables | Seul, documentation locale | [EX294] | Fourni |
 | EX294-PLAY-STATE | Atteindre un état système spécifié | HIGH | 00, 02–03 | 04 Défi; 24 | dnf, copy, service | HTTP, deuxième passage et reboot | Seul, documentation locale | [EX294] | Fourni |
 | EX294-ROLE-CREATE | Créer et utiliser des rôles | HIGH | 00, 02–03 | 19 E1 | ansible-galaxy role init | rôle paramétré converge | Seul, documentation locale | [EX294] | Planifié |
 | EX294-ROLE-INSTALL | Installer et invoquer un rôle | HIGH | 00, 02–03 | 20 E1 | ansible-galaxy role install | rôle local résolu et exécuté | Seul, documentation locale | [EX294] | Planifié |
@@ -59,7 +59,7 @@ Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX
 | EX294-ADM-FIREWALL | Automatiser le pare-feu | HIGH | 00, 02–03 | 14 E1 | ansible.posix.firewalld | accès et règle permanente | Seul, documentation locale | [EX294] | Planifié |
 | EX294-ADM-FS | Automatiser les systèmes de fichiers | HIGH | 00, 02–03 | 15 E2; 16 | community.general.filesystem, ansible.posix.mount | type, destination et montage au boot | Seul, documentation locale | [EX294] | Planifié |
 | EX294-ADM-DEVICE | Automatiser les périphériques de stockage | HIGH | 00, 02–03 | 15 E1–E3 | parted, lvg, lvol | PV, VG, LV et taille contrôlés | Seul, documentation locale | [EX294] | Planifié |
-| EX294-ADM-FILES | Automatiser le contenu de fichiers | HIGH | 00, 02–03 | 04 E2; 09 | copy, lineinfile, blockinfile | valeur, contexte et mode exacts | Seul, documentation locale | [EX294] | Partiel |
+| EX294-ADM-FILES | Automatiser le contenu de fichiers | HIGH | 00, 02–03 | 04 E2; 09 | copy, lineinfile, blockinfile | valeur, contexte et mode exacts | Seul, documentation locale | [EX294] | Fourni |
 | EX294-ADM-ARCHIVE | Automatiser l’archivage | HIGH | 00, 02–03 | 17 E1 | community.general.archive, unarchive | restauration et somme identique | Seul, documentation locale | [EX294] | Planifié |
 | EX294-ADM-SCHEDULE | Automatiser la planification | HIGH | 00, 02–03 | 17 E2 | cron, systemd_service | déclenchement réel | Seul, documentation locale | [EX294] | Planifié |
 | EX294-ADM-SECURITY | Automatiser la sécurité | HIGH | 00, 02–03 | 12, 14 | authorized_key, semanage, restorecon | contexte, port, booléen et accès | Seul, documentation locale | [EX294] | Planifié |

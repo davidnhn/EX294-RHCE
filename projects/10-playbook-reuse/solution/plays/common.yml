@@ -1,0 +1,14 @@
+---
+- name: Déployer le marqueur commun
+  hosts: managed
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../../lab/tasks/assert-managed.yml
+      tags: always
+  tasks:
+
+    - name: Importer une liste statique de tâches
+      ansible.builtin.import_tasks: ../tasks/common.yml
+      tags: common

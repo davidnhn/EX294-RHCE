@@ -1,0 +1,23 @@
+---
+- name: Contrôler la séparation des états
+  hosts: managed
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Lire le marqueur commun
+      ansible.builtin.slurp:
+        src: /var/tmp/ex294-10-common
+      register: p10_common
+
+    - name: Examiner le fichier réservé au groupe web
+      ansible.builtin.stat:
+        path: /var/tmp/ex294-10-web
+      register: p10_web
+    - name: Comparer le socle et le rôle de l’hôte
+      ansible.builtin.assert:
+        that:
+          - "(p10_common.content | b64decode | trim) == 'common'"
+          - "p10_web.stat.exists == ('webservers' in group_names)"

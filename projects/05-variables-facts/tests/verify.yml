@@ -1,0 +1,32 @@
+---
+- name: Comparer le rapport à la machine et à l’inventaire
+  hosts: managed
+  gather_facts: true
+  vars:
+    p05_tier: standard
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Observer le noyau actif
+      ansible.builtin.command: uname -r
+      changed_when: false
+      register: p05_observed_kernel
+
+    - name: Lire le rapport créé
+      ansible.builtin.slurp:
+        src: /var/tmp/ex294-05.json
+      register: p05_output
+    - name: Interpréter le JSON
+      ansible.builtin.set_fact:
+        p05_parsed: "{{ p05_output.content | b64decode | from_json }}"
+    - name: Comparer les valeurs du rapport
+      ansible.builtin.assert:
+        that:
+          - "p05_parsed.node == inventory_hostname"
+          - "p05_parsed.family == ansible_facts.os_family"
+          - "p05_parsed.kernel == p05_observed_kernel.stdout"
+          - "p05_parsed.tier == p05_tier"
+          - "p05_parsed.services == ['sshd', 'chronyd']"
+          - "p05_parsed.web_team == hostvars[groups['webservers'][0]].web_team"
+          - "p05_parsed.label == 'Inventaire EX294'"

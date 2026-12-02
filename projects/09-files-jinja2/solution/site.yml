@@ -1,0 +1,71 @@
+---
+- name: Publier des fichiers de parc
+  hosts: managed
+  gather_facts: false
+  become: true
+  vars:
+    p09_catalog_title: Catalogue EX294
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Préparer le dossier du catalogue
+      ansible.builtin.file:
+        path: /var/tmp/ex294-09
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Rendre un fichier complet à partir du modèle
+      # Jinja reçoit une liste d'hôtes du groupe et leur équipe issue d'inventaire.
+      ansible.builtin.template:
+        src: catalog.txt.j2
+        dest: /var/tmp/ex294-09/catalog.txt
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Initialiser le fichier hérité seulement s’il manque
+      ansible.builtin.copy:
+        src: legacy.conf
+        dest: /var/tmp/ex294-09/legacy.conf
+        owner: root
+        group: root
+        mode: '0644'
+        # force=false préserve le fichier migré par les deux tâches suivantes.
+        force: false
+
+    - name: Mettre à jour la valeur isolée
+      ansible.builtin.lineinfile:
+        path: /var/tmp/ex294-09/legacy.conf
+        regexp: '^feature='
+        line: feature=enabled
+
+    - name: Mettre à jour un groupe de lignes
+      ansible.builtin.blockinfile:
+        path: /var/tmp/ex294-09/legacy.conf
+        marker: '# {mark} EX294 MANAGED'
+        block: |
+          managed=true
+          source=inventory
+
+    - name: Migrer la classe uniquement si l’ancienne valeur demeure
+      ansible.builtin.replace:
+        path: /var/tmp/ex294-09/legacy.conf
+        regexp: '^class=previous$'
+        replace: class=current
+
+    - name: Examiner les attributs avant collecte
+      ansible.builtin.stat:
+        path: /var/tmp/ex294-09/catalog.txt
+      register: p09_catalog_info
+
+    - name: Rapatrier le catalogue sous un chemin par hôte
+      ansible.builtin.fetch:
+        src: /var/tmp/ex294-09/catalog.txt
+        dest: "{{ playbook_dir }}/../../../.lab/09/"
+        flat: false
+      become: false
+      when: p09_catalog_info.stat.isreg | default(false)

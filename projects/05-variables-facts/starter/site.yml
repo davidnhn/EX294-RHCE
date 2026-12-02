@@ -1,0 +1,12 @@
+---
+- name: Observer les variables et facts
+  hosts: managed
+  gather_facts: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Afficher le groupe et le système
+      ansible.builtin.debug:
+        msg: "{{ group_names }} sur {{ ansible_facts.os_family }}"
+    # Ajouter register, la construction du dictionnaire et son écriture.

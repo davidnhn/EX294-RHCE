@@ -1,0 +1,1 @@
+Le catalogue contient le titre, le nœud et les deux hôtes web avec leur équipe. legacy.conf conserve preserve=operator, contient feature=enabled, class=current et un seul bloc EX294. Un artefact est disponible pour chaque alias.

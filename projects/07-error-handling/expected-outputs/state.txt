@@ -1,0 +1,1 @@
+Le JSON normal fournit profile=normal. Avec p07_simulate_invalid=true, la validation fait échouer le candidat, la reprise fournit profile=recovery et le parseur contrôle le document final. Le cas normal rejoué conserve changed=0.

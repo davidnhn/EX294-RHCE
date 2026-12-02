@@ -1,0 +1,1 @@
+Le fichier common contient common sur les trois nœuds. Le fichier web contient web sur web01 et web02. infra01 ne reçoit que le socle.

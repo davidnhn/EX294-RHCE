@@ -1,0 +1,1 @@
+HTTP 200 et X-EX294-Mode: formation. Le second passage ne déclenche aucun rechargement. Un candidat invalide laisse l’ancienne réponse disponible.

@@ -41,3 +41,4 @@ Sur les VM, commencez par le [contrôle de préparation](../projects/00-lab-envi
 | 2026-12-02 | Lot 1, scénarios négatifs | Six rejets observés pour les motifs attendus. Groupe erroné, module inconnu, sortie de script incorrecte, reboot sans confirmation, cible locale hors périmètre et fichier sudoers invalide |
 | 2026-12-02 | Lot 1, intégration VM | En attente de quatre VM RHEL 10. Les vérifications SSH, sudo, DNF, systemd, HTTP, idempotence, reboot et restauration sont documentées |
 | 2026-12-02 | CI hébergée | Workflow créé. Ses commandes ont été exécutées sous WSL. Le dépôt local ne comporte pas de remote GitHub |
+| 2026-12-02 | Lot 2 | Suite WSL réussie avec 27 points d’entrée de playbooks, ansible-lint sur 33 fichiers et les contrôles locaux existants. Les scénarios exécutés sur les nœuds attendent le laboratoire RHEL |

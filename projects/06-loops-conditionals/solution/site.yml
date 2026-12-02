@@ -1,0 +1,56 @@
+---
+- name: Distribuer des marqueurs selon le groupe
+  hosts: managed
+  gather_facts: false
+  become: true
+  vars:
+    p06_checks:
+      os: core
+      network: core
+      frontend: web
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Préparer l’espace du projet
+      ansible.builtin.file:
+        path: /var/tmp/ex294-06
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Écrire un marqueur par contrôle applicable
+      ansible.builtin.copy:
+        content: "{{ check_item.value }}\n"
+        dest: "/var/tmp/ex294-06/{{ check_item.key }}.ready"
+        owner: root
+        group: root
+        mode: '0644'
+      # dict2items convertit le dictionnaire en liste d'objets key/value.
+      loop: "{{ p06_checks | dict2items }}"
+      loop_control:
+        loop_var: check_item
+        label: "{{ check_item.key }}"
+      when: check_item.value == 'core' or 'webservers' in group_names
+      register: p06_files
+
+    - name: Retirer le marqueur web des hôtes non-web
+      ansible.builtin.file:
+        path: /var/tmp/ex294-06/frontend.ready
+        state: absent
+      when: "'webservers' not in group_names"
+
+    - name: Confirmer que le contrôle réseau est disponible
+      ansible.builtin.stat:
+        path: "{{ p06_probe | default('/var/tmp/ex294-06/network.ready') }}"
+      # until lit le résultat de la tentative actuelle. stat décrit l'état réel.
+      register: p06_probe_state
+      until: p06_probe_state.stat.exists | default(false)
+      retries: 3
+      delay: 1
+
+    - name: Montrer le nom des éléments réellement traités
+      ansible.builtin.debug:
+        msg: "{{ p06_files.results | rejectattr('skipped', 'defined') | map(attribute='check_item.key') | list }}"

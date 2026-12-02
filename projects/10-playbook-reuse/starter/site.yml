@@ -1,0 +1,12 @@
+---
+- name: Séparer les plays
+  hosts: managed
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Examiner le groupe pour le futur découpage
+      ansible.builtin.debug:
+        var: group_names
+    # Extraire des tâches et remplacer ce point d’entrée par deux imports.

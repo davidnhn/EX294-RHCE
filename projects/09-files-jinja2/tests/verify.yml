@@ -1,0 +1,41 @@
+---
+- name: Vérifier catalogue, migration et artefact collecté
+  hosts: managed
+  gather_facts: false
+  vars:
+    p09_catalog_title: Catalogue EX294
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Lire le contenu rendu
+      ansible.builtin.command: cat /var/tmp/ex294-09/catalog.txt
+      changed_when: false
+      register: p09_catalog
+    - name: Lire le fichier migré
+      ansible.builtin.command: cat /var/tmp/ex294-09/legacy.conf
+      changed_when: false
+      register: p09_legacy
+
+    - name: Inventorier les fichiers à contrôler
+      ansible.builtin.find:
+        paths: /var/tmp/ex294-09
+        patterns: ['*.txt', '*.conf']
+      register: p09_paths
+
+    - name: Examiner la présence de la copie locale
+      ansible.builtin.stat:
+        path: "{{ playbook_dir }}/../../../.lab/09/{{ inventory_hostname }}/var/tmp/ex294-09/catalog.txt"
+      delegate_to: localhost
+      register: p09_local
+    - name: Comparer le contenu source et l’hôte concerné
+      ansible.builtin.assert:
+        that:
+          - "p09_paths.matched == 2"
+          - "p09_catalog_title in p09_catalog.stdout_lines"
+          - "('node=' ~ inventory_hostname) in p09_catalog.stdout_lines"
+          - "'feature=enabled' in p09_legacy.stdout_lines"
+          - "'class=current' in p09_legacy.stdout_lines"
+          - "'managed=true' in p09_legacy.stdout_lines"
+          - "'preserve=operator' in p09_legacy.stdout_lines"
+          - "p09_local.stat.isreg | default(false)"

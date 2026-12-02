@@ -1,0 +1,12 @@
+---
+- name: Préparer un catalogue de parc
+  hosts: managed
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Lire les alias qui alimenteront le modèle
+      ansible.builtin.debug:
+        msg: "{{ groups['webservers'] | sort }}"
+    # Déclarer le modèle, la migration et la collecte dans des tâches séparées.

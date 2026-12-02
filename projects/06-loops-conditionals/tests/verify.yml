@@ -1,0 +1,23 @@
+---
+- name: Compter les fichiers de chaque cible
+  hosts: managed
+  gather_facts: false
+  vars:
+    p06_core_names: [network.ready, os.ready]
+    p06_web_names: [frontend.ready, network.ready, os.ready]
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Inspecter les marqueurs présents
+      ansible.builtin.find:
+        paths: /var/tmp/ex294-06
+        patterns: '*.ready'
+      register: p06_observed
+    - name: Valider exactement les noms attendus
+      ansible.builtin.assert:
+        that:
+          - >-
+            (p06_observed.files | map(attribute='path') | map('basename') | sort)
+            == (p06_web_names if 'webservers' in group_names else p06_core_names)

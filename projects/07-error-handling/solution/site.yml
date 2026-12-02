@@ -1,0 +1,68 @@
+---
+- name: Déployer un JSON validé avec récupération
+  hosts: managed
+  gather_facts: false
+  become: true
+  vars:
+    p07_simulate_invalid: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Préparer le dossier du cas d’évolution
+      ansible.builtin.file:
+        path: /var/tmp/ex294-07
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Consulter la présence d’un marqueur facultatif
+      # Le code 1 de test signifie « absent », ce qui est admis pour ce contrôle.
+      ansible.builtin.command: test -e /var/tmp/ex294-07/optional
+      changed_when: false
+      register: p07_optional
+      failed_when: p07_optional.rc not in [0, 1]
+
+    - name: Exécuter un diagnostic dont l’échec est attendu  # noqa: ignore-errors
+      # Démonstration isolée. Aucun autre échec n’est ignoré.
+      ansible.builtin.command: /usr/bin/false
+      changed_when: false
+      ignore_errors: true
+      register: p07_demo
+      when: p07_show_ignored | default(false) | bool
+
+    - name: Appliquer puis contrôler la configuration
+      block:
+        - name: Publier la configuration candidate
+          # validate lit le fichier temporaire. Une erreur préserve le fichier actif.
+          ansible.builtin.copy:
+            src: "{{ '../broken-examples/bad.json' if p07_simulate_invalid | bool else 'normal.json' }}"
+            dest: /var/tmp/ex294-07/settings.json
+            owner: root
+            group: root
+            mode: '0644'
+            validate: /usr/bin/python3 -m json.tool %s
+      rescue:
+        - name: Renvoyer les erreurs étrangères à l’exercice
+          ansible.builtin.fail:
+            msg: "{{ ansible_failed_task.name }} : {{ ansible_failed_result.msg | default('échec') }}"
+          when: >-
+            not (p07_simulate_invalid | bool)
+            or ansible_failed_task.name != 'Publier la configuration candidate'
+            or ansible_failed_result.msg | default('') != 'failed to validate'
+
+        - name: Appliquer la configuration de secours
+          ansible.builtin.copy:
+            src: recovery.json
+            dest: /var/tmp/ex294-07/settings.json
+            owner: root
+            group: root
+            mode: '0644'
+            validate: /usr/bin/python3 -m json.tool %s
+      always:
+        - name: Contrôler le document finalement en place
+          ansible.builtin.command: /usr/bin/python3 -m json.tool /var/tmp/ex294-07/settings.json
+          changed_when: false
+          when: not ansible_check_mode

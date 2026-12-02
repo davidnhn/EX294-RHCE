@@ -1,0 +1,1 @@
+Deux fichiers sur infra01, trois sur web01 et web02. La preuve échoue si un fichier parasite *.ready subsiste. Un chemin p06_probe inexistant épuise les tentatives.

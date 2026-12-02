@@ -1,0 +1,51 @@
+---
+- name: Déployer un en-tête Apache avec rechargement
+  hosts: webservers
+  gather_facts: false
+  become: true
+  vars:
+    p08_header: formation
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Limiter la valeur avant de rendre la directive
+      ansible.builtin.assert:
+        that:
+          - "p08_header is match('^[a-zA-Z0-9_-]+$')"
+
+    - name: Appliquer la configuration validée
+      # -c ajoute la directive Include après lecture de la configuration courante.
+      # Le fichier temporaire est contrôlé avant que copy ne le mette en place.
+      ansible.builtin.copy:
+        content: "Header set X-EX294-Mode \"{{ p08_header }}\"\n"
+        dest: /etc/httpd/conf.d/zz-ex294-08.conf
+        owner: root
+        group: root
+        mode: '0644'
+        validate: /usr/sbin/httpd -t -c 'Include %s'
+      notify: p08 reload apache
+
+    - name: Assurer la disponibilité et la persistance du service
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: started
+        enabled: true
+
+    - name: Exécuter le handler avant la vérification interne
+      ansible.builtin.meta: flush_handlers
+
+    - name: Observer la réponse après traitement de la notification
+      ansible.builtin.uri:
+        url: http://127.0.0.1/
+        use_proxy: false
+      register: p08_http
+      failed_when: p08_http.status != 200 or p08_http.x_ex294_mode | default('') != p08_header
+      when: not ansible_check_mode
+
+  handlers:
+    - name: Recharger Apache après changement validé
+      listen: p08 reload apache
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: reloaded

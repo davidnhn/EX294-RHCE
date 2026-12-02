@@ -1,0 +1,8 @@
+---
+- name: Écrire le marqueur commun
+  ansible.builtin.copy:
+    content: "common\n"
+    dest: /var/tmp/ex294-10-common
+    owner: root
+    group: root
+    mode: '0644'

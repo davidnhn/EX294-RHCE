@@ -1,0 +1,1 @@
+Chaque nœud a son propre champ node et kernel. tier vaut standard par défaut. web_team identifie l’équipe du premier alias web. Le second passage ne réécrit pas le JSON.

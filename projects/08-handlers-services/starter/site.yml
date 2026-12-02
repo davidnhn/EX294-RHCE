@@ -1,0 +1,13 @@
+---
+- name: Ajouter un en-tête HTTP
+  hosts: webservers
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Observer la réponse initiale
+      ansible.builtin.uri:
+        url: http://127.0.0.1/
+        use_proxy: false
+    # Ajouter une copie validée, notify et un handler lié par listen.

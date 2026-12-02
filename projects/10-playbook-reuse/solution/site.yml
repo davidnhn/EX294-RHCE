@@ -1,0 +1,7 @@
+---
+# Les plays importés sont découverts avant la première connexion.
+- name: Exécuter le socle commun
+  ansible.builtin.import_playbook: plays/common.yml
+
+- name: Exécuter les tâches propres aux serveurs web
+  ansible.builtin.import_playbook: plays/web.yml

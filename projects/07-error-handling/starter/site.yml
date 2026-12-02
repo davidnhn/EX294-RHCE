@@ -1,0 +1,12 @@
+---
+- name: Tester un fichier candidat
+  hosts: managed
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Afficher le nœud du scénario
+      ansible.builtin.debug:
+        var: inventory_hostname
+    # Ajouter la copie validée, la reprise et un contrôle dans always.

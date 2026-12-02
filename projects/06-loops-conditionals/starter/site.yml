@@ -1,0 +1,12 @@
+---
+- name: Préparer plusieurs contrôles
+  hosts: managed
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Observer les groupes pour les conditions
+      ansible.builtin.debug:
+        var: group_names
+    # Ajouter dict2items, loop_control et le test de disponibilité.
