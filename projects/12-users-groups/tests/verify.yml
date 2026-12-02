@@ -1,0 +1,44 @@
+---
+- name: Mesurer UID, accès et héritage de groupe
+  hosts: managed
+  gather_facts: false
+  become: true
+  vars:
+    p12_name: ex294ops
+    p12_group: ex294support
+    p12_uid: 27312
+    p12_public_key_path: "~/.ssh/ex294_automation.pub"
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Observer l’UID
+      ansible.builtin.command: id -u {{ p12_name | quote }}
+      changed_when: false
+      register: p12_id
+    - name: Observer les groupes
+      ansible.builtin.command: id -nG {{ p12_name | quote }}
+      changed_when: false
+      register: p12_groups
+    - name: Tester réellement la délégation
+      ansible.builtin.command: /usr/sbin/runuser -u {{ p12_name | quote }} -- sudo -n /usr/bin/id -u
+      changed_when: false
+      register: p12_sudo
+
+    - name: Examiner les permissions du dossier partagé
+      ansible.builtin.stat:
+        path: /srv/ex294-support
+      register: p12_dir
+    - name: Lire les clés publiques autorisées
+      ansible.builtin.slurp:
+        src: "/home/{{ p12_name }}/.ssh/authorized_keys"
+      register: p12_key
+    - name: Vérifier les attributs établis
+      ansible.builtin.assert:
+        that:
+          - "p12_id.stdout | int == p12_uid | int"
+          - "p12_group in p12_groups.stdout.split()"
+          - "p12_sudo.stdout == '0'"
+          - "p12_dir.stat.mode == '2770'"
+          - "p12_dir.stat.gr_name == p12_group"
+          - "(lookup('ansible.builtin.file', p12_public_key_path) | trim) in (p12_key.content | b64decode)"

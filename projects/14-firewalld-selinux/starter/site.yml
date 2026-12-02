@@ -1,0 +1,12 @@
+---
+- name: Observer le mode de sécurité
+  hosts: webservers
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Lire le mode courant
+      ansible.builtin.command: getenforce
+      changed_when: false
+    # Ajouter les déclarations de contexte, port, booléen et pare-feu.

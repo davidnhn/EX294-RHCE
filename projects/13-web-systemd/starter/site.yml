@@ -1,0 +1,12 @@
+---
+- name: Préparer un vhost et une unité
+  hosts: webservers
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Nommer le serveur web
+      ansible.builtin.debug:
+        var: inventory_hostname
+    # Ajouter les templates et leurs notifications de rechargement.

@@ -1,0 +1,82 @@
+---
+- name: Déployer un hôte virtuel et une unité systemd
+  hosts: webservers
+  gather_facts: false
+  become: true
+  vars:
+    p13_server_name: app.ex294.test
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Valider le nom DNS utilisé dans les fichiers
+      ansible.builtin.assert:
+        that:
+          - "p13_server_name is match('^[a-z0-9][a-z0-9.-]+$') and p13_server_name != 'default.ex294.test'"
+
+    - name: Installer Apache et assurer la présence de curl
+      ansible.builtin.dnf:
+        name: [httpd, /usr/bin/curl]
+        state: present
+
+    - name: Préparer la racine du site
+      ansible.builtin.file:
+        path: /var/www/ex294-13
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Rendre la page de l’hôte
+      ansible.builtin.template:
+        src: index.html.j2
+        dest: /var/www/ex294-13/index.html
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Rendre le vhost candidat
+      ansible.builtin.template:
+        src: vhost.conf.j2
+        dest: /etc/httpd/conf.d/zz-ex294-13.conf
+        owner: root
+        group: root
+        mode: '0644'
+        validate: /usr/sbin/httpd -t -c 'Include %s'
+      notify: Recharger Apache après validation
+
+    - name: Activer le serveur web durablement
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: started
+        enabled: true
+
+    - name: Installer l’unité de contrôle HTTP
+      ansible.builtin.template:
+        src: ex294-http-check.service.j2
+        dest: /etc/systemd/system/ex294-http-check.service
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Actualiser l’unité de contrôle HTTP
+
+    - name: Appliquer l’ordre des rechargements avant le test
+      ansible.builtin.meta: flush_handlers
+
+    - name: Activer le test HTTP au démarrage
+      ansible.builtin.systemd_service:
+        name: ex294-http-check.service
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Recharger Apache après validation
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: reloaded
+
+    - name: Actualiser l’unité de contrôle HTTP
+      ansible.builtin.systemd_service:
+        name: ex294-http-check.service
+        daemon_reload: true
+        state: restarted

@@ -1,0 +1,53 @@
+---
+- name: Installer un RPM signé depuis le dépôt d’exercice
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  vars:
+    p11_package: tree
+    p11_package_version: ""
+    p11_repository_dir: "{{ playbook_dir }}/../../../.lab/rpmrepo/"
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Exiger l’empreinte approuvée de la clé
+      ansible.builtin.assert:
+        that:
+          - "p11_key_fingerprint | default('') is match('^[A-Fa-f0-9]{40,64}$')"
+          - "p11_package is match('^[A-Za-z0-9_.+-]+$')"
+
+    - name: Copier le dépôt préparé et sa clé
+      ansible.builtin.copy:
+        src: "{{ p11_repository_dir }}"
+        dest: /var/tmp/ex294-11-repo/
+        owner: root
+        group: root
+        mode: '0644'
+        directory_mode: '0755'
+
+    - name: Enregistrer la clé après contrôle de l’empreinte
+      ansible.builtin.rpm_key:
+        key: /var/tmp/ex294-11-repo/key.asc
+        fingerprint: "{{ p11_key_fingerprint }}"
+        state: present
+
+    - name: Déclarer le dépôt RPM local
+      ansible.builtin.yum_repository:
+        name: ex294-lab
+        description: Dépôt signé de pratique EX294
+        baseurl: file:///var/tmp/ex294-11-repo
+        enabled: true
+        gpgcheck: true
+        gpgkey: file:///var/tmp/ex294-11-repo/key.asc
+        state: present
+
+    - name: Installer la version requise
+      # Une liste de paquets peut être donnée en une transaction. Forcer le dépôt
+      # rend l'origine vérifiable. Les dépendances sont déjà présentes ou dans le dépôt.
+      ansible.builtin.dnf:
+        name: "{{ p11_package ~ ('-' ~ p11_package_version if p11_package_version else '') }}"
+        state: present
+        disablerepo: '*'
+        enablerepo: ex294-lab
+        disable_gpg_check: false

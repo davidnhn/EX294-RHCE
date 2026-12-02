@@ -1,0 +1,51 @@
+---
+- name: Contrôler pare-feu et SELinux avant une lecture cliente
+  hosts: webservers
+  gather_facts: false
+  become: true
+  vars:
+    p14_port: 18094
+    p14_zone: internal
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Contrôler SELinux
+      ansible.builtin.command: getenforce
+      changed_when: false
+      register: p14_test_mode
+    - name: Vérifier le contexte réel
+      ansible.builtin.command: matchpathcon -V /srv/ex294-14/index.html
+      changed_when: false
+    - name: Relever la liste de ports personnalisés
+      ansible.builtin.command: semanage port -l -C
+      changed_when: false
+      register: p14_test_ports
+    - name: Contrôler le booléen
+      ansible.builtin.command: getsebool httpd_can_network_connect
+      changed_when: false
+      register: p14_test_boolean
+    - name: Vérifier la règle active
+      ansible.builtin.command: firewall-cmd --zone={{ p14_zone }} --query-port={{ p14_port }}/tcp
+      changed_when: false
+    - name: Vérifier la règle persistante
+      ansible.builtin.command: firewall-cmd --permanent --zone={{ p14_zone }} --query-port={{ p14_port }}/tcp
+      changed_when: false
+
+    - name: Tester depuis control sur le réseau privé
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}:{{ p14_port }}/"
+        return_content: true
+        use_proxy: false
+      delegate_to: localhost
+      become: false
+      register: p14_response
+    - name: Valider la page, le mode et la politique
+      ansible.builtin.assert:
+        that:
+          - "p14_test_mode.stdout == 'Enforcing'"
+          - "p14_test_boolean.stdout.endswith('off')"
+          - "('Projet 14 ' ~ inventory_hostname) in p14_response.content"
+          - >-
+            (p14_test_ports.stdout_lines | select('match', '^http_port_t\\s+tcp')
+            | join(' ') | regex_search('\\b' ~ p14_port ~ '\\b')) is not none

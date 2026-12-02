@@ -1,0 +1,1 @@
+vg_ex294 contient lv_data, lv_small et lv_swap. Les deux points de montage montrent xfs et ext4. lv_swap est actif et inscrit dans fstab. Un disque hors périmètre est refusé avant toute écriture de stockage.

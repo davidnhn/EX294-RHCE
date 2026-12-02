@@ -1,0 +1,37 @@
+---
+- name: Vérifier LVM, montages et swap sur la machine
+  hosts: infra01
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Lister les volumes du VG
+      ansible.builtin.command: lvs --noheadings -o lv_name vg_ex294
+      changed_when: false
+      register: p15_lv_read
+    - name: Observer le montage XFS
+      ansible.builtin.command: findmnt --noheadings --output FSTYPE --mountpoint /srv/ex294-data
+      changed_when: false
+      register: p15_xfs
+    - name: Observer le montage ext4
+      ansible.builtin.command: findmnt --noheadings --output FSTYPE --mountpoint /srv/ex294-ext4
+      changed_when: false
+      register: p15_ext4
+    - name: Confirmer la configuration persistante
+      ansible.builtin.command: findmnt --fstab --noheadings --output FSTYPE --mountpoint /srv/ex294-data
+      changed_when: false
+      register: p15_fstab
+    - name: Observer l’usage du swap
+      ansible.builtin.command: lsblk --noheadings --output MOUNTPOINT /dev/vg_ex294/lv_swap
+      changed_when: false
+      register: p15_swap_read
+    - name: Confirmer les volumes et l’état réellement monté
+      ansible.builtin.assert:
+        that:
+          - "p15_lv_read.stdout.split() | sort == ['lv_data', 'lv_small', 'lv_swap']"
+          - "p15_xfs.stdout == 'xfs'"
+          - "p15_ext4.stdout == 'ext4'"
+          - "p15_fstab.stdout == 'xfs'"
+          - "'[SWAP]' in p15_swap_read.stdout"

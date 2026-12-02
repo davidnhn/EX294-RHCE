@@ -1,0 +1,45 @@
+---
+- name: Contrôler la résolution et les deux trajets NFS
+  hosts: webservers
+  gather_facts: false
+  vars:
+    p16_nfs_address: "{{ hostvars['infra01'].ansible_host }}"
+    p16_nfs_name: nfs.ex294.test
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Résoudre le serveur
+      ansible.builtin.command: getent ahostsv4 nfs.ex294.test
+      changed_when: false
+      register: p16_resolution
+    - name: Tester le montage fixe
+      ansible.builtin.command: cat /mnt/ex294-nfs/catalog.txt
+      changed_when: false
+      register: p16_fixed
+    - name: Accéder à la clé pour déclencher autofs
+      ansible.builtin.command: cat /srv/ex294-automount/catalog/catalog.txt
+      changed_when: false
+      register: p16_auto
+    - name: Examiner type et options du montage
+      ansible.builtin.command: findmnt -rn -o FSTYPE,OPTIONS --mountpoint /mnt/ex294-nfs
+      changed_when: false
+      register: p16_mount
+    - name: Vérifier l’entrée fstab
+      ansible.builtin.command: findmnt --fstab -rn -o SOURCE --mountpoint /mnt/ex294-nfs
+      changed_when: false
+      register: p16_fstab
+    - name: Prouver le montage sous autofs
+      ansible.builtin.command: findmnt -rn -o FSTYPE --mountpoint /srv/ex294-automount/catalog
+      changed_when: false
+      register: p16_auto_mount
+    - name: Confirmer les deux lectures et l’état persistant
+      ansible.builtin.assert:
+        that:
+          - "p16_resolution.stdout.split()[0] == p16_nfs_address"
+          - "p16_fixed.stdout == 'Catalogue NFS EX294'"
+          - "p16_auto.stdout == p16_fixed.stdout"
+          - "p16_mount.stdout.split()[0] in ['nfs', 'nfs4']"
+          - "'ro' in p16_mount.stdout.split()[1].split(',')"
+          - "p16_fstab.stdout.startswith('nfs.ex294.test:')"
+          - "p16_auto_mount.stdout in ['nfs', 'nfs4']"

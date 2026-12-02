@@ -1,0 +1,16 @@
+# TP · NFS, réseau et autofs
+
+Depuis la racine du dépôt sur le contrôleur, préparez le service NFS sur infra01 et le groupe web comme clients. Travaillez avec la trame dans une branche d’exercice.
+
+1. Identifiez le trajet depuis web01 avec `ip route get 192.168.56.13`. Créez l’export à cet endroit, limitez les clients et autorisez le service nfs dans la zone privée.
+2. Configurez la résolution du nom du serveur puis montez le chemin `/mnt/ex294-nfs`. Vérifiez fstab et les options runtime.
+3. Déclarez une carte maîtresse et une clé `catalog` pour le même export. Lisez le fichier par les deux montages et contrôlez findmnt. Redémarrez un client et recommencez.
+
+Comparez votre travail à la [solution](solution/site.yml). Appliquez-la puis lancez le contrôle séparé.
+
+```bash
+ansible-playbook projects/16-nfs-network/solution/site.yml
+ansible-playbook projects/16-nfs-network/tests/verify.yml
+```
+
+Comparez au [résultat attendu](expected-outputs/state.txt) puis rejouez le déploiement. Examinez le récapitulatif et expliquez les changements restants.

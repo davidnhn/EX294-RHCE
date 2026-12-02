@@ -1,0 +1,35 @@
+---
+- name: Vérifier l’archive, son contenu et la planification
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Restaurer le membre vers stdout  # noqa: command-instead-of-module
+      ansible.builtin.command: tar -xOzf /var/lib/ex294-17/archive/catalog.tar.gz -- catalog.txt
+      changed_when: false
+      register: p17_contents
+    - name: Lire le fichier de travail
+      ansible.builtin.command: cat /var/lib/ex294-17/data/catalog.txt
+      changed_when: false
+      register: p17_original
+    - name: Vérifier la persistance du timer  # noqa: command-instead-of-module
+      ansible.builtin.command: systemctl is-enabled ex294-backup.timer
+      changed_when: false
+      register: p17_timer
+    - name: Vérifier les deux planificateurs  # noqa: command-instead-of-module
+      ansible.builtin.command: systemctl is-active --quiet {{ item }}
+      changed_when: false
+      loop: [crond, ex294-backup.timer]
+    - name: Vérifier l’horaire du cron
+      ansible.builtin.command: cat /etc/cron.d/ex294-17-catalog
+      changed_when: false
+      register: p17_cron
+    - name: Comparer l’archive et les planificateurs
+      ansible.builtin.assert:
+        that:
+          - "p17_contents.stdout == p17_original.stdout"
+          - "p17_timer.stdout == 'enabled'"
+          - "'*/5 * * * * root /usr/local/bin/ex294-backup' in p17_cron.stdout"

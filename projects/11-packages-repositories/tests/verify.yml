@@ -1,0 +1,27 @@
+---
+- name: Vérifier le RPM et les paramètres du dépôt
+  hosts: infrastructure
+  gather_facts: false
+  vars:
+    p11_package: tree
+    p11_package_version: ""
+    p11_repository_dir: "{{ playbook_dir }}/../../../.lab/rpmrepo/"
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Interroger la base RPM  # noqa: command-instead-of-module
+      ansible.builtin.command: rpm -q --queryformat '%{VERSION}-%{RELEASE}' {{ p11_package | quote }}
+      changed_when: false
+      register: p11_rpm
+
+    - name: Lire la configuration de dépôt effective
+      ansible.builtin.slurp:
+        src: /etc/yum.repos.d/ex294-lab.repo
+      register: p11_repo
+    - name: Contrôler la signature demandée et la version
+      ansible.builtin.assert:
+        that:
+          - "'gpgcheck = 1' in (p11_repo.content | b64decode).splitlines()"
+          - "'baseurl = file:///var/tmp/ex294-11-repo' in (p11_repo.content | b64decode).splitlines()"
+          - "not p11_package_version or p11_rpm.stdout == p11_package_version"

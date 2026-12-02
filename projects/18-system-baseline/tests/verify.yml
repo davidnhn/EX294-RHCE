@@ -1,0 +1,44 @@
+---
+- name: Vérifier le socle à travers les interfaces Linux
+  hosts: managed
+  gather_facts: false
+  vars:
+    p18_hostname: "{{ inventory_hostname }}.ex294.test"
+    p18_ntp_server: ""
+    p18_swappiness: 20
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Lire le nom d’hôte persistant
+      ansible.builtin.command: hostnamectl --static
+      changed_when: false
+      register: p18_name
+    - name: Lire le réglage effectif
+      ansible.builtin.command: sysctl -n vm.swappiness
+      changed_when: false
+      register: p18_sysctl
+    - name: Contrôler le boot du service  # noqa: command-instead-of-module
+      ansible.builtin.command: systemctl is-enabled chronyd
+      changed_when: false
+      register: p18_enable
+    - name: Vérifier l’accès au service de temps
+      ansible.builtin.command: chronyc tracking
+      changed_when: false
+      register: p18_tracking
+    - name: Examiner les sources configurées
+      ansible.builtin.command: chronyc -n sources
+      changed_when: false
+      register: p18_sources
+    - name: Lire les attributs de la référence
+      ansible.builtin.stat:
+        path: /etc/ex294-baseline
+      register: p18_descriptor
+    - name: Comparer le nom, les permissions et la configuration active
+      ansible.builtin.assert:
+        that:
+          - "p18_name.stdout == p18_hostname"
+          - "p18_sysctl.stdout | int == p18_swappiness | int"
+          - "p18_enable.stdout == 'enabled'"
+          - "p18_descriptor.stat.mode == '0640'"
+          - "'Leap status' in p18_tracking.stdout"

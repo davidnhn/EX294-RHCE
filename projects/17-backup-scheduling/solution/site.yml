@@ -1,0 +1,80 @@
+---
+- name: Sauvegarder et planifier avec cron et systemd
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Installer les outils d’archivage et le planificateur
+      ansible.builtin.dnf:
+        name: [tar, gzip, cronie, util-linux]
+        state: present
+
+    - name: Préparer les répertoires privés de la sauvegarde
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+      loop: [/var/lib/ex294-17, /var/lib/ex294-17/data, /var/lib/ex294-17/archive]
+
+    - name: Créer un jeu de données minimal pour l’exercice
+      ansible.builtin.copy:
+        content: "Catalogue sauvegardé EX294\n"
+        dest: /var/lib/ex294-17/data/catalog.txt
+        owner: root
+        group: root
+        mode: '0600'
+        force: false
+
+    - name: Installer le script de sauvegarde
+      ansible.builtin.copy:
+        src: backup.sh
+        dest: /usr/local/bin/ex294-backup
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Produire une archive stable et mesurer sa modification
+      ansible.builtin.command: /usr/local/bin/ex294-backup /var/lib/ex294-17/data /var/lib/ex294-17/archive
+      register: p17_initial
+      changed_when: p17_initial.stdout == 'UPDATED'
+
+    - name: Déclarer le planificateur cron d’exercice
+      ansible.builtin.cron:
+        name: ex294-17 catalog
+        user: root
+        minute: '*/5'
+        job: /usr/local/bin/ex294-backup /var/lib/ex294-17/data /var/lib/ex294-17/archive
+        cron_file: ex294-17-catalog
+
+    - name: Publier l’unité et son timer
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+        owner: root
+        group: root
+        mode: '0644'
+      loop: [ex294-backup.service, ex294-backup.timer]
+      notify: Recharger le timer de sauvegarde
+
+    - name: Appliquer l’unité avant activation
+      ansible.builtin.meta: flush_handlers
+
+    - name: Assurer la planification au prochain démarrage
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: started
+        enabled: true
+      loop: [crond, ex294-backup.timer]
+
+  handlers:
+    - name: Recharger le timer de sauvegarde
+      ansible.builtin.systemd_service:
+        name: ex294-backup.timer
+        daemon_reload: true
+        state: restarted

@@ -1,0 +1,1 @@
+nfs.ex294.test résout l’adresse d’infra01, le contenu Catalogue NFS EX294 se lit avec findmnt de type nfs/nfs4. Le montage fixe est ro et dans fstab. autofs fait apparaître la seconde source à la demande.

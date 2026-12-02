@@ -1,0 +1,68 @@
+---
+- name: Appliquer un socle système persistant
+  hosts: managed
+  gather_facts: false
+  become: true
+  vars:
+    p18_hostname: "{{ inventory_hostname }}.ex294.test"
+    p18_ntp_server: ""
+    p18_swappiness: 20
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Limiter les paramètres système aux formats attendus
+      ansible.builtin.assert:
+        that:
+          - "p18_hostname is match('^[a-z0-9][a-z0-9.-]+$')"
+          - "not p18_ntp_server or p18_ntp_server is match('^[A-Za-z0-9:-][A-Za-z0-9.:-]*$')"
+          - "p18_swappiness | int >= 0 and p18_swappiness | int <= 100"
+
+    - name: Fixer le nom d’hôte persistant
+      ansible.builtin.hostname:
+        name: "{{ p18_hostname }}"
+        use: systemd
+
+    - name: Installer chrony
+      ansible.builtin.dnf:
+        name: chrony
+        state: present
+
+    - name: Ajouter une source approuvée si demandée
+      # Le bloc ajoute une source sans réécrire les autres directives de l'opérateur.
+      ansible.builtin.blockinfile:
+        path: /etc/chrony.conf
+        marker: '# {mark} EX294 SOURCE'
+        block: "server {{ p18_ntp_server }} iburst"
+        state: "{{ 'present' if p18_ntp_server else 'absent' }}"
+        validate: /usr/sbin/chronyd -p -f %s
+      notify: Relire le réglage de temps
+
+    - name: Assurer le service de temps avant notification
+      ansible.builtin.systemd_service:
+        name: chronyd
+        state: started
+        enabled: true
+
+    - name: Appliquer la préférence mémoire et l’écrire sous sysctl.d
+      ansible.posix.sysctl:
+        name: vm.swappiness
+        value: "{{ p18_swappiness }}"
+        state: present
+        sysctl_file: /etc/sysctl.d/85-ex294.conf
+        sysctl_set: true
+        reload: true
+
+    - name: Matérialiser la configuration de référence avec des permissions strictes
+      ansible.builtin.copy:
+        dest: /etc/ex294-baseline
+        content: "hostname={{ p18_hostname }}\nvm.swappiness={{ p18_swappiness }}\n"
+        owner: root
+        group: root
+        mode: '0640'
+
+  handlers:
+    - name: Relire le réglage de temps
+      ansible.builtin.systemd_service:
+        name: chronyd
+        state: restarted

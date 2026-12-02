@@ -1,0 +1,28 @@
+---
+- name: Contrôler le vhost HTTP sélectionné et les unités
+  hosts: webservers
+  gather_facts: false
+  vars:
+    p13_server_name: app.ex294.test
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Vérifier l’activité de chaque unité  # noqa: command-instead-of-module
+      ansible.builtin.command: "systemctl is-active --quiet {{ item }}"
+      changed_when: false
+      loop: [httpd, ex294-http-check.service]
+    - name: Lire l’activation de l’unité  # noqa: command-instead-of-module
+      ansible.builtin.command: systemctl is-enabled ex294-http-check.service
+      changed_when: false
+      register: p13_enabled
+    - name: Lire le vhost par le protocole  # noqa: command-instead-of-module
+      ansible.builtin.command: >-
+        curl -fsS --noproxy '*' -H 'Host: {{ p13_server_name }}' http://127.0.0.1/
+      changed_when: false
+      register: p13_body
+    - name: Confirmer le vhost choisi
+      ansible.builtin.assert:
+        that:
+          - "p13_enabled.stdout == 'enabled'"
+          - "('Projet 13 ' ~ inventory_hostname) in p13_body.stdout"

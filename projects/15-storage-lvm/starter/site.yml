@@ -1,0 +1,12 @@
+---
+- name: Examiner le stockage sans modifier un disque
+  hosts: infra01
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Lister les périphériques et les montages
+      ansible.builtin.command: lsblk -o NAME,PATH,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+      changed_when: false
+    # Ajouter une confirmation, une inspection stricte puis les couches LVM et les montages.

@@ -1,0 +1,1 @@
+La page Projet 14 est accessible depuis control. Le pare-feu indique yes au runtime et en permanent, Apache possède un label de port HTTP et SELinux reste Enforcing.

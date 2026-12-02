@@ -1,0 +1,1 @@
+ex294ops utilise l’UID 27312. Le dossier ex294-support a le groupe ex294support et le mode 2770. La délégation de id retourne 0.

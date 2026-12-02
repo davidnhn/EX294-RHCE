@@ -1,0 +1,12 @@
+---
+- name: Observer le socle existant
+  hosts: managed
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Lire le nom statique
+      ansible.builtin.command: hostnamectl --static
+      changed_when: false
+    # Ajouter les tâches chrony, sysctl et le fichier de référence.

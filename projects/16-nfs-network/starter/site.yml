@@ -1,0 +1,12 @@
+---
+- name: Tester la résolution depuis les clients
+  hosts: webservers
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Afficher l’adresse de la source NFS
+      ansible.builtin.debug:
+        msg: "{{ hostvars['infra01'].ansible_host }}"
+    # Déclarer les plays serveur et client, fstab et la carte autofs.

@@ -1,0 +1,10 @@
+# Le premier vhost conserve la racine du site par défaut du projet 04.
+<VirtualHost *:80>
+    ServerName default.ex294.test
+    DocumentRoot /var/www/html
+</VirtualHost>
+
+<VirtualHost *:80>
+    ServerName {{ p13_server_name }}
+    DocumentRoot /var/www/ex294-13
+</VirtualHost>

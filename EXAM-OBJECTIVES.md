@@ -54,17 +54,17 @@ Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX
 | EX294-ROLE-INSTALL | Installer et invoquer un rôle | HIGH | 00, 02–03 | 20 E1 | ansible-galaxy role install | rôle local résolu et exécuté | Seul, documentation locale | [EX294] | Planifié |
 | EX294-COLL-INSTALL | Installer et invoquer une collection | HIGH | 00, 02–03 | 20 E2 | ansible-galaxy collection install | version et FQCN confirmés | Seul, documentation locale | [EX294] | Planifié |
 | EX294-COLL-CONTENT | Utiliser les rôles et modules d’une collection | HIGH | 00, 02–03 | 20 E3 | RHEL System Roles, ansible-doc | configuration et état réel vérifiés | Seul, documentation locale | [EX294] | Planifié |
-| EX294-ADM-PKG | Automatiser les paquets et dépôts | HIGH | 00, 02–03 | 04 TP; 11 | dnf, yum_repository, rpm_key | paquet et dépôt avec GPG | Seul, documentation locale | [EX294] | Partiel |
+| EX294-ADM-PKG | Automatiser les paquets et dépôts | HIGH | 00, 02–03 | 04 TP; 11 | dnf, yum_repository, rpm_key | paquet et dépôt avec GPG | Seul, documentation locale | [EX294] | Fourni |
 | EX294-ADM-SERVICE | Automatiser les services | HIGH | 00, 02–03 | 04 Défi; 08, 13 | service, systemd_service | service actif, activé et rendu HTTP | Seul, documentation locale | [EX294] | Fourni |
-| EX294-ADM-FIREWALL | Automatiser le pare-feu | HIGH | 00, 02–03 | 14 E1 | ansible.posix.firewalld | accès et règle permanente | Seul, documentation locale | [EX294] | Planifié |
-| EX294-ADM-FS | Automatiser les systèmes de fichiers | HIGH | 00, 02–03 | 15 E2; 16 | community.general.filesystem, ansible.posix.mount | type, destination et montage au boot | Seul, documentation locale | [EX294] | Planifié |
-| EX294-ADM-DEVICE | Automatiser les périphériques de stockage | HIGH | 00, 02–03 | 15 E1–E3 | parted, lvg, lvol | PV, VG, LV et taille contrôlés | Seul, documentation locale | [EX294] | Planifié |
+| EX294-ADM-FIREWALL | Automatiser le pare-feu | HIGH | 00, 02–03 | 14 E1 | ansible.posix.firewalld | accès et règle permanente | Seul, documentation locale | [EX294] | Fourni |
+| EX294-ADM-FS | Automatiser les systèmes de fichiers | HIGH | 00, 02–03 | 15 E2; 16 | community.general.filesystem, ansible.posix.mount | type, destination et montage au boot | Seul, documentation locale | [EX294] | Fourni |
+| EX294-ADM-DEVICE | Automatiser les périphériques de stockage | HIGH | 00, 02–03 | 15 E1–E3 | parted, lvg, lvol | PV, VG, LV et taille contrôlés | Seul, documentation locale | [EX294] | Fourni |
 | EX294-ADM-FILES | Automatiser le contenu de fichiers | HIGH | 00, 02–03 | 04 E2; 09 | copy, lineinfile, blockinfile | valeur, contexte et mode exacts | Seul, documentation locale | [EX294] | Fourni |
-| EX294-ADM-ARCHIVE | Automatiser l’archivage | HIGH | 00, 02–03 | 17 E1 | community.general.archive, unarchive | restauration et somme identique | Seul, documentation locale | [EX294] | Planifié |
-| EX294-ADM-SCHEDULE | Automatiser la planification | HIGH | 00, 02–03 | 17 E2 | cron, systemd_service | déclenchement réel | Seul, documentation locale | [EX294] | Planifié |
-| EX294-ADM-SECURITY | Automatiser la sécurité | HIGH | 00, 02–03 | 12, 14 | authorized_key, semanage, restorecon | contexte, port, booléen et accès | Seul, documentation locale | [EX294] | Planifié |
-| EX294-ADM-USERS | Automatiser utilisateurs et groupes | HIGH | 00 | 03 TP; 12 | ansible.builtin.user, group | getent, id et sudo | Seul, documentation locale | [EX294] | Partiel |
-| EX294-CONTENT-TEMPLATE | Produire une configuration à partir d’un template | HIGH | 00, 02–03 | 09 E2; 13 | ansible.builtin.template | configuration variable, syntaxe native valide | Seul, documentation locale | [EX294] | Planifié |
+| EX294-ADM-ARCHIVE | Automatiser l’archivage | HIGH | 00, 02–03 | 17 E1 | community.general.archive, unarchive | restauration et somme identique | Seul, documentation locale | [EX294] | Fourni |
+| EX294-ADM-SCHEDULE | Automatiser la planification | HIGH | 00, 02–03 | 17 E2 | cron, systemd_service | déclenchement réel | Seul, documentation locale | [EX294] | Fourni |
+| EX294-ADM-SECURITY | Automatiser la sécurité | HIGH | 00, 02–03 | 12, 14 | authorized_key, semanage, restorecon | contexte, port, booléen et accès | Seul, documentation locale | [EX294] | Fourni |
+| EX294-ADM-USERS | Automatiser utilisateurs et groupes | HIGH | 00 | 03 TP; 12 | ansible.builtin.user, group | getent, id et sudo | Seul, documentation locale | [EX294] | Fourni |
+| EX294-CONTENT-TEMPLATE | Produire une configuration à partir d’un template | HIGH | 00, 02–03 | 09 E2; 13 | ansible.builtin.template | configuration variable, syntaxe native valide | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CONTENT-VAULT | Protéger les données utilisées par un playbook | HIGH | 00, 02–03 | 21 E1–E3 | ansible-vault, --vault-id, no_log | exécution avec secret chiffré et logs propres | Seul, documentation locale | [EX294] | Planifié |
 | EX294-REBOOT | Faire persister l’état demandé | HIGH | 00, 02–03 | 04 Défi; 13–18, 24 | reboot, systemctl, findmnt | nouvel ID de boot et mêmes preuves | Seul, documentation locale | [EX294] | Fourni |
 | EX294-REPLAY | Reconstruire sur une base fraîche | HIGH | 00, 02–03 | 04 Défi; 24, examens | snapshot et playbooks | restauration, rejeu complet et correction positive | Seul, documentation locale | [EX294] | Fourni |

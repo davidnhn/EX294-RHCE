@@ -4,7 +4,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 export ANSIBLE_CONFIG="$PWD/ansible.cfg"
 
-yamllint .github .ansible-lint ansible-navigator.yml inventories lab projects
+yamllint .github .ansible-lint ansible-navigator.yml requirements.yml inventories lab projects
 
 # Les imports et l'inventaire ont leurs propres formats. Vérifier la syntaxe des
 # points d'entrée au premier niveau, puis passer les tâches au lint.

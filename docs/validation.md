@@ -20,6 +20,7 @@ Sur Linux, activez un venv Python 3.12 depuis la racine du dépôt et lancez les
 ```bash
 python -m pip install -r requirements-dev.txt -r requirements-navigator.txt
 python -m pip check
+ansible-galaxy collection install -r requirements.yml
 bash scripts/test-static.sh
 ansible-navigator inventory -i inventories/lab/hosts.yml --graph
 ansible-navigator doc ansible.builtin.copy
@@ -42,3 +43,4 @@ Sur les VM, commencez par le [contrôle de préparation](../projects/00-lab-envi
 | 2026-12-02 | Lot 1, intégration VM | En attente de quatre VM RHEL 10. Les vérifications SSH, sudo, DNF, systemd, HTTP, idempotence, reboot et restauration sont documentées |
 | 2026-12-02 | CI hébergée | Workflow créé. Ses commandes ont été exécutées sous WSL. Le dépôt local ne comporte pas de remote GitHub |
 | 2026-12-02 | Lot 2 | Suite WSL réussie avec 27 points d’entrée de playbooks, ansible-lint sur 33 fichiers et les contrôles locaux existants. Les scénarios exécutés sur les nœuds attendent le laboratoire RHEL |
+| 2026-12-02 | Lot 3 | Installation des collections 1.6.2 et 10.7.0. Suite isolée WSL réussie avec 51 points d’entrée de playbooks et lint sur 57 fichiers. Archive réelle produite, rejouée puis restaurée, expression du timer analysée et chemin disque non stable refusé sans accès au bloc |

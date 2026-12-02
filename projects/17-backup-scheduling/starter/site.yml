@@ -1,0 +1,12 @@
+---
+- name: Observer les mécanismes de sauvegarde
+  hosts: infrastructure
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Lire la liste des timers présents  # noqa: command-instead-of-module
+      ansible.builtin.command: systemctl list-timers --no-pager
+      changed_when: false
+    # Ajouter une archive contrôlée et la planification durable.

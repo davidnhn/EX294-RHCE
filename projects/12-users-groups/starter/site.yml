@@ -1,0 +1,12 @@
+---
+- name: Préparer les comptes de support
+  hosts: managed
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Afficher l’identité de connexion
+      ansible.builtin.command: id -un
+      changed_when: false
+    # Ajouter le compte, le groupe, la clé et la délégation validée.

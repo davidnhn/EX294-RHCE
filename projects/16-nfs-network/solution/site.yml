@@ -1,0 +1,133 @@
+---
+- name: Déployer un export NFS en lecture seule
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  vars:
+    p16_nfs_address: "{{ hostvars['infra01'].ansible_host }}"
+    p16_nfs_name: nfs.ex294.test
+    p16_clients: "{{ groups['webservers'] | map('extract', hostvars, 'ansible_host') | list }}"
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Exiger des adresses clientes explicites
+      ansible.builtin.assert:
+        that:
+          - item is match('^[0-9]{1,3}(\.[0-9]{1,3}){3}$')
+      loop: "{{ p16_clients }}"
+
+    - name: Installer NFS et les bindings du pare-feu
+      ansible.builtin.dnf:
+        name: [nfs-utils, firewalld, python3-firewall]
+        state: present
+
+    - name: Préparer le répertoire exporté
+      ansible.builtin.file:
+        path: /srv/ex294-share16
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Publier le catalogue à lire par les clients
+      ansible.builtin.copy:
+        content: "Catalogue NFS EX294\n"
+        dest: /srv/ex294-share16/catalog.txt
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Déclarer exactement les clients de l’export
+      ansible.builtin.template:
+        src: ex294-16.exports.j2
+        dest: /etc/exports.d/ex294-16.exports
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Relire les exports après changement
+
+    - name: Démarrer NFS et le pare-feu
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: started
+        enabled: true
+      loop: [nfs-server, firewalld]
+
+    - name: Ouvrir NFSv4 dans la seule zone privée
+      ansible.posix.firewalld:
+        service: nfs
+        zone: internal
+        state: enabled
+        permanent: true
+        immediate: true
+
+  handlers:
+    - name: Relire les exports après changement
+      # Le rechargement explicite active la nouvelle liste de clients sur le serveur.
+      ansible.builtin.command: exportfs -ra
+      changed_when: true
+
+- name: Configurer le montage fixe et le montage à la demande
+  hosts: webservers
+  gather_facts: false
+  become: true
+  vars:
+    p16_nfs_address: "{{ hostvars['infra01'].ansible_host }}"
+    p16_nfs_name: nfs.ex294.test
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+
+    - name: Déclarer la résolution du serveur dans le laboratoire
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '^.*\s+nfs\.ex294\.test(\s|$)'
+        line: "{{ p16_nfs_address }} {{ p16_nfs_name }}"
+
+    - name: Installer les outils du client
+      ansible.builtin.dnf:
+        name: [nfs-utils, autofs]
+        state: present
+
+    - name: Monter un partage en lecture seule avec fstab
+      ansible.posix.mount:
+        path: /mnt/ex294-nfs
+        src: "{{ p16_nfs_name }}:/srv/ex294-share16"
+        fstype: nfs
+        opts: ro,_netdev,nofail,vers=4
+        dump: '0'
+        passno: '0'
+        state: mounted
+
+    - name: Déclarer la carte maîtresse autofs
+      ansible.builtin.copy:
+        content: "/srv/ex294-automount /etc/auto.ex294-16 --timeout=60\n"
+        dest: /etc/auto.master.d/ex294-16.autofs
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Relire les cartes autofs
+
+    - name: Déclarer la clé qui déclenche le montage à la demande
+      ansible.builtin.copy:
+        content: "catalog -fstype=nfs,ro,vers=4 {{ p16_nfs_name }}:/srv/ex294-share16\n"
+        dest: /etc/auto.ex294-16
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Relire les cartes autofs
+
+    - name: Activer le service autofs
+      ansible.builtin.systemd_service:
+        name: autofs
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Relire les cartes autofs
+      ansible.builtin.systemd_service:
+        name: autofs
+        state: reloaded

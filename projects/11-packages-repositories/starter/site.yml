@@ -1,0 +1,12 @@
+---
+- name: Préparer un dépôt RPM
+  hosts: infrastructure
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Examiner les dépôts actifs
+      ansible.builtin.command: dnf repolist
+      changed_when: false
+    # Ajouter la copie du dépôt, la clé approuvée et la transaction DNF.

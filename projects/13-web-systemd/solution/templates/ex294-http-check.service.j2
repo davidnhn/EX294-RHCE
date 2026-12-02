@@ -1,0 +1,12 @@
+[Unit]
+Description=Vérifier le vhost de laboratoire
+After=httpd.service
+Requires=httpd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/curl --fail --silent --show-error --noproxy * --header "Host: {{ p13_server_name }}" http://127.0.0.1/
+
+[Install]
+WantedBy=multi-user.target

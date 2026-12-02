@@ -1,0 +1,1 @@
+Le hostname statique se termine en .ex294.test, chronyd est actif et activé, vm.swappiness vaut 20 et /etc/ex294-baseline est en 0640.

@@ -1,0 +1,6 @@
+[Unit]
+Description=Sauvegarder le catalogue EX294
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ex294-backup /var/lib/ex294-17/data /var/lib/ex294-17/archive

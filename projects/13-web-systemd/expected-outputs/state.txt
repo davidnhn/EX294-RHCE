@@ -1,0 +1,1 @@
+Le vhost app.ex294.test contient Projet 13 puis l’alias. httpd et ex294-http-check.service sont actifs. La sonde a l’état enabled.

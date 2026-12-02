@@ -1,0 +1,114 @@
+---
+- name: Publier un site protégé par firewalld et SELinux
+  hosts: webservers
+  gather_facts: false
+  become: true
+  vars:
+    p14_port: 18094
+    p14_zone: internal
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Observer le mode SELinux cible
+      ansible.builtin.command: getenforce
+      changed_when: false
+      register: p14_mode
+    - name: Valider le mode et le port avant modification
+      ansible.builtin.assert:
+        that:
+          - "p14_mode.stdout == 'Enforcing'"
+          - "p14_port | int >= 1024 and p14_port | int <= 65535"
+
+    - name: Installer Apache et les bindings nécessaires
+      ansible.builtin.dnf:
+        name: [httpd, firewalld, python3-firewall, policycoreutils-python-utils]
+        state: present
+
+    - name: Préparer la racine hors du chemin Apache standard
+      ansible.builtin.file:
+        path: /srv/ex294-14
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Inscrire le contexte adéquat dans la politique
+      community.general.sefcontext:
+        target: '/srv/ex294-14(/.*)?'
+        setype: httpd_sys_content_t
+        state: present
+
+    - name: Déployer un document distinct
+      ansible.builtin.copy:
+        content: "Projet 14 {{ inventory_hostname }}\n"
+        dest: /srv/ex294-14/index.html
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Appliquer le contexte prévu au dossier et aux fichiers existants
+      # sefcontext enregistre la règle mais ne réétiquette pas le contenu déjà présent.
+      ansible.builtin.command: restorecon -Rv /srv/ex294-14
+      register: p14_labels
+      changed_when: (p14_labels.stdout ~ p14_labels.stderr) | trim | length > 0
+
+    - name: Garantir le type HTTP sur le port dédié
+      community.general.seport:
+        ports: "{{ p14_port }}"
+        proto: tcp
+        setype: http_port_t
+        state: present
+
+    - name: Conserver l’interdiction des connexions sortantes génériques d’Apache
+      ansible.posix.seboolean:
+        name: httpd_can_network_connect
+        state: false
+        persistent: true
+
+    - name: Préparer l’écoute sur le port autorisé
+      ansible.builtin.lineinfile:
+        path: /etc/httpd/conf.d/10-ex294-14-listen.conf
+        regexp: '^Listen '
+        line: "Listen {{ p14_port }}"
+        create: true
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Appliquer la configuration HTTP protégée
+
+    - name: Déployer le vhost validé
+      ansible.builtin.template:
+        src: site.conf.j2
+        dest: /etc/httpd/conf.d/zz-ex294-14.conf
+        owner: root
+        group: root
+        mode: '0644'
+        validate: /usr/sbin/httpd -t -c 'Include %s'
+      notify: Appliquer la configuration HTTP protégée
+
+    - name: Assurer la disponibilité du pare-feu
+      ansible.builtin.systemd_service:
+        name: firewalld
+        state: started
+        enabled: true
+
+    - name: Autoriser le port sur la zone privée en mémoire et au boot
+      ansible.posix.firewalld:
+        zone: "{{ p14_zone }}"
+        port: "{{ p14_port }}/tcp"
+        state: enabled
+        permanent: true
+        immediate: true
+
+    - name: Assurer le démarrage du service
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Appliquer la configuration HTTP protégée
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: reloaded

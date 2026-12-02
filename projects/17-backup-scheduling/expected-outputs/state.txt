@@ -1,0 +1,1 @@
+Le fixe catalog.tar.gz contient catalog.txt et son contenu correspond à la source. Une seconde génération conserve les octets. crond et le timer sont actifs.

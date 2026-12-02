@@ -1,0 +1,63 @@
+---
+- name: Créer un compte et une délégation précisément ciblée
+  hosts: managed
+  gather_facts: false
+  become: true
+  vars:
+    p12_name: ex294ops
+    p12_group: ex294support
+    p12_uid: 27312
+    p12_public_key_path: "~/.ssh/ex294_automation.pub"
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Valider le périmètre du compte avant de rendre sudoers
+      ansible.builtin.assert:
+        that:
+          - "p12_name is match('^ex294[a-z0-9_]{2,20}$')"
+          - "p12_group is match('^ex294[a-z0-9_]{2,20}$')"
+          - "p12_uid | int >= 27000 and p12_uid | int <= 27999"
+
+    - name: Créer le groupe d’exercice
+      ansible.builtin.group:
+        name: "{{ p12_group }}"
+        state: present
+
+    - name: Créer l’opérateur avec l’UID indiqué
+      # Un hash stable fourni par Vault évite qu'un nouveau sel change le compte à chaque passage.
+      # Lorsque l'extra-var est absente, user n’altère pas le champ du compte existant.
+      ansible.builtin.user:
+        name: "{{ p12_name }}"
+        uid: "{{ p12_uid }}"
+        groups: "{{ p12_group }}"
+        append: true
+        shell: /bin/bash
+        create_home: true
+        password: "{{ p12_password_hash | default(omit) }}"
+        update_password: always
+        state: present
+      no_log: true
+
+    - name: Autoriser la clé d’exercice sans retirer les autres
+      ansible.posix.authorized_key:
+        user: "{{ p12_name }}"
+        key: "{{ lookup('ansible.builtin.file', p12_public_key_path) }}"
+        state: present
+
+    - name: Créer le dossier partagé avec héritage du groupe
+      ansible.builtin.file:
+        path: /srv/ex294-support
+        state: directory
+        owner: root
+        group: "{{ p12_group }}"
+        mode: '2770'
+
+    - name: Déléguer la seule commande attendue
+      ansible.builtin.copy:
+        content: "%{{ p12_group }} ALL=(root) NOPASSWD: /usr/bin/id\n"
+        dest: /etc/sudoers.d/72-ex294-support
+        owner: root
+        group: root
+        mode: '0440'
+        validate: /usr/sbin/visudo -cf %s

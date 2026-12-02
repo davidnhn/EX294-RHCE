@@ -1,0 +1,1 @@
+Le dépôt ex294-lab pointe vers un fichier local, gpgcheck vaut 1 et rpm -q retourne le paquet demandé. Le second passage conserve la même version.
