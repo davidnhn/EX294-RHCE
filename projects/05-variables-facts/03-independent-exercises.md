@@ -1,5 +1,7 @@
 # Exercices autonomes
 
+[Déploiement D · Inventorier des machines de tailles différentes](07-deployment.md)
+
 ## S · Construire un diagnostic de valeur inattendue
 
 Depuis un playbook vide à côté d’une copie de l’inventaire local, affichez l’équipe de `reference01` sur `report01`. Prouvez séparément les décisions sur `false` chaîne et sur `false` booléen, puis retirez la propriété d’équipe de votre copie. Attendez `plateforme`, puis `inconnue` après retrait, et `changed=0` pour chaque appel.

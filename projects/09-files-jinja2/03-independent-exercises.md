@@ -1,5 +1,7 @@
 # Exercices autonomes
 
+[Déploiement D · Distribuer les noms de laboratoire depuis l’inventaire](07-deployment.md)
+
 ## S · Rendre et éditer deux fichiers avec des responsabilités distinctes
 
 Dans un dossier temporaire, partez d’un play et d’un modèle vides. Rendez `actifs.txt` depuis deux objets dont un seul actif. Dans `options.conf` déjà initialisé avec une ligne opérateur, gérez une ligne de fonctionnalité et un bloc de deux propriétés. Prouvez le texte exact du catalogue, la conservation de la ligne opérateur, un seul bloc et `changed=0` au deuxième passage.

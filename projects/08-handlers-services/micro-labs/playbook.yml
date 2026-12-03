@@ -7,10 +7,10 @@
   vars:
     p08_micro_header: formation
   tasks:
-    - name: Exiger le répertoire temporaire préparé par l'apprenant
-      ansible.builtin.assert:
-        that:
-          - p08_micro_dir is defined
+    - name: Confirmer le répertoire temporaire préparé par l'apprenant
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-local-workdir.yml
+      vars:
+        lab_local_dir: "{{ p08_micro_dir | default('') }}"
 
     - name: Livrer le premier fragment
       ansible.builtin.copy:

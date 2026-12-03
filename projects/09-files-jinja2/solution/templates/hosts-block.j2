@@ -1,0 +1,7 @@
+# Réseau de laboratoire rendu pour {{ inventory_hostname }}
+{% for host in groups.get('managed', []) | sort %}
+{% set address = hostvars[host].ansible_host | default('') %}
+{% if address %}
+{{ address }} {{ hostvars[host].p09_dns_name | default(host ~ '.lab.ex294.test') }}
+{% endif %}
+{% endfor %}

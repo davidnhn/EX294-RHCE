@@ -1,0 +1,64 @@
+---
+- name: Tester le même calcul sur des topologies contrôlées
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Utiliser le calcul pour une machine à deux disques
+      ansible.builtin.include_tasks: ../solution/tasks/hardware-report.yml
+      vars:
+        p05_hardware:
+          hostname: calcul01
+          distribution: RedHat
+          distribution_version: '10.0'
+          processor_vcpus: 4
+          memtotal_mb: 8192
+          devices:
+            sdb: {size: '20.00 GB'}
+            sda: {size: '40.00 GB'}
+            loop0: {size: '5.00 MB'}
+
+    - name: Vérifier l'ordre, les tailles et les valeurs numériques
+      ansible.builtin.assert:
+        that:
+          - p05_hardware_report == p05_hardware_expected
+      vars:
+        p05_hardware_expected:
+          hostname: calcul01
+          distribution: RedHat
+          version: '10.0'
+          cpu_logical: 4
+          memory_mib: 8192
+          disks:
+            - {name: sda, size: '40.00 GB'}
+            - {name: sdb, size: '20.00 GB'}
+
+    - name: Tester les facts partiels sans taille connue
+      ansible.builtin.include_tasks: ../solution/tasks/hardware-report.yml
+      vars:
+        p05_hardware:
+          devices:
+            nvme0n1: {}
+            zram0: {size: '1 GB'}
+
+    - name: Vérifier les replis avec un périphérique partiel
+      ansible.builtin.assert:
+        that:
+          - p05_hardware_report.hostname == inventory_hostname
+          - p05_hardware_report.distribution == 'inconnue'
+          - p05_hardware_report.cpu_logical is none
+          - p05_hardware_report.memory_mib is none
+          - >-
+            p05_hardware_report.disks == [{'name': 'nvme0n1', 'size': 'inconnue'}]
+          - (p05_hardware_report | to_nice_json | from_json).memory_mib is none
+
+    - name: Tester l'absence de tout périphérique
+      ansible.builtin.include_tasks: ../solution/tasks/hardware-report.yml
+      vars:
+        p05_hardware: {}
+
+    - name: Vérifier que la liste du cas précédent ne fuit pas
+      ansible.builtin.assert:
+        that:
+          - p05_hardware_report.disks == []

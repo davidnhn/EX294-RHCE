@@ -1,0 +1,32 @@
+---
+- name: Observer l'interface native affectée par le rôle
+  hosts: infrastructure
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier la cible du contrôle indépendant
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+    - name: Exiger une variante connue
+      ansible.builtin.assert:
+        that: p20_l3_variant | default('') in ['time', 'selinux']
+  tasks:
+    - name: Vérifier que la source spécifiée est réellement sélectionnée
+      ansible.builtin.command: chronyc -n sources
+      changed_when: false
+      register: p20_time_observed
+      failed_when: >-
+        p20_time_observed.rc != 0
+        or not p20_time_observed.stdout is search('(?m)^\\^\\*\\s+' ~ (p20_l3_ntp | regex_escape) ~ '\\s')
+      when: p20_l3_variant == 'time'
+
+    - name: Exiger le mode courant enforcing
+      ansible.builtin.command: getenforce
+      changed_when: false
+      register: p20_mode_observed
+      failed_when: p20_mode_observed.rc != 0 or p20_mode_observed.stdout != 'Enforcing'
+
+    - name: Vérifier le booléen effectif
+      ansible.builtin.command: getsebool httpd_can_network_connect
+      changed_when: false
+      register: p20_boolean_observed
+      failed_when: p20_boolean_observed.rc != 0 or p20_boolean_observed.stdout != 'httpd_can_network_connect --> off'
+      when: p20_l3_variant == 'selinux'

@@ -61,6 +61,8 @@ Chaque ligne indique un cours refondu et son exercice S. Les 25 fiches de révis
 
 Les nouveaux micro-TP exécutables sont sous `micro-labs/` dans les projets 07 à 10, 19 et 21. Les projets 04 à 06 enrichissent les micro-TP de référence, avec un play de transition séparé dans 06. Le projet 17 utilise le script d’archive existant avec des fixtures temporaires.
 
+Les micro-TP qui reçoivent un chemin d’écriture importent le [garde de périmètre local](../lab/tasks/assert-local-workdir.yml). Créez le dossier par `work=$(mktemp -d)`, puis passez ce chemin absolu dans la variable du TP. Si vous créez un sous-dossier, donnez-lui le mode `0700`. Le contrôle vérifie la connexion locale, la propriété, le mode et la résolution du chemin sous le répertoire temporaire, puis refuse les liens et fichiers spéciaux. Réutilisez le même répertoire pour mesurer la convergence.
+
 ## Périmètre des travaux suivants
 
 | Lot | Travail restant selon le programme V2 |

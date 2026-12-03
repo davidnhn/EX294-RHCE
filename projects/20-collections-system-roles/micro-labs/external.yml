@@ -1,0 +1,17 @@
+---
+- name: Invoquer un rôle autonome installé depuis une archive
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    p20_external_role: ex294_local_notice
+  pre_tasks:
+    - name: Vérifier le dossier privé avant toute publication
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-local-workdir.yml
+      vars:
+        lab_local_dir: "{{ ex294_local_notice_dir | default('') }}"
+  tasks:
+    - name: Résoudre le rôle dans le chemin d'installation
+      ansible.builtin.include_role:
+        name: "{{ p20_external_role }}"

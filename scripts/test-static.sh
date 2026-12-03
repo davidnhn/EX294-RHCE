@@ -9,12 +9,13 @@ yamllint .github .ansible-lint ansible-navigator.yml requirements.yml inventorie
 # Les imports et l'inventaire ont leurs propres formats. Vérifier la syntaxe des
 # points d'entrée au premier niveau, puis passer les tâches au lint.
 shopt -s nullglob
-playbooks=(projects/*/{starter,solution,tests}/*.yml projects/*/micro-labs/{playbook,transition}.yml
+playbooks=(projects/*/{starter,solution,tests}/*.yml
+    projects/*/micro-labs/{playbook,transition,hardware,hosts,accounts,archive,external}.yml
     exams/probe.yml exams/exam-*/{setup,solution}/*.yml)
 for playbook in "${playbooks[@]}"; do
     ansible-playbook --syntax-check "$playbook"
 done
-ansible-lint --offline "${playbooks[@]}" lab/tasks/assert-managed.yml
+ansible-lint --offline "${playbooks[@]}" lab/tasks/*.yml
 while IFS= read -r -d '' script; do
     bash -n "$script"
 done < <(find projects scripts exams -type f -name '*.sh' -print0)
@@ -24,6 +25,7 @@ python3 -m unittest discover -s projects/15-storage-lvm/tests
 python3 projects/15-storage-lvm/tests/check-preflight.py
 python3 -m unittest discover -s projects/16-nfs-network/tests
 python3 scripts/audit-curriculum.py
+bash scripts/test-scenarios.sh
 
 work=$(mktemp -d)
 trap 'rm -f -- "$work/services.txt" "$work/guard.ini" "$work/"*.err "$work/"*.log
@@ -49,7 +51,7 @@ ansible-playbook -i localhost, projects/07-error-handling/micro-labs/playbook.ym
 ansible-playbook -i localhost, projects/07-error-handling/micro-labs/playbook.yml \
     -e '{"p07_micro_invalid":true}'
 
-mkdir -- "$work/micro-08" "$work/micro-09"
+mkdir -m 0700 -- "$work/micro-08" "$work/micro-09"
 ansible-playbook -i localhost, projects/08-handlers-services/micro-labs/playbook.yml \
     -e "p08_micro_dir=$work/micro-08" | tee "$work/handler-first.log"
 [[ $(grep -c '^RUNNING HANDLER' "$work/handler-first.log") == 1 ]]
@@ -88,7 +90,7 @@ printf 'catalogue modifié\n' > "$work/micro-17/src/catalog.txt"
 tar -xOzf "$work/micro-17/dest/catalog.tar.gz" catalog.txt | cmp - "$work/micro-17/src/catalog.txt"
 printf 'OK · archive créée, rejouée, modifiée et restaurée\n'
 
-mkdir -- "$work/micro-19" "$work/micro-21"
+mkdir -m 0700 -- "$work/micro-19" "$work/micro-21"
 ansible-playbook -i localhost, projects/19-custom-roles/micro-labs/playbook.yml \
     -e "p19_micro_dir=$work/micro-19"
 ansible-playbook -i localhost, projects/19-custom-roles/micro-labs/playbook.yml \

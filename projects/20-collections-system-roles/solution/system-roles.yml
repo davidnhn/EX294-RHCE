@@ -1,0 +1,56 @@
+---
+- name: Appliquer une variante explicite du RPM RHEL System Roles
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  vars:
+    p20_l3_roles:
+      time: redhat.rhel_system_roles.timesync
+      selinux: redhat.rhel_system_roles.selinux
+  pre_tasks:
+    - name: Vérifier la cible de la variante
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+    - name: Exiger le choix délibéré de la variante
+      ansible.builtin.assert:
+        that: p20_l3_variant | default('') in p20_l3_roles
+    - name: Lire la version du RPM côté contrôleur  # noqa: command-instead-of-module
+      ansible.builtin.command: rpm -q rhel-system-roles
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      register: p20_roles_rpm
+    - name: Identifier la version dont lire le README local
+      ansible.builtin.debug:
+        var: p20_roles_rpm.stdout
+    - name: Refuser une machine qui ne respecte pas le mode enforcing
+      ansible.builtin.command: getenforce
+      register: p20_current_mode
+      changed_when: false
+      failed_when: p20_current_mode.rc != 0 or p20_current_mode.stdout != 'Enforcing'
+  tasks:
+    - name: Exiger une source de temps approuvée pour la variante temps
+      ansible.builtin.assert:
+        that:
+          - "p20_l3_ntp | default('') is match('^[0-9]{1,3}(\\.[0-9]{1,3}){3}$')"
+      when: p20_l3_variant == 'time'
+
+    - name: Appliquer une source chrony par le rôle installé
+      ansible.builtin.include_role:
+        name: "{{ p20_l3_roles.time }}"
+      vars:
+        timesync_ntp_provider: chrony
+        timesync_ntp_servers:
+          - hostname: "{{ p20_l3_ntp }}"
+            iburst: true
+      when: p20_l3_variant == 'time'
+
+    - name: Appliquer le booléen prévu tout en conservant SELinux enforcing
+      ansible.builtin.include_role:
+        name: "{{ p20_l3_roles.selinux }}"
+      vars:
+        selinux_state: enforcing
+        selinux_booleans:
+          - name: httpd_can_network_connect
+            state: false
+            persistent: true
+      when: p20_l3_variant == 'selinux'

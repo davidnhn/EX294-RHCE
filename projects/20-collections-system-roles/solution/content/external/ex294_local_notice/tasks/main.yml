@@ -1,0 +1,6 @@
+---
+- name: Publier le texte paramétré dans le dossier préparé
+  ansible.builtin.copy:
+    content: "{{ ex294_local_notice_message }}\n"
+    dest: "{{ ex294_local_notice_dir }}/notice.txt"
+    mode: '0600'

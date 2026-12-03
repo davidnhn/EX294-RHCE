@@ -1,0 +1,31 @@
+---
+- name: Publier un inventaire matériel par VM
+  hosts: managed
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier la cible du rapport
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Lire les facts utiles sur la cible
+      ansible.builtin.setup:
+        filter:
+          - ansible_hostname
+          - ansible_distribution
+          - ansible_distribution_version
+          - ansible_processor_vcpus
+          - ansible_memtotal_mb
+          - ansible_devices
+
+    - name: Composer la structure du rapport sur le contrôleur
+      ansible.builtin.import_tasks: tasks/hardware-report.yml
+      vars:
+        p05_hardware: "{{ ansible_facts }}"
+
+    - name: Publier la structure JSON sur la cible
+      ansible.builtin.copy:
+        content: "{{ p05_hardware_report | to_nice_json }}\n"
+        dest: /var/tmp/ex294-hardware.json
+        owner: root
+        group: root
+        mode: '0644'

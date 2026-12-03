@@ -5,10 +5,10 @@
   gather_facts: false
   become: false
   tasks:
-    - name: Exiger le chemin de sortie de l'exercice
-      ansible.builtin.assert:
-        that:
-          - p19_micro_dir is defined
+    - name: Confirmer le chemin de sortie de l'exercice
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-local-workdir.yml
+      vars:
+        lab_local_dir: "{{ p19_micro_dir | default('') }}"
 
     - name: Appeler le rôle avec les valeurs résolues
       ansible.builtin.include_role:

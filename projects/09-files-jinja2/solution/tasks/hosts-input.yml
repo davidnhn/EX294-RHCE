@@ -1,0 +1,23 @@
+---
+- name: Contrôler les adresses et les noms fournis par l'inventaire
+  ansible.builtin.assert:
+    that:
+      - address is match('^(' ~ octet ~ '\\.){3}' ~ octet ~ '$')
+      - dns_name is match('^[a-z0-9][a-z0-9-]*\.lab\.ex294\.test$')
+    fail_msg: Entrée invalide dans le périmètre du fichier hosts de laboratoire.
+  vars:
+    octet: '(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])'
+    address: "{{ hostvars[item].ansible_host | default('') }}"
+    dns_name: "{{ hostvars[item].p09_dns_name | default(item ~ '.lab.ex294.test') }}"
+  loop: "{{ groups.get('managed', []) | sort }}"
+  when: address | length > 0
+
+- name: Refuser les noms en double avant de modifier le fichier
+  ansible.builtin.assert:
+    that:
+      - rendered_names | length > 0
+      - rendered_names | length == rendered_names | unique | length
+  vars:
+    rendered_names: >-
+      {{ lookup('ansible.builtin.template', p09_hosts_template).splitlines()
+         | reject('match', '^#') | map('split') | map('last') | list }}

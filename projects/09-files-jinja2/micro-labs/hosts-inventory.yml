@@ -1,0 +1,9 @@
+---
+managed:
+  hosts:
+    zulu:
+      ansible_host: 192.0.2.23
+      p09_dns_name: stockage.lab.ex294.test
+    alpha:
+      ansible_host: 192.0.2.21
+    absent: {}

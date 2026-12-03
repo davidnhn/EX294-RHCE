@@ -1,0 +1,28 @@
+---
+- name: Initialiser la liste ordonnée de périphériques
+  ansible.builtin.set_fact:
+    p05_hardware_disks: []
+
+- name: Extraire le nom et la taille de chaque périphérique
+  # devices est un dictionnaire indexé par nom. dict2items donne une liste
+  # d'objets key/value. On écarte les périphériques loop et RAM du relevé.
+  ansible.builtin.set_fact:
+    p05_hardware_disks: >-
+      {{ p05_hardware_disks + [{'name': disk.key, 'size': disk.value.size | default('inconnue', true)}] }}
+  loop: "{{ p05_hardware.devices | default({}, true) | dict2items | sort(attribute='key') }}"
+  loop_control:
+    loop_var: disk
+    label: "{{ disk.key }}"
+  when: disk.key is not match('^(loop|ram|zram)[0-9]+$')
+
+- name: Définir le rapport et distinguer valeurs manquantes et zéros
+  ansible.builtin.set_fact:
+    # Un seul rendu de dictionnaire conserve les entiers et null au lieu de
+    # faire passer chaque scalaire par un rendu de texte indépendant.
+    p05_hardware_report: >-
+      {{ {'hostname': p05_hardware.hostname | default(inventory_hostname, true),
+          'distribution': p05_hardware.distribution | default('inconnue', true),
+          'version': p05_hardware.distribution_version | default('inconnue', true),
+          'cpu_logical': p05_hardware.processor_vcpus | default(none),
+          'memory_mib': p05_hardware.memtotal_mb | default(none),
+          'disks': p05_hardware_disks} }}

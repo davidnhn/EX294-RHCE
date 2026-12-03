@@ -1,0 +1,8 @@
+---
+galaxy_info:
+  role_name: ex294_local_notice
+  author: laboratoire EX294
+  description: Rôle autonome de distribution d'un message d'exercice
+  license: MIT
+  min_ansible_version: '2.16'
+dependencies: []

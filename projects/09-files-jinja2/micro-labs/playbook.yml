@@ -9,10 +9,10 @@
       - {name: alpha, active: true}
       - {name: beta, active: false}
   tasks:
-    - name: Exiger un dossier temporaire existant
-      ansible.builtin.assert:
-        that:
-          - p09_micro_dir is defined
+    - name: Confirmer le dossier temporaire de l'exercice
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-local-workdir.yml
+      vars:
+        lab_local_dir: "{{ p09_micro_dir | default('') }}"
 
     - name: Rendre le catalogue sur la cible
       ansible.builtin.template:

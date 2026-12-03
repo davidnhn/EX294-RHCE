@@ -1,0 +1,44 @@
+---
+- name: Relever les sources du rapport matériel par de nouvelles lectures
+  hosts: managed
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l'identité de la machine observée
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Lire la configuration en place
+      ansible.builtin.slurp:
+        src: /var/tmp/ex294-hardware.json
+      register: p05_hardware_file
+
+    - name: Collecter à nouveau les facts, indépendamment du play de déploiement
+      ansible.builtin.setup:
+        filter:
+          - ansible_hostname
+          - ansible_distribution
+          - ansible_distribution_version
+          - ansible_processor_vcpus
+          - ansible_memtotal_mb
+          - ansible_devices
+
+    - name: Vérifier le contrat et l'ensemble des noms
+      ansible.builtin.assert:
+        that:
+          - report.hostname == (ansible_facts.hostname | default(inventory_hostname, true))
+          - report.distribution == (ansible_facts.distribution | default('inconnue', true))
+          - report.version == (ansible_facts.distribution_version | default('inconnue', true))
+          - report.cpu_logical == (ansible_facts.processor_vcpus | default(none))
+          - report.memory_mib == (ansible_facts.memtotal_mb | default(none))
+          - >-
+            (report.disks | map(attribute='name') | list) ==
+            (ansible_facts.devices | default({}) | list | reject('match', '^(loop|ram|zram)[0-9]+$') | sort)
+      vars:
+        report: "{{ p05_hardware_file.content | b64decode | from_json }}"
+
+    - name: Comparer chaque taille de disque publiée
+      ansible.builtin.assert:
+        that:
+          - item.size == (ansible_facts.devices[item.name].size | default('inconnue', true))
+      loop: "{{ (p05_hardware_file.content | b64decode | from_json).disks }}"
+      loop_control:
+        label: "{{ item.name }}"

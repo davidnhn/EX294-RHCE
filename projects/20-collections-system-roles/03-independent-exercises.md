@@ -1,5 +1,7 @@
 # Exercices autonomes
 
+[Déploiement D · Installer un rôle autonome et exercer deux RHEL System Roles](07-deployment.md)
+
 ## S · Créer un appel autonome à un rôle de collection
 
 Dans un dossier temporaire, installez l’artefact local du projet. Depuis un play vide, appelez le rôle pour écrire `notice.txt` avec le texte `Collection testée`. Prouvez la version `1.0.0`, le chemin de chargement, le texte exact du fichier et `changed=0` au deuxième passage.

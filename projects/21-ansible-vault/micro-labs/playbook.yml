@@ -5,10 +5,10 @@
   gather_facts: false
   become: false
   tasks:
-    - name: Exiger les chemins de la fixture temporaire
-      ansible.builtin.assert:
-        that:
-          - p21_micro_dir is defined
+    - name: Confirmer le périmètre de la fixture temporaire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-local-workdir.yml
+      vars:
+        lab_local_dir: "{{ p21_micro_dir | default('') }}"
 
     - name: Déchiffrer et isoler la clé dans un dictionnaire
       ansible.builtin.include_vars:
