@@ -1,0 +1,9 @@
+---
+- name: Vérifier les profils RPM
+  ansible.builtin.import_playbook: ../../11-packages-repositories/tests/deployment.yml
+- name: Vérifier les identités et délégations
+  ansible.builtin.import_playbook: ../../12-users-groups/tests/deployment.yml
+- name: Vérifier la résolution NSS
+  ansible.builtin.import_playbook: ../../09-files-jinja2/tests/hosts.yml
+- name: Vérifier les unités et les réponses HTTP
+  ansible.builtin.import_playbook: ../../13-web-systemd/tests/verify.yml

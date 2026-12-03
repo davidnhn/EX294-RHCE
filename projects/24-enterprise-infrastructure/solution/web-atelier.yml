@@ -1,0 +1,9 @@
+---
+- name: Construire les profils RPM
+  ansible.builtin.import_playbook: ../../11-packages-repositories/solution/deployment.yml
+- name: Déployer les identités et leurs droits
+  ansible.builtin.import_playbook: ../../12-users-groups/solution/deployment.yml
+- name: Rendre la résolution des noms du laboratoire
+  ansible.builtin.import_playbook: ../../09-files-jinja2/solution/hosts.yml
+- name: Publier chaque vhost et sa sonde
+  ansible.builtin.import_playbook: ../../13-web-systemd/solution/site.yml

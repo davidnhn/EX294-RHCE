@@ -1,0 +1,7 @@
+---
+- name: Vérifier le socle
+  ansible.builtin.import_playbook: ../../18-system-baseline/tests/verify.yml
+- name: Vérifier le trajet autorisé et le trajet filtré
+  ansible.builtin.import_playbook: ../../14-firewalld-selinux/tests/deployment.yml
+- name: Vérifier les politiques et les lectures NFS
+  ansible.builtin.import_playbook: ../../16-nfs-network/tests/verify.yml

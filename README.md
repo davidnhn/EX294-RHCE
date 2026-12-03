@@ -14,6 +14,8 @@ La réussite d’EX294 confère le titre **Red Hat Certified Advanced System Adm
 
 Chaque projet propose des objectifs mesurables, une construction autonome avec indices et une fiche de révision dont les réponses sont séparées. Consultez le [modèle de cours et la couverture des 25 projets](docs/pedagogy.md) pour choisir une séance locale ou un TP sur VM.
 
+Les [scénarios de déploiement D](docs/scenarios.md) proposent des configurations à construire et à vérifier de façon autonome, dont deux ateliers d’assemblage sur l’ensemble du parc.
+
 Les 25 projets sont accessibles depuis la [feuille de route](ROADMAP.md). Les [cinq examens blancs](exams/README.md) comprennent des énoncés séparés, un correcteur par état observable et un barème de 300 points. La [matrice](EXAM-OBJECTIVES.md) relie les objectifs publics aux exercices et aux vérifications. Le [suivi personnel](PROGRESS.md) permet de noter les acquis et les points à retravailler.
 
 Pour une première séance hors ligne, utilisez le [guide de documentation locale](docs/offline.md) et les [repères YAML, Jinja2 et RHEL](docs/reference.md). L’[architecture](docs/architecture.md) explique les versions et le périmètre du laboratoire. Le [journal de validation](docs/validation.md) indique les tests exécutés et l’[audit](docs/audit.md) donne les commandes d’intégration sur VM.

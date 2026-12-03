@@ -4,6 +4,8 @@ Référentiel consulté le 2 décembre 2026. **HIGH** désigne une compétence �
 
 **Fourni** signifie qu’un exercice et une méthode de vérification figurent dans ce dépôt. La colonne statut décrit les livrables pédagogiques. Dans chaque projet, l’exercice S du [modèle pédagogique](docs/pedagogy.md) demande de reconstruire une solution ou une procédure d’observation avec une preuve d’état. Le [journal de validation](docs/validation.md) recense les preuves exécutées en local et les contrôles à exécuter sur VM. Les intitulés ci-dessous sont reformulés en français. Les [barèmes des examens blancs](exams/README.md) réutilisent les identifiants stables de la matrice.
 
+Les [scénarios D du lot 3](docs/scenarios.md) ajoutent des déploiements autonomes et leurs vérificateurs. Leur disponibilité est distincte du résultat des essais sous WSL et de la validation des VM RHEL 10, consignés dans le journal.
+
 ## EX294
 
 Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX294. Le détail des tâches EX200 figure ensuite. Les lignes REBOOT et REPLAY reprennent les conditions publiques d’évaluation. Pour Navigator, le candidat construit l’inventaire statique puis vérifie, explore et utilise cet inventaire dans le runtime sélectionné.
@@ -21,14 +23,14 @@ Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX
 | EX294-CORE-INV | Lire et expliquer un inventaire | HIGH | 00 | 02 E1 | ansible-inventory | groupes et variables attendus | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-MODULE | Appeler un module | HIGH | 00, 02–03 | 04 A et E1 | ansible.builtin.stat, ansible.builtin.copy | contenu et mode lus, drapeaux de rejeu | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-VARS | Utiliser des variables | HIGH | 00, 02–03 | 04 E2; 05 A, E1 et E3 | vars, debug, -e, hostvars | titre HTTP et rapport conforme à l’inventaire ou au repli | Seul, documentation locale | [EX294] | Fourni |
-| EX294-CORE-FACTS | Exploiter des facts | HIGH | 00, 02–03 | 04 E3; 05 E2 | ansible.builtin.setup, register | version lue via setup et noyau confirmé par uname | Seul, documentation locale | [EX294] | Fourni |
+| EX294-CORE-FACTS | Exploiter des facts | HIGH | 00, 02–03 | 04 E3; 05 E2 et D | ansible.builtin.setup, register | version lue via setup et noyau confirmé par uname | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-LOOP | Écrire une boucle | HIGH | 00, 02–03 | 06 A et E1 | loop, loop_control | décompte par alias et une ressource par item applicable | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-COND | Écrire une condition | HIGH | 00, 02–03 | 04 E3; 06 E2 et E3 | when, defined, until | omission ciblée et échec d’attente après observation | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-PLAY | Définir un play | HIGH | 00, 02–03 | 04 E1; 10 | hosts, become | seuls les hôtes ciblés changent | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-FAIL | Traiter les échecs | HIGH | 00, 02–03 | 07 E1–E3 | block, rescue, assert | erreur reproduite et état récupéré | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-PLAYBOOK | Construire un playbook | HIGH | 00, 02–03 | 04 Défi | ansible-playbook | page et service conformes | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-CONFIG | Comprendre la recherche de configuration | HIGH | 00 | 02 E2 | ansible-config | fichier effectif et source des options | Seul, documentation locale | [EX294] | Fourni |
-| EX294-CORE-ROLE | Lire et appliquer un rôle | HIGH | 00, 02–03 | 19 E1 | roles, include_role | rôle réutilisé avec deux jeux de variables | Seul, documentation locale | [EX294] | Fourni |
+| EX294-CORE-ROLE | Lire et appliquer un rôle | HIGH | 00, 02–03 | 19 E1 et S; 20 D | roles, include_role | rôle réutilisé avec deux jeux de variables | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-DOC | Rechercher modules et commandes hors ligne | HIGH | 00 | 02 E3; 04 E1 | ansible-doc -l, ansible-doc -s | FQCN et options trouvés, test réussi | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CONF-CORE | Créer et modifier ansible.cfg | HIGH | 00 | 02 E2 | ansible-config dump | inventaire et contrôles SSH attendus | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CONF-NAV | Modifier ansible-navigator.yml | HIGH | 00 | 02 E3; 22 | ansible-navigator settings | mode et EE effectifs | Seul, documentation locale | [EX294] | Fourni |
@@ -49,25 +51,25 @@ Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX
 | EX294-PLAY-RESULT | Capturer la sortie d’une commande | HIGH | 00, 02–03 | 05 E2 | command, register, stdout | sortie réutilisée et changed=0 | Seul, documentation locale | [EX294] | Fourni |
 | EX294-PLAY-CONDITION | Piloter un play par conditions | HIGH | 00, 02–03 | 06 E2; 10 | when, tags | seul le sous-ensemble cible change | Seul, documentation locale | [EX294] | Fourni |
 | EX294-PLAY-ERROR | Définir la gestion des erreurs | HIGH | 00, 02–03 | 07 E1–E3 | failed_when, block, rescue | branche d’échec et restauration observables | Seul, documentation locale | [EX294] | Fourni |
-| EX294-PLAY-STATE | Atteindre un état système spécifié | HIGH | 00, 02–03 | 04 Défi; 24 | dnf, copy, service | HTTP, deuxième passage et reboot | Seul, documentation locale | [EX294] | Fourni |
+| EX294-PLAY-STATE | Atteindre un état système spécifié | HIGH | 00, 02–03 | 04 Défi; 13 D; 24 D | dnf, copy, service | HTTP, deuxième passage et reboot | Seul, documentation locale | [EX294] | Fourni |
 | EX294-ROLE-CREATE | Créer et utiliser des rôles | HIGH | 00, 02–03 | 19 E1 | ansible-galaxy role init | rôle paramétré converge | Seul, documentation locale | [EX294] | Fourni |
-| EX294-ROLE-INSTALL | Installer et invoquer un rôle | HIGH | 00, 02–03 | 20 E1 | ansible-galaxy role install | rôle local résolu et exécuté | Seul, documentation locale | [EX294] | Fourni |
+| EX294-ROLE-INSTALL | Installer et invoquer un rôle | HIGH | 00, 02–03 | 20 E1 et D | ansible-galaxy role install | rôle local résolu et exécuté | Seul, documentation locale | [EX294] | Fourni |
 | EX294-COLL-INSTALL | Installer et invoquer une collection | HIGH | 00, 02–03 | 20 E2 | ansible-galaxy collection install | version et FQCN confirmés | Seul, documentation locale | [EX294] | Fourni |
-| EX294-COLL-CONTENT | Utiliser les rôles et modules d’une collection | HIGH | 00, 02–03 | 20 E3 | RHEL System Roles, ansible-doc | configuration et état réel vérifiés | Seul, documentation locale | [EX294] | Fourni |
-| EX294-ADM-PKG | Automatiser les paquets et dépôts | HIGH | 00, 02–03 | 04 TP; 11 | dnf, yum_repository, rpm_key | paquet et dépôt avec GPG | Seul, documentation locale | [EX294] | Fourni |
-| EX294-ADM-SERVICE | Automatiser les services | HIGH | 00, 02–03 | 04 Défi; 08, 13 | service, systemd_service | service actif, activé et rendu HTTP | Seul, documentation locale | [EX294] | Fourni |
-| EX294-ADM-FIREWALL | Automatiser le pare-feu | HIGH | 00, 02–03 | 14 E1 | ansible.posix.firewalld | accès et règle permanente | Seul, documentation locale | [EX294] | Fourni |
-| EX294-ADM-FS | Automatiser les systèmes de fichiers | HIGH | 00, 02–03 | 15 E2; 16 | community.general.filesystem, ansible.posix.mount | sources, tailles, fstab, témoin et montage au boot | Seul, documentation locale | [EX294] | Fourni |
-| EX294-ADM-DEVICE | Automatiser les périphériques de stockage | HIGH | 00, 02–03 | 15 E1–E3 et cas négatifs | parted, lvg, lvol | PV exact, composition du VG, tailles LV et comparaison des autres disques | Seul, documentation locale | [EX294] | Fourni |
-| EX294-ADM-FILES | Automatiser le contenu de fichiers | HIGH | 00, 02–03 | 04 E2; 09 | copy, lineinfile, blockinfile | valeur, contexte et mode exacts | Seul, documentation locale | [EX294] | Fourni |
-| EX294-ADM-ARCHIVE | Automatiser l’archivage | HIGH | 00, 02–03 | 17 E1 | community.general.archive, unarchive | restauration et somme identique | Seul, documentation locale | [EX294] | Fourni |
-| EX294-ADM-SCHEDULE | Automatiser la planification | HIGH | 00, 02–03 | 17 E2 | cron, systemd_service | déclenchement réel | Seul, documentation locale | [EX294] | Fourni |
-| EX294-ADM-SECURITY | Automatiser la sécurité | HIGH | 00, 02–03 | 12, 14 | authorized_key, semanage, restorecon | contexte, port, booléen et accès | Seul, documentation locale | [EX294] | Fourni |
-| EX294-ADM-USERS | Automatiser utilisateurs et groupes | HIGH | 00 | 03 TP; 12 | ansible.builtin.user, group | getent, id et sudo | Seul, documentation locale | [EX294] | Fourni |
-| EX294-CONTENT-TEMPLATE | Produire une configuration à partir d’un template | HIGH | 00, 02–03 | 09 E2; 13 | ansible.builtin.template | configuration variable, syntaxe native valide | Seul, documentation locale | [EX294] | Fourni |
-| EX294-CONTENT-VAULT | Protéger les données utilisées par un playbook | HIGH | 00, 02–03 | 21 E1–E3 | ansible-vault, --vault-id, no_log | exécution avec secret chiffré et logs propres | Seul, documentation locale | [EX294] | Fourni |
-| EX294-REBOOT | Faire persister l’état demandé | HIGH | 00, 02–03 | 04 Défi; 13–18, 24 | reboot, systemctl, findmnt | nouvel ID de boot et mêmes preuves | Seul, documentation locale | [EX294] | Fourni |
-| EX294-REPLAY | Reconstruire sur une base fraîche | HIGH | 00, 02–03 | 04 Défi; 24, examens | snapshot et playbooks | restauration, rejeu intégral et récapitulatifs complets par hôte | Seul, documentation locale | [EX294] | Fourni |
+| EX294-COLL-CONTENT | Utiliser les rôles et modules d’une collection | HIGH | 00, 02–03 | 20 E3 et D | RHEL System Roles, ansible-doc | configuration et état réel vérifiés | Seul, documentation locale | [EX294] | Fourni |
+| EX294-ADM-PKG | Automatiser les paquets et dépôts | HIGH | 00, 02–03 | 04 TP; 11 D | dnf, yum_repository, rpm_key | paquet et dépôt avec GPG | Seul, documentation locale | [EX294] | Fourni |
+| EX294-ADM-SERVICE | Automatiser les services | HIGH | 00, 02–03 | 04 Défi; 08; 13 D; 18 D | service, systemd_service | service actif, activé et rendu HTTP | Seul, documentation locale | [EX294] | Fourni |
+| EX294-ADM-FIREWALL | Automatiser le pare-feu | HIGH | 00, 02–03 | 14 E1 et D | ansible.posix.firewalld | accès et règle permanente | Seul, documentation locale | [EX294] | Fourni |
+| EX294-ADM-FS | Automatiser les systèmes de fichiers | HIGH | 00, 02–03 | 15 D; 16 D | community.general.filesystem, ansible.posix.mount | sources, tailles, fstab, témoin et montage au boot | Seul, documentation locale | [EX294] | Fourni |
+| EX294-ADM-DEVICE | Automatiser les périphériques de stockage | HIGH | 00, 02–03 | 15 E1–E3 et D | parted, lvg, lvol | PV exact, composition du VG, tailles LV et comparaison des autres disques | Seul, documentation locale | [EX294] | Fourni |
+| EX294-ADM-FILES | Automatiser le contenu de fichiers | HIGH | 00, 02–03 | 04 E2; 09 D | copy, lineinfile, blockinfile | valeur, contexte et mode exacts | Seul, documentation locale | [EX294] | Fourni |
+| EX294-ADM-ARCHIVE | Automatiser l’archivage | HIGH | 00, 02–03 | 17 E1 et D | community.general.archive, unarchive | restauration et somme identique | Seul, documentation locale | [EX294] | Fourni |
+| EX294-ADM-SCHEDULE | Automatiser la planification | HIGH | 00, 02–03 | 17 E2 et D | cron, systemd_service | déclenchement réel | Seul, documentation locale | [EX294] | Fourni |
+| EX294-ADM-SECURITY | Automatiser la sécurité | HIGH | 00, 02–03 | 12 D; 14 D; 20 D | authorized_key, semanage, restorecon | contexte, port, booléen et accès | Seul, documentation locale | [EX294] | Fourni |
+| EX294-ADM-USERS | Automatiser utilisateurs et groupes | HIGH | 00 | 03 TP; 12 D | ansible.builtin.user, group | getent, id et sudo | Seul, documentation locale | [EX294] | Fourni |
+| EX294-CONTENT-TEMPLATE | Produire une configuration à partir d’un template | HIGH | 00, 02–03 | 09 E2 et D; 13 D | ansible.builtin.template | configuration variable, syntaxe native valide | Seul, documentation locale | [EX294] | Fourni |
+| EX294-CONTENT-VAULT | Protéger les données utilisées par un playbook | HIGH | 00, 02–03 | 21 E1–E3; 12 D | ansible-vault, --vault-id, no_log | exécution avec secret chiffré et logs propres | Seul, documentation locale | [EX294] | Fourni |
+| EX294-REBOOT | Faire persister l’état demandé | HIGH | 00, 02–03 | 04 Défi; 13–18 D; 24 D | reboot, systemctl, findmnt | nouvel ID de boot et mêmes preuves | Seul, documentation locale | [EX294] | Fourni |
+| EX294-REPLAY | Reconstruire sur une base fraîche | HIGH | 00, 02–03 | 04 Défi; 24 D; examens | snapshot et playbooks | restauration, rejeu intégral et récapitulatifs complets par hôte | Seul, documentation locale | [EX294] | Fourni |
 
 ## EX200 RHEL 10
 

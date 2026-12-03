@@ -65,9 +65,10 @@ Les micro-TP qui reçoivent un chemin d’écriture importent le [garde de péri
 
 ## Périmètre des travaux suivants
 
+Les [scénarios de déploiement D](scenarios.md) du lot 3 prolongent le modèle par des constructions autonomes, des corrections exécutables et des mesures indépendantes.
+
 | Lot | Travail restant selon le programme V2 |
 | --- | --- |
-| 3 | Ajouter les nouveaux scénarios EX294, dont le rapport matériel, les variantes de comptes et de stockage et les exercices d’intégration de rôles. |
 | 4 | Enrichir les chemins Navigator, EE et VS Code et exercer le runtime OCI. |
 | 5 | Préparer et éprouver les ressources hors ligne. |
 | 6 et 7 | Renforcer le correcteur et produire les examens supplémentaires prévus. |

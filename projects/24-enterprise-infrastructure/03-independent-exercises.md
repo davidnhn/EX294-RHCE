@@ -1,5 +1,7 @@
 # Exercices autonomes
 
+[Déploiement D · Construire deux ateliers transversaux depuis un répertoire vide](07-deployment.md)
+
 ## S · Assembler un parcours de reconstruction depuis un point d’entrée vide
 
 Dans une copie du dépôt et sur les VM préparées, créez un point d’entrée vide à la racine. Assemblez le socle, le portail protégé et NFS en réutilisant ces sous-systèmes. Démontrez le retour HTTP et le montage NFS par leurs contrôles, puis rejouez sur les trois hôtes. Faites une mesure après reboot et une seconde après retour au snapshot. Gardez le scénario de stockage en dehors de cet exercice de synthèse.
