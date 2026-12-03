@@ -19,6 +19,14 @@
       ansible.builtin.command: cat /mnt/ex294-nfs/catalog.txt
       changed_when: false
       register: p16_fixed
+    - name: Vérifier qu’autofs est actif  # noqa: command-instead-of-module
+      ansible.builtin.command: systemctl is-active --quiet autofs
+      changed_when: false
+    - name: Vérifier qu’autofs est activé au démarrage  # noqa: command-instead-of-module
+      ansible.builtin.command: systemctl is-enabled autofs
+      changed_when: false
+      register: p16_autofs_enabled
+      failed_when: p16_autofs_enabled.stdout != 'enabled'
     - name: Accéder à la clé pour déclencher autofs
       ansible.builtin.command: cat /srv/ex294-automount/catalog/catalog.txt
       changed_when: false
@@ -71,11 +79,10 @@
     - name: Vérifier l’activation du serveur NFS  # noqa: command-instead-of-module
       ansible.builtin.command: systemctl is-enabled nfs-server
       changed_when: false
-    - name: Interroger les exports réellement chargés
-      ansible.builtin.command: exportfs -s
+    - name: Contrôler les clients, ro et root_squash dans les exports actifs
+      ansible.builtin.script:
+        cmd: >-
+          verify_exports.py /srv/ex294-share16
+          {{ groups['webservers'] | map('extract', hostvars, 'ansible_host') | map('quote') | join(' ') }}
+        executable: /usr/bin/python3
       changed_when: false
-      register: p16_exports
-    - name: Contrôler la présence du répertoire exporté
-      ansible.builtin.assert:
-        that:
-          - p16_exports.stdout_lines | select('match', '^/srv/ex294-share16\s') | list | length > 0

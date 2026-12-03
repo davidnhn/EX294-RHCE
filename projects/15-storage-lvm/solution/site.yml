@@ -20,13 +20,7 @@
         that:
           - "p15_confirm | default(false) | bool"
           - "p15_disk | default('') is match('^/dev/disk/by-id/[A-Za-z0-9._:+-]+$')"
-          - "p15_data_size is match('^[2-8]g)"
-          - "not ansible_check_mode"
-
-    - name: Installer LVM et les outils de systèmes de fichiers sur la VM
-      ansible.builtin.dnf:
-        name: [parted, lvm2, xfsprogs, e2fsprogs, util-linux]
-        state: present)"
+          - "p15_data_size is match('^[2-8]g$')"
           - "not ansible_check_mode"
 
     - name: Installer LVM et les outils de systèmes de fichiers sur la VM

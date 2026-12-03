@@ -15,7 +15,8 @@ PART = "/dev/sdb1"
 class InspectionTests(unittest.TestCase):
     def setUp(self):
         self.root = {"path": "/dev/sdb", "type": "disk", "size": 8 * 1024**3, "ro": False,
-                     "mountpoints": [None], "fstype": None, "pttype": None}
+                     "mountpoints": [None], "fstype": None, "pttype": None,
+                     "wwn": None, "serial": "VBOX-fixture"}
         self.pvs = []
         self.lvs = []
         self.vgs = []
@@ -55,20 +56,63 @@ class InspectionTests(unittest.TestCase):
              patch.object(storage.os, "fdopen") as stream, patch.object(storage.os, "fsync"):
             self.assertEqual(storage.reserve(ALIAS), "RESERVED")
             create.assert_called_once_with(self.marker, storage.os.O_CREAT | storage.os.O_EXCL | storage.os.O_WRONLY, 0o600)
-            stream.return_value.__enter__.return_value.write.assert_called_once_with(ALIAS + "\n")
+            payload = stream.return_value.__enter__.return_value.write.call_args.args[0]
+            self.assertEqual(json.loads(payload),
+                             {"alias": ALIAS, "size": 8 * 1024**3, "wwn": None, "serial": "VBOX-fixture"})
 
     def test_unstable_alias_rejected_before_native_calls(self):
         with self.assertRaisesRegex(ValueError, "by-id"):
             storage.reserve("/dev/sdb")
         self.native.assert_not_called()
 
-    def test_symlink_or_non_root_marker_rejected(self):
-        path = Mock()
-        path.lstat.return_value = SimpleNamespace(st_mode=0o120777, st_uid=0, st_gid=0)
+    def test_marker_requires_regular_file_root_ownership_and_exact_permissions(self):
         original = self.enterContext(patch.object(storage, "protected_text", protected_text_impl))
-        with self.assertRaisesRegex(ValueError, "attributs inattendus"):
-            original(path, 0o600)
-        path.read_text.assert_not_called()
+        for mode, uid, gid in [(0o120777, 0, 0), (0o100600, 1000, 0), (0o100600, 0, 1000), (0o100644, 0, 0)]:
+            path = Mock()
+            path.lstat.return_value = SimpleNamespace(st_mode=mode, st_uid=uid, st_gid=gid)
+            with self.subTest(mode=mode, uid=uid, gid=gid), self.assertRaisesRegex(ValueError, "attributs inattendus"):
+                original(path, 0o600)
+            path.read_text.assert_not_called()
+
+    def test_alias_or_disk_identity_mismatch_rejected_before_write(self):
+        self.marker.exists.return_value = True
+        record = {"alias": ALIAS, "size": 8 * 1024**3, "wwn": "0xfixture", "serial": "VBOX-fixture"}
+        self.root["wwn"] = "0xfixture"
+        with patch.object(storage.os, "open") as create:
+            for field, value in [("alias", ALIAS + "-other"), ("serial", "VBOX-old"),
+                                 ("wwn", "0xold"), ("size", 7 * 1024**3)]:
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, "différente"):
+                    storage.protected_text.return_value = json.dumps(dict(record, **{field: value}))
+                    storage.reserve(ALIAS)
+            storage.protected_text.return_value = json.dumps(record)
+            self.assertEqual(storage.reserve(ALIAS), "RESERVATION_OK")
+            create.assert_not_called()
+
+    def test_missing_or_unexpected_native_data_are_rejected_before_write(self):
+        valid = dict(self.root)
+        without_mounts = dict(valid)
+        del without_mounts["mountpoints"]
+        probes = [
+            ({}, "un seul disque"),
+            ([], "un seul disque"),
+            ({"blockdevices": []}, "un seul disque"),
+            ({"blockdevices": [without_mounts]}, "métadonnées natives"),
+            ({"blockdevices": [dict(valid, size="8589934592")]}, "métadonnées natives"),
+            ({"blockdevices": [dict(valid, path="/dev/sdc")]}, "métadonnées natives"),
+        ]
+        with patch.object(storage.os, "open") as create:
+            for response, message in probes:
+                with self.subTest(response=response), self.assertRaisesRegex(ValueError, message):
+                    self.native.side_effect = [json.dumps(response)]
+                    storage.reserve(ALIAS)
+            self.native.side_effect = self.native_output
+            self.signatures = None
+            with self.assertRaisesRegex(ValueError, "signatures wipefs"):
+                storage.reserve(ALIAS)
+            self.native.side_effect = [json.dumps({"blockdevices": [self.root]}), '{"report":[{}]}']
+            with self.assertRaisesRegex(ValueError, "lignes du rapport pvs"):
+                storage.reserve(ALIAS)
+            create.assert_not_called()
 
     def test_corrupt_initial_state_rejected_without_writing(self):
         cases = [
@@ -184,6 +228,16 @@ class StorageStateTests(unittest.TestCase):
     def test_different_runtime_device_fails(self):
         self.mounts["/srv/ex294-data"]["source"] = "/dev/other/xfs"
         with self.assertRaisesRegex(ValueError, "montage actif"):
+            storage.verify(ALIAS, "2g")
+
+    def test_wrong_lv_size_is_rejected(self):
+        storage.vg_volumes.return_value["lv_data"] -= 4096
+        with self.assertRaisesRegex(ValueError, "tailles LV attendues"):
+            storage.verify(ALIAS, "2g")
+
+    def test_wrong_runtime_filesystem_type_is_rejected(self):
+        self.mounts["/srv/ex294-data"]["fstype"] = "ext4"
+        with self.assertRaisesRegex(ValueError, "type ou options du montage"):
             storage.verify(ALIAS, "2g")
 
     def test_duplicate_fstab_or_short_xfs_fails(self):

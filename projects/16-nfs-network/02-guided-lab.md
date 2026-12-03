@@ -14,3 +14,5 @@ ansible-playbook projects/16-nfs-network/tests/verify.yml
 ```
 
 Comparez au [résultat attendu](expected-outputs/state.txt) puis rejouez le déploiement. Examinez le récapitulatif et expliquez les changements restants.
+
+Sur infra01, `sudo exportfs -s` doit indiquer uniquement les adresses exactes des deux clients pour `/srv/ex294-share16`, avec `ro` et `root_squash`. Le vérificateur refuse aussi les exports ancêtres ou sous-répertoires qui recouvrent le partage de l’exercice. Sur les clients, les options du montage et l’état actif et activé d’autofs sont vérifiés séparément. Un client monté en `ro` peut masquer un serveur configuré en `rw`.

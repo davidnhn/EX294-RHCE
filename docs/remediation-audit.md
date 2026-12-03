@@ -49,3 +49,46 @@ Les options utilisées par `lvol`, `filesystem` et `mount` sont présentes dans 
 Le [journal](validation.md) sépare les exécutions locales et les essais sur VM. **BLOCKED** pour les essais sur VM RHEL 10 sans parc accessible. Depuis le parc préparé, utiliser le [protocole d’intégration](audit.md) et les [scénarios LVM](../projects/15-storage-lvm/02-guided-lab.md).
 
 Un essai Ansible local a chargé la vraie tâche incluse du projet 15 et confirmé que son garde refuse le chemin non stable avant toute lecture de disque. Cet essai a permis de corriger le chemin relatif du script après l’extraction des tâches. Une table fstab synthétique a confirmé le format JSON de l’entrée swap. Les tests de géométrie, de capacité et de préservation des métadonnées utilisent des réponses natives simulées.
+
+## Contre-expertise du lot 1.1
+
+### Projet 15 · Objet Git et contrôle exécuté
+
+Le commit publié `463d082ca136a8bca017109490480381db660e56` référence le blob `bfb9e843f9f54838abca0dfb619488352a206155` pour `projects/15-storage-lvm/solution/site.yml`. Avant correction, `git hash-object -- projects/15-storage-lvm/solution/site.yml` renvoyait la même valeur. GitHub a renvoyé ce SHA et ces mêmes lignes pour la lecture du fichier par commit. [Fichier publié](https://github.com/davidnhn/EX294-RHCE/blob/463d082ca136a8bca017109490480381db660e56/projects/15-storage-lvm/solution/site.yml)
+
+```text
+$ git show 463d082ca136a8bca017109490480381db660e56:projects/15-storage-lvm/solution/site.yml
+…
+          - "p15_data_size is match('^[2-8]g)"
+          - "not ansible_check_mode"
+
+    - name: Installer LVM et les outils de systèmes de fichiers sur la VM
+      ansible.builtin.dnf:
+        name: [parted, lvm2, xfsprogs, e2fsprogs, util-linux]
+        state: present)"
+          - "not ansible_check_mode"
+
+    - name: Installer LVM et les outils de systèmes de fichiers sur la VM
+      ansible.builtin.dnf:
+        name: [parted, lvm2, xfsprogs, e2fsprogs, util-linux]
+        state: present
+…
+```
+
+Le remplacement JavaScript du lot 1 a interprété `$'` dans la chaîne de remplacement comme le suffixe du texte source, ce qui explique le fragment dupliqué. Le blob corrigé `ad707f91764b684806060a1d31040402a9fbb00e` contient l’expression attendue et une seule tâche DNF avec `state: present`.
+
+Le job `static` de la CI 47141575804 a réussi sur le blob erroné. Le YAML restait lisible, avec l’assertion Jinja2 sous forme de chaîne et le mauvais état DNF absorbant la ligne suivante comme continuation de scalaire. Le lint et `--syntax-check` ne rendent pas cette condition et ne lancent pas la validation des arguments de la tâche DNF sur la VM. Les tests précédents exécutaient le garde Python et les fixtures de stockage, sans exécuter la tâche assert de ce playbook. Le test ajouté charge l’assertion réelle et l’évalue avec Ansible sur localhost pour quatre tailles admises et cinq rejetées. Il vérifie séparément l’unicité de la tâche DNF et l’état autorisé par le module installé. [CI du lot 1](https://github.com/davidnhn/EX294-RHCE/actions/runs/47141575804)
+
+Les nouveaux tests simulés couvrent la propriété et le mode du marqueur, le changement de disque, les tailles et types inattendus et les données natives insuffisantes. Les nouvelles réservations associent l’alias à la capacité et aux identifiants WWN et série disponibles. Les anciennes réservations restent compatibles avec les contrôles du lot 1. L’alias seul ne permet pas de reconnaître un disque différent si un hyperviseur réutilise cet alias et ne fournit aucun identifiant distinct. Le chemin noyau dynamique et l’UUID du PV, qui apparaît après la préparation, ne servent pas à identifier le disque vierge.
+
+### Projet 16 · Contrôle des exports actifs
+
+Le vérificateur interroge `exportfs -s` sur infra01. Il exige exactement les hôtes IPv4 du groupe `webservers`, les options `ro` et `root_squash`, et refuse les entrées contradictoires, les réseaux et jokers, les doublons et les exports recouvrant le répertoire de l’exercice. La fixture positive et la fixture de dérive montrent qu’un montage client en `ro` donne des résultats identiques sur le client alors que le contrôle côté serveur rejette l’export devenu `rw`. Sur les clients, autofs doit être actif et activé. [Format et rôle d’exportfs](https://www.man7.org/linux/man-pages/man8/exportfs.8.html)
+
+### Convergence · Configuration effective et limites
+
+Avant le premier playbook, le script lit `ansible-config dump --only-changed --format json` et refuse une sélection partielle via `TAGS_RUN` ou `TAGS_SKIP`. Le contrôle couvre `ANSIBLE_RUN_TAGS`, `ANSIBLE_SKIP_TAGS` et la section `[tags]` d’ansible.cfg selon leur précédence effective. `--expect-hosts` reste la preuve explicite du parc attendu quand un inventaire ou `--limit` peut le réduire. [Configuration Core 2.16](https://docs.ansible.com/projects/ansible-core/2.16/reference_appendices/config.html)
+
+Un récapitulatif agrège les résultats par hôte. Une tâche exécutée, comme un contrôle d’identité, suffit à faire apparaître un hôte même si une tâche métier est écartée par `when`. Les tâches marquées `never` restent soumises à la sémantique normale d’Ansible. Le contrôle de convergence doit donc être accompagné d’un vérificateur indépendant qui exige l’état voulu sur chaque hôte.
+
+La suite complète sous WSL a confirmé les 77 points d’entrée de playbooks, le lint sur 90 fichiers, les 38 tests unitaires et les sept rejets attendus de la suite statique. Le garde Ansible local a accepté `2g`, `3g`, `6g` et `8g`, puis refusé `1g`, `9g`, `2gb`, `2gabc` et la chaîne vide sur l’assertion de taille. Le test DNF a confirmé `present` avec la documentation du module installé. Sur localhost, une convergence normale a abouti et deux essais de sélection partielle ont été bloqués avant lancement. Les tests de stockage et d’exports utilisent des fixtures. Les essais sur les VM RHEL 10 restent **BLOCKED**.

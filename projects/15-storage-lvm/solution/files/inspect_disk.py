@@ -34,12 +34,21 @@ def resolved(path):
 
 
 def mounted(node):
-    return {path for path in (node.get("mountpoints") or []) if path}
+    points = node.get("mountpoints")
+    need("mountpoints" in node and (points is None or isinstance(points, list)),
+         "points de montage manquants ou inattendus dans lsblk")
+    return {path for path in (points or []) if path}
 
 
 def report(name, columns):
-    return command(name, "--reportformat", "json", "--units", "b", "--nosuffix",
-                   "-o", columns)["report"][0][name[:-1]]
+    result = command(name, "--reportformat", "json", "--units", "b", "--nosuffix", "-o", columns)
+    reports = result.get("report") if isinstance(result, dict) else None
+    need(isinstance(reports, list) and len(reports) == 1 and isinstance(reports[0], dict),
+         f"structure du rapport {name} inattendue")
+    rows = reports[0].get(name[:-1])
+    need(isinstance(rows, list) and all(isinstance(row, dict) for row in rows),
+         f"lignes du rapport {name} manquantes ou inattendues")
+    return rows
 
 
 def match_alias(alias):
@@ -63,16 +72,46 @@ def disk_path(alias):
     return resolved(alias)
 
 
+def check_reservation(marker, identity):
+    # Les réservations du lot 1 contiennent uniquement l’alias. Leur rejeu reste
+    # possible sans inscrire rétroactivement l’identité d’un disque non revérifié.
+    if marker.startswith("/dev/disk/by-id/"):
+        need(marker == identity["alias"], "réservation différente ou invalide")
+        return
+    recorded = json.loads(marker)
+    need(isinstance(recorded, dict) and recorded.keys() == identity.keys()
+         and recorded["alias"] == identity["alias"], "réservation différente ou invalide")
+    need(recorded["size"] == identity["size"], "identité du disque réservé différente (size)")
+    for field in ("wwn", "serial"):
+        need(recorded[field] is None or recorded[field] == identity[field],
+             f"identité du disque réservé différente ({field})")
+
+
 def reserve(alias, create=True):
     match_alias(alias)
     require_lab()
     disk = disk_path(alias)
     listing = command("lsblk", "--json", "--tree", "--paths", "--bytes", "--output",
-                      "PATH,TYPE,SIZE,RO,FSTYPE,PTTYPE,MOUNTPOINTS", disk)
-    root, = listing["blockdevices"]
-    need(root["type"] == "disk" and not root["ro"] and not mounted(root), "disque non disponible")
+                      "PATH,TYPE,SIZE,RO,FSTYPE,PTTYPE,MOUNTPOINTS,WWN,SERIAL", disk)
+    devices = listing.get("blockdevices") if isinstance(listing, dict) else None
+    need(isinstance(devices, list) and len(devices) == 1 and isinstance(devices[0], dict),
+         "lsblk doit décrire un seul disque explicite")
+    root = devices[0]
+    need(root.get("path") == disk and type(root.get("size")) is int and isinstance(root.get("ro"), bool)
+         and {"mountpoints", "fstype", "pttype", "wwn", "serial"} <= root.keys()
+         and (root["mountpoints"] is None or isinstance(root["mountpoints"], list)),
+         "métadonnées natives du disque manquantes ou incohérentes")
+    need(root.get("type") == "disk" and not root["ro"] and not mounted(root), "disque non disponible")
     need(7 * 1024**3 <= root["size"] <= 9 * 1024**3, "taille attendue entre 7 et 9 Gio")
+    identity = {"alias": alias, "size": root["size"], "wwn": root["wwn"] or None, "serial": root["serial"] or None}
+    need(all(identity[field] is None or isinstance(identity[field], str) for field in ("wwn", "serial")),
+         "identifiants matériels du disque inattendus")
+    reserved = TOKEN.exists() or TOKEN.is_symlink()
+    if reserved:
+        check_reservation(protected_text(TOKEN, 0o600), identity)
+
     parts = root.get("children", [])
+    need(isinstance(parts, list), "liste de partitions inattendue")
     pvs = report("pvs", "pv_name,vg_name")
     lvs = report("lvs", "lv_name,vg_name,lv_path")
     partition = alias + "-part1"
@@ -80,8 +119,7 @@ def reserve(alias, create=True):
     members = [row for row in pvs if row["vg_name"] == VG]
     need(all(resolved(row["pv_name"]) in part_paths for row in members), "VG présent sur un autre disque")
 
-    if TOKEN.exists() or TOKEN.is_symlink():
-        need(protected_text(TOKEN, 0o600) == alias, "réservation différente ou invalide")
+    if reserved:
         need(root.get("pttype") in (None, "", "gpt") and len(parts) <= 1, "table ou partitions inattendues")
         need(not root.get("fstype"), "signature de système de fichiers sur le disque entier")
         if parts:
@@ -104,13 +142,15 @@ def reserve(alias, create=True):
         return "RESERVATION_OK"
 
     need(create, "réservation absente")
-    signatures = command("wipefs", "--no-act", "--json", disk)["signatures"]
+    signatures_report = command("wipefs", "--no-act", "--json", disk)
+    signatures = signatures_report.get("signatures") if isinstance(signatures_report, dict) else None
+    need(isinstance(signatures, list), "relevé de signatures wipefs manquant ou inattendu")
     need(not parts and not signatures and not root.get("fstype") and not root.get("pttype") and not members,
          "disque déjà utilisé ou signature détectée")
     # O_EXCL empêche deux choix concurrents de remplacer la réservation initiale.
     fd = os.open(TOKEN, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     with os.fdopen(fd, "w") as stream:
-        stream.write(alias + "\n")
+        stream.write(json.dumps(identity) + "\n")
         stream.flush()
         os.fsync(stream.fileno())
     return "RESERVED"

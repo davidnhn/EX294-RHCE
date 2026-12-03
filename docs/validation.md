@@ -65,3 +65,10 @@ Le scénario de reprise JSON reconnaît le message produit par Core 2.16 pour un
 | 2026-12-03 | Lot 1, VM RHEL 10 | **BLOCKED**. Les VM du laboratoire sont absentes de VirtualBox. En environnement préparé, exécuter `bash scripts/test-vms.sh --reboot` et les scénarios du TP LVM avec le lien by-id de la VM. |
 
 [Audit des 25 projets](remediation-audit.md)
+
+| Date | Périmètre | Exécution |
+| --- | --- | --- |
+| 2026-12-03 | Lot 1.1, provenance | Le blob Git `bfb9e843f9f54838abca0dfb619488352a206155` était identique sur GitHub et en local. La lecture YAML de l’ancien blob a confirmé deux tâches DNF, dont une à l’état invalide. Le job static du run GitHub Actions 47141575804 avait conclu à success. |
+| 2026-12-03 | Lot 1.1, suite WSL complète | pip check, lint YAML, syntaxe de 77 points d’entrée, ansible-lint sur 90 fichiers, 38 tests unitaires, sept rejets attendus et les trois commandes Navigator ont réussi. L’assertion Ansible locale a accepté quatre tailles et rejeté cinq cas. `ansible-doc` a confirmé la valeur DNF `present`. |
+| 2026-12-03 | Lot 1.1, contrôle de convergence | Un passage complet sur localhost a réussi. Le script a refusé `ANSIBLE_RUN_TAGS=preflight` et un `[tags]` avec `skip = validation` avant tout playbook. Les fixtures NFS distinguent un client monté en ro d’un serveur exportant en rw. |
+| 2026-12-03 | Lot 1.1, intégration RHEL 10 | **BLOCKED** tant que les VM sont absentes. Utiliser les projets 15 et 16 depuis control, puis `bash scripts/test-vms.sh --reboot` avec le stockage exercé sur le disque by-id de la VM. |

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Vérifier la sélection et les trois récapitulatifs d’une convergence."""
+import json
 import os
 import re
 import subprocess
@@ -70,16 +71,29 @@ def run(playbook, args, env, listing=False):
         return "".join(log), process.wait()
 
 
+def reject_ambient_tags(env):
+    settings = json.loads(subprocess.check_output(
+        ["ansible-config", "dump", "--only-changed", "--format", "json"], text=True, env=env,
+    ))
+    for setting in settings:
+        name = setting["name"]
+        if name in {"TAGS_RUN", "TAGS_SKIP"}:
+            neutral = {"", "all"} if name == "TAGS_RUN" else {""}
+            if set(setting["value"]) - neutral:
+                raise ValueError(f"Sélection partielle par tags : {name} ({setting['origin']}).")
+
+
 def converge(deployment, verification, args, declared=None):
     incompatible = {
         "--check", "--syntax-check", "--list-hosts", "--list-tasks", "--list-tags",
         "--step", "--start-at-task", "--tags", "--skip-tags",
     }
     if any(arg.split("=")[0] in incompatible or (not arg.startswith("--") and
-           (arg.startswith("-t") or re.fullmatch(r"-[vDC]*C[vDC]*", arg))) for arg in args):
+           (arg.startswith("-t") or re.fullmatch(r"-[bCDkKv]*C[bCDkKv]*", arg))) for arg in args):
         raise ValueError("Utilisez des exécutions intégrales. --limit reste disponible pour un sous-parc explicite.")
     env = dict(os.environ, LC_ALL="C.UTF-8", ANSIBLE_NOCOLOR="1",
                ANSIBLE_FORCE_COLOR="0", ANSIBLE_STDOUT_CALLBACK="default")
+    reject_ambient_tags(env)
     expected = listed_hosts(run(verification, args, env, listing=True))
     if declared is not None:
         same_hosts(declared, expected, "Sélection de la vérification")

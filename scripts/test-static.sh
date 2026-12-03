@@ -20,6 +20,8 @@ done < <(find projects scripts exams -type f -name '*.sh' -print0)
 python3 -m unittest discover -s exams/tests
 python3 -m unittest discover -s scripts/tests
 python3 -m unittest discover -s projects/15-storage-lvm/tests
+python3 projects/15-storage-lvm/tests/check-preflight.py
+python3 -m unittest discover -s projects/16-nfs-network/tests
 python3 scripts/audit-curriculum.py
 
 work=$(mktemp -d)
