@@ -1,5 +1,13 @@
 # Appliquer une tâche aux bons éléments et au bon moment
 
+**Prérequis** — projet 05, types et retours.
+
+**Objectifs** — prévoir le filtrage, prouver les éléments exécutés et observer un succès après relances.
+
+- **HIGH** — boucles, listes de conditions et résultats par élément.
+- **MEDIUM** — composition de filtres et attente bornée.
+- **LOW** — ordre des opérations ensemblistes.
+
 Le [micro-TP](02-guided-lab.md) part d’une liste de noms, passe à des objets, observe les retours des tâches et termine par une attente. Sur papier, notez pour chaque étape l’unité traitée et la forme des données.
 
 ## Répéter une action sur une liste
@@ -120,3 +128,22 @@ ansible-doc -s ansible.builtin.find
 ```
 
 `rejectattr` et `map` sont des filtres Jinja. Avec le venv actif, `pydoc` affiche la documentation incluse dans l’installation de Jinja. Cherchez `RETURN VALUES` puis `exists` dans `stat`. Comparez les champs du dictionnaire avec la valeur complète du `register` de la boucle. [Les boucles dans Core 2.16](https://docs.ansible.com/projects/ansible-core/2.16/playbook_guide/playbooks_loops.html)
+
+## Calculer une condition puis suivre un pipeline
+
+`and` impose les deux tests, `or` permet l’une des branches et `not` inverse un test. `not` lie plus fort que `and`, qui lie plus fort que `or`. Rendez le groupement lisible avec `category == 'core' or (category == 'web' and enabled)`. Une liste YAML sous `when` combine les entrées par `and`. Dans `item.enabled is defined and item.enabled`, le court-circuit de `and` protège la lecture.
+
+La liste d’objets dans la démonstration porte `network/core`, `os/core`, `frontend/web` et de nouveau `os/core`. La liste extérieure est une `list` et chaque objet est un `dict`.
+
+| Transformation | Valeur intermédiaire |
+| --- | --- |
+| `selectattr('tier', 'equalto', 'core')` puis `list` | trois objets complets `network`, `os`, `os` |
+| `map(attribute='name')` puis `list` | `['network', 'os', 'os']` |
+| `sort` | liste triée, ici de même ordre |
+| `unique` puis `list` | `['network', 'os']` |
+| `difference(['network'])` puis `sort` | `['os']`. L’ordre brut de la différence peut varier |
+| `length` | `2` sur la liste unique, de type entier |
+
+`rejectattr('tier', 'equalto', 'web')` écarte ici `frontend`. Sur la première ligne, `weight` vaut la chaîne `'2'` et `int` produit l’entier `2`. La deuxième ligne n’a pas `enabled`. `default(false)` donne le booléen faux puis `bool` le conserve. Sur `frontend`, `bool` transforme la chaîne `'false'` en faux.
+
+Dans le [play de transition](micro-labs/transition.yml), chaque appel incrémente un compteur temporaire et expose son nombre en chaîne sous `stdout`. La conversion en entier précède la comparaison. Les observations `1` et `2` entraînent des relances, puis `3` permet au play de continuer. `slurp` lit aussi le compteur. En production, la sonde observe généralement un producteur distinct. Ici, l’incrément est volontairement déclaré comme changement.

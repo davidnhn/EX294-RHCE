@@ -11,6 +11,20 @@
         - Bonjour
         - Deuxième ligne
       published: true
+    p04_yaml_sample:
+      count: 2
+      quoted_count: '2'
+      enabled: false
+      quoted_enabled: 'false'
+      unknown: null
+      empty_list: []
+      empty_mapping: {}
+      literal: |
+        alpha
+        beta
+      folded: >-
+        alpha
+        beta
   tasks:
     - name: Observer les types du document YAML
       ansible.builtin.debug:
@@ -20,6 +34,24 @@
           paragraphs: "{{ p04_micro_page.paragraphs | type_debug }}"
           published: "{{ p04_micro_page.published | type_debug }}"
           controller: "{{ playbook_dir }}"
+
+    - name: Observer les valeurs YAML sans ambiguïté de rendu
+      ansible.builtin.debug:
+        # Le JSON conserve les booléens, null, les collections vides et les sauts de ligne.
+        msg: "{{ p04_yaml_sample | to_json }}"
+
+    - name: Vérifier les types et les sauts de ligne interprétés
+      ansible.builtin.assert:
+        that:
+          - p04_yaml_sample.count is integer
+          - p04_yaml_sample.quoted_count is string
+          - p04_yaml_sample.enabled is sameas false
+          - p04_yaml_sample.quoted_enabled is string
+          - p04_yaml_sample.unknown is none
+          - p04_yaml_sample.empty_list | type_debug == 'list'
+          - p04_yaml_sample.empty_mapping is mapping
+          - p04_yaml_sample.literal == "alpha\nbeta\n"
+          - p04_yaml_sample.folded == 'alpha beta'
 
     - name: Tester le contenu d'un fichier temporaire
       block:

@@ -2,7 +2,7 @@
 
 Référentiel consulté le 2 décembre 2026. **HIGH** désigne une compétence à reproduire seul, **MEDIUM** une compétence à mettre en œuvre avec la documentation locale, **LOW** un approfondissement professionnel. Les priorités sont pédagogiques. Red Hat ne fournit pas de pondération publique par objectif.
 
-**Fourni** signifie qu’un exercice et une méthode de vérification figurent dans ce dépôt. La colonne statut décrit les livrables pédagogiques. Le [journal de validation](docs/validation.md) recense les preuves exécutées en local et les contrôles à exécuter sur VM. Les intitulés ci-dessous sont reformulés en français. Les [barèmes des examens blancs](exams/README.md) réutilisent les identifiants stables de la matrice.
+**Fourni** signifie qu’un exercice et une méthode de vérification figurent dans ce dépôt. La colonne statut décrit les livrables pédagogiques. Dans chaque projet, l’exercice S du [modèle pédagogique](docs/pedagogy.md) demande de reconstruire une solution ou une procédure d’observation avec une preuve d’état. Le [journal de validation](docs/validation.md) recense les preuves exécutées en local et les contrôles à exécuter sur VM. Les intitulés ci-dessous sont reformulés en français. Les [barèmes des examens blancs](exams/README.md) réutilisent les identifiants stables de la matrice.
 
 ## EX294
 

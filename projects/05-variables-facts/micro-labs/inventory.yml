@@ -2,12 +2,9 @@
 all:
   children:
     reporters:
-      vars:
-        p05_tier: groupe
       hosts:
         report01:
           ansible_connection: local
-          p05_tier: hote
     references:
       hosts:
         reference01:

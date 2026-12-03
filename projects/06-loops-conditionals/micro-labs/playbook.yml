@@ -9,6 +9,15 @@
       network: core
       frontend: web
     p06_micro_probe: "{{ playbook_dir }}/inventory.yml"
+    p06_filter_items:
+      - {name: network, tier: core, enabled: 'true', weight: '2'}
+      - {name: os, tier: core}
+      - {name: frontend, tier: web, enabled: 'false'}
+      - {name: os, tier: core}
+    p06_core_items: "{{ p06_filter_items | selectattr('tier', 'equalto', 'core') | list }}"
+    p06_core_names: "{{ p06_core_items | map(attribute='name') | list }}"
+    p06_sorted_names: "{{ p06_core_names | sort }}"
+    p06_unique_names: "{{ p06_sorted_names | unique | list }}"
   tasks:
     - name: Lire une liste simple
       ansible.builtin.debug:
@@ -80,6 +89,31 @@
           - p06_micro_names == (['os', 'network', 'frontend'] if 'micro_web' in group_names else ['os', 'network'])
           - p06_micro_results.results | length == 3
           - not p06_micro_results.changed
+
+    - name: Observer chaque étape de la sélection
+      ansible.builtin.debug:
+        msg:
+          input_type: "{{ p06_filter_items | type_debug }}"
+          core: "{{ p06_core_items }}"
+          names: "{{ p06_core_names }}"
+          sorted: "{{ p06_sorted_names }}"
+          unique: "{{ p06_unique_names }}"
+          remaining: "{{ p06_unique_names | difference(['network']) | sort }}"
+          count: "{{ p06_unique_names | length }}"
+          first_weight_type: "{{ p06_filter_items[0].weight | int | type_debug }}"
+          second_enabled_type: "{{ p06_filter_items[1].enabled | default(false) | bool | type_debug }}"
+
+    - name: Vérifier les valeurs intermédiaires et les conversions
+      ansible.builtin.assert:
+        that:
+          - p06_core_items | length == 3
+          - p06_core_names == ['network', 'os', 'os']
+          - p06_sorted_names == ['network', 'os', 'os']
+          - p06_unique_names == ['network', 'os']
+          - p06_unique_names | difference(['network']) | sort == ['os']
+          - p06_filter_items[0].weight | int == 2
+          - not (p06_filter_items[1].enabled | default(false) | bool)
+          - not (p06_filter_items[2].enabled | bool)
 
     - name: Attendre le fichier témoin
       ansible.builtin.stat:

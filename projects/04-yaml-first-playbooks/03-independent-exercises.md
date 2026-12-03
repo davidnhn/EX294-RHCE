@@ -1,5 +1,14 @@
 # Exercices autonomes
 
+## S · Créer et vérifier un fichier depuis un play vide
+
+Dans un répertoire temporaire, créez un playbook local sans élévation. Obtenez `fiche.txt` en mode `0644` avec les lignes `Formation` puis `prêt`, chacune terminée par un saut. Prouvez le contenu et le mode par une lecture indépendante et zéro changement au rejeu.
+
+1. Définissez la cible et la connexion avant la destination.
+2. Cherchez un module qui accepte du contenu et un mode dans la même tâche.
+
+[Correction séparée](solution/revision.md#construction-s)
+
 Travaillez à partir du micro-TP pour A et du laboratoire `03-ready` pour E1 à E4. Notez votre prédiction et la preuve obtenue avant de consulter les [corrections séparées](solution/exercices.md).
 
 ## A · Rétablir les permissions

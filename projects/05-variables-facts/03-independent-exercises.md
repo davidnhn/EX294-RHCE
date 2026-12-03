@@ -1,5 +1,14 @@
 # Exercices autonomes
 
+## S · Construire un diagnostic de valeur inattendue
+
+Depuis un playbook vide à côté d’une copie de l’inventaire local, affichez l’équipe de `reference01` sur `report01`. Prouvez séparément les décisions sur `false` chaîne et sur `false` booléen, puis retirez la propriété d’équipe de votre copie. Attendez `plateforme`, puis `inconnue` après retrait, et `changed=0` pour chaque appel.
+
+1. Lisez l’inventaire de l’alias de référence et le type de l’option.
+2. Comparez la condition directe et la condition normalisée, puis protégez l’accès à la clé facultative.
+
+[Correction séparée](solution/revision.md#construction-s)
+
 Travaillez en local pour A et utilisez le laboratoire `03-ready` pour E1 à E3. Conservez les sorties utiles avant de consulter les [corrections séparées](solution/exercices.md).
 
 ## A · Produire un rapport avec une donnée facultative

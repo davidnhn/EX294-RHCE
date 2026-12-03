@@ -1,5 +1,14 @@
 # Exercices autonomes
 
+## S · Composer la sélection et mesurer ce qui a été exécuté
+
+Écrivez un playbook vide pour `micro_lab`. Déclarez une liste d’objets `os` (tous), `frontend` (web) et `database` (infrastructure). Obtenez `['os', 'frontend']` sur web et `['os', 'database']` sur infrastructure, trois résultats par alias et un élément omis. Gardez le play en lecture et affichage.
+
+1. Écrivez les deux listes attendues avant de choisir la forme des objets et la condition.
+2. Conservez séparément le résultat de la boucle et la liste des noms dont la tâche a abouti.
+
+[Correction séparée](solution/revision.md#construction-s)
+
 Utilisez le micro-TP pour A et les VM `03-ready` pour E1 à E3. Établissez votre preuve avant de consulter les [corrections séparées](solution/exercices.md).
 
 ## A · Compter les exécutions et les omissions

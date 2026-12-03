@@ -1,0 +1,53 @@
+---
+- name: Observer le passage à un état prêt après plusieurs lectures
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Simuler un producteur qui devient prêt au troisième appel
+      block:
+        - name: Isoler le compteur de simulation
+          ansible.builtin.tempfile:
+            state: directory
+            prefix: ex294-06-
+          register: p06_transition_dir
+
+        - name: Avancer la simulation puis observer la valeur
+          # Le compteur simule un producteur indépendant. Son écriture est un changement.
+          ansible.builtin.command:
+            argv:
+              - "{{ ansible_playbook_python }}"
+              - -c
+              - |
+                from pathlib import Path
+                import sys
+
+                counter = Path(sys.argv[1])
+                value = int(counter.read_text()) + 1 if counter.exists() else 1
+                counter.write_text(str(value))
+                print(value)
+              - "{{ p06_transition_dir.path }}/counter"
+          changed_when: true
+          register: p06_transition
+          until: p06_transition.stdout | int >= 3
+          retries: 4
+          delay: 0
+
+        - name: Lire le compteur indépendamment de stdout
+          ansible.builtin.slurp:
+            src: "{{ p06_transition_dir.path }}/counter"
+          register: p06_counter
+
+        - name: Prouver la réussite à la troisième tentative
+          ansible.builtin.assert:
+            that:
+              - p06_transition.attempts == 3
+              - p06_transition.stdout == '3'
+              - p06_counter.content | b64decode == '3'
+      always:
+        - name: Retirer le compteur temporaire
+          ansible.builtin.file:
+            path: "{{ p06_transition_dir.path }}"
+            state: absent
+          when: p06_transition_dir.path is defined

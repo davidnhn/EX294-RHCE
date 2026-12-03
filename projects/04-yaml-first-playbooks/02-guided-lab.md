@@ -1,5 +1,9 @@
 # TP · Observer un rejeu, puis déployer sur deux hôtes
 
+## Prédire la sérialisation des données
+
+Avant le micro-TP, écrivez le JSON attendu pour `enabled`, `unknown` et les deux blocs. Comparez au message de sérialisation. Dans une copie du play, remplacez `>-` par `>` et prévoyez l’assertion qui doit échouer. Adaptez ensuite l’attendu au saut de ligne final et rejouez.
+
 ## Micro-TP local · Deux demandes identiques
 
 Depuis la racine du dépôt avec le venv du parcours actif, ouvrez le [playbook local](micro-labs/playbook.yml). Il tourne sur `localhost` sans élévation de privilèges. `tempfile` crée un répertoire unique et `register` conserve son `path`. `block` regroupe les tâches qui utilisent ce chemin. `always` déclenche le nettoyage après leur exécution, y compris si une assertion du bloc échoue. Depuis WSL, indiquez `export ANSIBLE_CONFIG="$PWD/ansible.cfg"` avant les commandes.

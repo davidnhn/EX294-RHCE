@@ -1,5 +1,9 @@
 # TP · Variables, facts et résultats
 
+## Suivre la source d’une condition inattendue
+
+Prédisez le statut des tâches « Tester la valeur brute » et « Tester la valeur convertie » pour les trois exécutions ci-dessous. Dans le passage JSON ajoutez `"p05_scope_value":"reserve"`. Comparez les affichages avant et après `set_fact` à la valeur d’inventaire. Retirez l’extra-var et localisez la tâche qui fait changer la valeur.
+
 ## Micro-TP local · Retrouver la provenance de chaque champ
 
 Le [playbook](micro-labs/playbook.yml) et son [inventaire](micro-labs/inventory.yml) utilisent un alias en connexion locale. Les commandes lisent le noyau et aucun rapport persistant n’est écrit. Depuis la racine avec le venv actif, définissez `ANSIBLE_CONFIG="$PWD/ansible.cfg"` si vous travaillez sous WSL.

@@ -1,5 +1,9 @@
 # TP · Préparer la connexion des nœuds
 
+## Distinguer connexion et élévation sur le nœud préparé
+
+Après le bootstrap de `web01`, prédisez le nom renvoyé par `ssh -o BatchMode=yes -i ~/.ssh/ex294_automation automation@192.168.56.11 id -un` puis l’UID de `sudo -n id -u` dans la session. Comparez au résultat de `ansible web01 -m ansible.builtin.ping`. Si le premier test échoue, consultez la console avant de poursuivre.
+
 1. Sur `control`, établissez la confiance SSH pour les trois adresses à partir des empreintes de console. Vérifiez le nom retourné avec `ssh labadmin@192.168.56.11 hostname`. Recommencez sur les autres nœuds.
 2. Créez deux clés dédiées sur `control`, une d’opérateur et une de pratique. Choisissez des phrases de passe et chargez les clés dans un agent. Le laboratoire de base utilise le profil cryptographique par défaut de RHEL, avec Ed25519 disponible.
 

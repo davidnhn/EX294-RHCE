@@ -1,5 +1,9 @@
 # TP · Boucles, conditions et tentatives
 
+## Observer une attente qui finit par réussir
+
+Après le micro-TP, lancez `ansible-playbook -i localhost, projects/06-loops-conditionals/micro-labs/transition.yml`. Prédisez le nombre de relances et le dernier `stdout`. Dans une copie du play, abaissez le seuil à `2` et adaptez la preuve. Le compteur est isolé et nettoyé par le play.
+
 ## Micro-TP local · Lire un résultat par élément
 
 Le [playbook](micro-labs/playbook.yml) et son [inventaire](micro-labs/inventory.yml) utilisent deux alias en connexion locale. Les tâches ne modifient aucun fichier et n’emploient aucune élévation. Depuis la racine avec le venv actif, définissez `ANSIBLE_CONFIG="$PWD/ansible.cfg"` si vous travaillez sous WSL.

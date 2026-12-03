@@ -1,5 +1,9 @@
 # TP · Windows 11, VirtualBox et quatre VM
 
+## Prédire la route et vérifier l’identité
+
+Depuis les consoles préparées, notez l’interface attendue pour le trafic privé et le NAT. Depuis `control`, lisez `ip -br address`, `ip route show default` et `ip route get 192.168.56.11`. Vérifiez le nom retourné sur la VM par SSH après la vérification d’empreinte prévue ci-dessous. Si les interfaces diffèrent du plan, comparez leur MAC à VirtualBox avant de modifier un profil.
+
 ## Préparation par l’opérateur
 
 1. Obtenez une ISO RHEL 10 correspondant à votre architecture. Vérifiez la somme publiée avant installation. Si vous choisissez Rocky ou AlmaLinux, prenez une ISO de série 10 et notez la distribution et sa version pour chaque VM. [Téléchargement RHEL](https://developers.redhat.com/products/rhel/download)

@@ -1,5 +1,13 @@
 # Suivre la valeur d’une variable jusqu’au rapport
 
+**Prérequis** — projets 02 et 04.
+
+**Objectifs** — retracer une valeur de groupe à l’extra-var et prédire deux conditions à partir du type.
+
+- **HIGH** — variables par hôte, facts et retours.
+- **MEDIUM** — repli et recherche d’une valeur inattendue.
+- **LOW** — types internes du moteur.
+
 Pour expliquer une valeur dans un rapport, retrouvez sa source, l’hôte auquel elle appartient, le moment où elle apparaît et son type. Le [micro-TP](02-guided-lab.md) affiche ces étapes, puis compare le résultat à une lecture du système.
 
 ## Choisir une source et vérifier la priorité
@@ -98,3 +106,17 @@ ansible-doc -t filter ansible.builtin.type_debug ansible.builtin.to_nice_json an
 ```
 
 Repérez `applies_to` pour savoir si un mot-clé relève du play ou de la tâche, `name` dans `include_vars` et `RETURN VALUES` dans `command`. Pour vérifier le type réel, placez temporairement `debug` juste avant le consommateur de la variable. [Les variables dans Core 2.16](https://docs.ansible.com/projects/ansible-core/2.16/playbook_guide/playbooks_variables.html)
+
+## Prouver la priorité à plusieurs moments
+
+`group_vars/reporters.yml` donne `groupe` et `host_vars/report01.yml` donne `hote`. La lecture `ansible-inventory --host report01` s’arrête à cette fusion. Pendant le play, `vars_files` charge `p05_scope_value: fichier`. L’affichage juste avant `set_fact` vaut `fichier`, puis `calcule` après cette tâche. Avec `-e p05_scope_value=reserve`, les deux affichages valent `reserve`. `set_fact` associe la valeur calculée à l’hôte courant. L’extra-var reste prioritaire lors de sa résolution.
+
+| Entrée | Condition brute | Condition avec `bool` |
+| --- | --- | --- |
+| YAML ou JSON booléen `false` | écartée | écartée |
+| CLI `p05_micro_enabled=false` | exécutée, chaîne non vide | écartée |
+| JSON booléen `true` | exécutée | exécutée |
+
+Le contrôleur décide avant d’exécuter la tâche. Le retour enregistré porte `skipped: true` lorsqu’elle est écartée. Inspectez `type_debug` puis le retour. Validez les valeurs admises à l’entrée avant conversion.
+
+Avec `record: {items: [], team: null}`, `record['items']` lit la clé exacte. La notation pointée peut entrer en collision avec une méthode du dictionnaire. `record['team'] is defined` et `record['team'] is none` valent vrai. `record['zone'] | default('lab')` produit `lab`. Avec un seul argument, `default` remplace une valeur indéfinie. `default('lab', true)` remplace également les valeurs fausses ou vides.

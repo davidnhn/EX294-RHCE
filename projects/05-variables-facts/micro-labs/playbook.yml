@@ -10,6 +10,7 @@
     p05_micro_version: "{{ p05_micro_kernel.stdout }}"
   vars_files:
     - ../solution/vars/default-report.yml
+    - vars/precedence.yml
   tasks:
     - name: Charger les libellés sous une seule clé
       ansible.builtin.include_vars:
@@ -41,6 +42,40 @@
           rc_type: "{{ p05_micro_kernel.rc | type_debug }}"
           changed: "{{ p05_micro_kernel.changed }}"
           failed: "{{ p05_micro_kernel.failed }}"
+
+    - name: Tester la valeur brute dans when
+      ansible.builtin.debug:
+        msg: La valeur brute est évaluée comme vraie.
+      when: p05_micro_enabled
+      register: p05_micro_raw
+
+    - name: Tester la valeur convertie dans when
+      ansible.builtin.debug:
+        msg: La valeur convertie est évaluée comme vraie.
+      when: p05_micro_enabled | bool
+      register: p05_micro_converted
+
+    - name: Prouver les deux résultats de la condition
+      ansible.builtin.assert:
+        that:
+          - (p05_micro_raw is skipped) == (not p05_micro_enabled)
+          - (p05_micro_converted is skipped) == (not (p05_micro_enabled | bool))
+          - p05_micro_expected_raw is not defined or (p05_micro_raw is skipped) != p05_micro_expected_raw
+          - >-
+            p05_micro_expected_bool is not defined or
+            (p05_micro_converted is skipped) != p05_micro_expected_bool
+
+    - name: Observer la source gagnante avant la tâche set_fact
+      ansible.builtin.debug:
+        var: p05_scope_value
+
+    - name: Définir une valeur calculée pendant le play
+      ansible.builtin.set_fact:
+        p05_scope_value: calcule
+
+    - name: Observer la priorité après la tâche set_fact
+      ansible.builtin.debug:
+        var: p05_scope_value
 
     - name: Repérer les alias de référence dans l'inventaire
       ansible.builtin.set_fact:

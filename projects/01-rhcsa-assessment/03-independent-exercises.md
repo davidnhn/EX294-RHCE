@@ -1,5 +1,14 @@
 # Stations autonomes EX200
 
+## S · Écrire un rapport shell depuis un fichier vide
+
+Créez un script de lecture sans starter. Pour un fichier à deux colonnes séparées par des espaces, imprimez les noms actifs dans l’ordre et le total sous la forme `count=1`. Sur la fixture `sshd active` et `httpd inactive`, attendez `sshd` puis `count=1`. Avec seulement des lignes inactives, attendez `count=0`. Sans fichier lisible, sortez avec le code 2.
+
+1. Distinguez le fichier illisible d’un fichier sans ligne active.
+2. Comparez la deuxième colonne exactement et gardez le compteur dans le même processus.
+
+[Correction séparée](solution/revision.md#construction-s)
+
 Effectuez les stations sur les VM du laboratoire après le [TP](02-guided-lab.md). Pour chaque tâche, relevez les observations décrites dans la [matrice](../../EXAM-OBJECTIVES.md#ex200-rhel-10). Faites vérifier l’état final avec une commande distincte de celle qui a modifié la VM.
 
 ## A · Outils essentiels

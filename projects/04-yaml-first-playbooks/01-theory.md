@@ -1,5 +1,13 @@
 # Du YAML à l’état souhaité
 
+**Prérequis** — projets 02 et 03, ou un contrôleur Linux seul pour le micro-TP.
+
+**Objectifs** — identifier les types YAML rendus et obtenir une copie locale qui converge.
+
+- **HIGH** — structure d’un play et état souhaité.
+- **MEDIUM** — diagnostic des types.
+- **LOW** — choix du style de bloc selon les sauts de ligne.
+
 À la fin de ce cours, vous pourrez lire un playbook, prévoir où chaque action s’exécute et expliquer pourquoi une deuxième application peut se terminer avec `changed=0`. Le [micro-TP](02-guided-lab.md) met ces hypothèses à l’épreuve sans VM.
 
 ## Choisir une cible et décrire une tâche
@@ -97,3 +105,18 @@ ansible-doc -t keyword become
 Dans la version complète de `stat`, cherchez `RETURN VALUES` puis `exists`. Pour `service`, comparez les valeurs de `state` et l’option `enabled`. Les entrées `--syntax-check` et `--list-hosts` dans `ansible-playbook --help` aident à séparer contrôle du document, sélection d’hôtes et exécution.
 
 Poursuivez avec le [micro-TP guidé](02-guided-lab.md), puis les [exercices autonomes](03-independent-exercises.md).
+
+## Vérifier ce que YAML a transmis
+
+Dans le [micro-TP](micro-labs/playbook.yml), `debug` sérialise avec `to_json` pour rendre les types visibles. L’assertion contrôle les valeurs d’origine.
+
+| Entrée YAML | Valeur JSON | Type |
+| --- | --- | --- |
+| `count: 2` et `quoted_count: '2'` | `2` et `"2"` | entier et chaîne |
+| `enabled: false` et `quoted_enabled: 'false'` | `false` et `"false"` | booléen et chaîne |
+| `unknown: null` | `null` | valeur nulle pour une clé présente |
+| `empty_list: []` et `empty_mapping: {}` | `[]` et `{}` | liste et dictionnaire vides |
+
+Une liste ordonne ses éléments (tirets ou `[...]`). Un dictionnaire les désigne par clé (`clé: valeur` ou `{clé: valeur}`). `published: true` donne un booléen. Gardez les chaînes ambiguës entre guillemets, par exemple un mode `'0644'`.
+
+Avec deux lignes `alpha` et `beta`, `literal: |` rend `"alpha\nbeta\n"`. `folded: >-` rend `"alpha beta"`. `>` replie les lignes ordinaires séparées par un saut simple. `-` retire le saut final. Une ligne vide intérieure ou davantage d’indentation modifie ce repli.
