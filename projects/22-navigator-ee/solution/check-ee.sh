@@ -12,7 +12,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -m 0700 "$work/home" "$work/agent" "$work/project"
+mkdir -m 0700 "$work/home" "$work/agent" "$work/project" "$work/launcher"
 project="$work/project"
 cp -- "$repo/ansible.cfg" "$project/"
 cp -- "$repo/projects/22-navigator-ee/solution/site.yml" "$project/probe.yml"
@@ -26,6 +26,8 @@ test "$(id -u)" != 0
 test -r /workspace/probe.yml
 test ! -e /root/.ssh/test-key
 test ! -e /home/ex294/.ssh/test-key
+test ! -w /workspace/probe.yml
+test ! -d /workspace/.git
 ssh-keygen -F 192.0.2.22 -f /run/ex294-known_hosts >/dev/null
 bash /workspace/verify-ee-access.sh
 python --version
@@ -40,7 +42,7 @@ printf '192.0.2.22 %s\n' "$(cut -d ' ' -f 1,2 "$work/test-key.pub")" > "$work/kn
 
 export ANSIBLE_NAVIGATOR_CONFIG="$work/navigator.yml" ANSIBLE_NOCOLOR=1
 export ANSIBLE_CONFIG="$project/ansible.cfg" ANSIBLE_HOST_KEY_CHECKING=True
-cd -- "$project"
+cd -- "$work/launcher"
 mount=ro
 container_opts=()
 if [[ $engine == podman ]]; then
@@ -54,6 +56,9 @@ nav+=("${container_opts[@]}" --osc4 false)
 container_nav() {
     local action=$1
     shift
+    bash "$repo/projects/22-navigator-ee/solution/assert-ee-image.sh" || return
+    # Les deux playbooks de test utilisent une copie jetable. Runner monte
+    # leurs fichiers et le répertoire de résultats selon le mode « run ».
     HOME="$work/home" ansible-navigator "$action" "${nav[@]}" "$@"
 }
 
@@ -68,8 +73,8 @@ else
     exit 1
 fi
 container_nav exec -- bash /workspace/probe-access.sh
-container_nav run probe.yml -i localhost, --pae true --pas "$work/ee.json"
-container_nav run verify.yml -i localhost, --pae false
+(cd -- "$project"; container_nav run probe.yml -i localhost, --pae true --pas "$work/ee.json")
+(cd -- "$project"; container_nav run verify.yml -i localhost, --pae false)
 container_nav doc community.general.ini_file > "$work/ee-doc.log"
 grep -F 'community.general.ini_file' "$work/ee-doc.log"
 

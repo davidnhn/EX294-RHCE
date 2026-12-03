@@ -3,7 +3,8 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.."
 engine=${EX294_OCI_ENGINE:-podman}
-receipt=.lab/22/ee-inputs.lock
+state=${EX294_EE_STATE:-.lab/22}
+receipt=$state/ee-inputs.lock
 if [[ ! -r $receipt ]]; then
     printf '%s\n' 'Préparez les entrées avec prepare-ee.sh ou importez les entrées approuvées et leur reçu.' >&2
     exit 2
@@ -32,5 +33,5 @@ esac
 image=localhost/ex294-ee:2.16.15
 "$engine" build "$pull" --network none -f "$context/Containerfile" --build-arg "EE_INPUTS=$inputs" \
     --build-arg "EE_UBI=${locked[0]}" -t "$image" "$context"
-"$engine" image inspect --format '{{.Id}}' "$image" > .lab/22/ee-image.txt
+"$engine" image inspect --format '{{.Id}}' "$image" > "$state/ee-image.txt"
 printf '%s\n' "$image"

@@ -35,7 +35,7 @@ digest=${image_id#sha256:}
 inputs="localhost/ex294-ee-inputs:$digest"
 
 # Les relevés décrivent la fermeture de dépendances réellement résolue.
-"$engine" run --rm --network none "$candidate" bash -ec '
+"$engine" run --rm --network none --user ex294 "$candidate" bash -ec '
     python --version
     ansible --version
     ansible-navigator --version

@@ -93,7 +93,8 @@ read -r -p 'Référence officielle approuvée avec digest : ' official
 podman pull "$official"
 podman run --rm "$official" ansible --version
 podman run --rm "$official" ansible-galaxy collection list
-EX294_EE_IMAGE="$official" bash projects/22-navigator-ee/solution/run-remote.sh ee preflight
+# expected_id provient de la fiche de préparation de l’image approuvée.
+EX294_EE_IMAGE="$official" EX294_EE_ID="$expected_id" bash projects/22-navigator-ee/solution/run-remote.sh ee preflight
 ```
 
 ## Comparer les résultats

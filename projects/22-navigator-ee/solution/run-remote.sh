@@ -23,6 +23,8 @@ fi
 export ANSIBLE_CONFIG="$repo/ansible.cfg"
 export ANSIBLE_HOST_KEY_CHECKING=True
 inventory=inventories/lab/hosts.yml
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
 for target in web01 web02; do
     address=$(ansible-inventory -i "$repo/$inventory" --host "$target" | python3 -c '
 import ipaddress
@@ -30,15 +32,13 @@ import json
 import sys
 print(ipaddress.IPv4Address(json.load(sys.stdin)["ansible_host"]))
 ')
-    if ! ssh-keygen -F "$address" -f "$known_hosts" >/dev/null; then
+    if ! ssh-keygen -F "$address" -f "$known_hosts" | grep -v '^#' >> "$work/known_hosts"; then
         printf 'Empreinte de %s absente du fichier approuvé.\n' "$target" >&2
         exit 2
     fi
 done
 
-work=$(mktemp -d)
-trap 'rm -rf -- "$work"' EXIT
-install -m 0644 "$known_hosts" "$work/known_hosts"
+chmod 0644 "$work/known_hosts"
 deploy=projects/22-navigator-ee/solution/remote.yml
 verify=projects/22-navigator-ee/tests/remote.yml
 strict="-o StrictHostKeyChecking=yes -o BatchMode=yes -o GlobalKnownHostsFile=/dev/null"
@@ -67,10 +67,17 @@ if (( ${#agent_entries[@]} != 1 )) || [[ ${agent_entries[0]} != "$SSH_AUTH_SOCK"
 fi
 
 project="$work/project"
-mkdir -p "$project"/{lab/tasks,scripts,inventories} "$project/projects/22-navigator-ee"/{solution,tests}
-mkdir -m 0700 "$work/home"
+mkdir -p "$project"/{lab/tasks,scripts,inventories/lab/group_vars,inventories/lab/host_vars} \
+    "$project/projects/22-navigator-ee"/{solution,tests}
+mkdir -m 0700 "$work/home" "$work/launcher"
 cp -- "$repo/ansible.cfg" "$project/"
-cp -R -- "$repo/inventories/lab" "$project/inventories/"
+for file in "$inventory" inventories/lab/group_vars/{managed,webservers}.yml inventories/lab/host_vars/web02.yml; do
+    if [[ -L $repo/$file || ! -f $repo/$file ]]; then
+        printf 'Fichier d’inventaire absent ou lien refusé · %s\n' "$file" >&2
+        exit 2
+    fi
+    cp -- "$repo/$file" "$project/$file"
+done
 cp -- "$repo/lab/tasks/assert-managed.yml" "$project/lab/tasks/"
 cp -- "$repo/scripts/"check_convergence.py "$repo/scripts/"check-convergence.sh "$project/scripts/"
 cp -- "$repo/$deploy" "$project/$deploy"
@@ -85,7 +92,9 @@ if [[ $engine == podman ]]; then
     mount=ro,Z
     container_opts+=(--co=--userns=keep-id)
 fi
-cd -- "$project"
+# Runner monte automatiquement le répertoire courant en écriture. Ce
+# répertoire vide est distinct des sources montées dans /workspace.
+cd -- "$work/launcher"
 export ANSIBLE_NAVIGATOR_CONFIG="$work/navigator.yml"
 nav=(ansible-navigator exec -m stdout --ce "$engine" --eei "$image" --pp never
      --log-file "$work/navigator.log"
@@ -93,10 +102,14 @@ nav=(ansible-navigator exec -m stdout --ce "$engine" --eei "$image" --pp never
      --senv ANSIBLE_CONFIG=/workspace/ansible.cfg ANSIBLE_HOST_KEY_CHECKING=True
      "ANSIBLE_SSH_COMMON_ARGS=$strict -o UserKnownHostsFile=/run/ex294-known_hosts")
 nav+=("${container_opts[@]}")
-HOME="$work/home" "${nav[@]}" -- bash /workspace/verify-ee-access.sh
-HOME="$work/home" "${nav[@]}" -- ansible webservers -i "/workspace/$inventory" --list-hosts
-HOME="$work/home" "${nav[@]}" -- ansible webservers -i "/workspace/$inventory" -m ansible.builtin.ping
+ee_exec() {
+    bash "$repo/projects/22-navigator-ee/solution/assert-ee-image.sh"
+    HOME="$work/home" "${nav[@]}" -- "$@"
+}
+ee_exec bash /workspace/verify-ee-access.sh
+ee_exec ansible webservers -i "/workspace/$inventory" --list-hosts
+ee_exec ansible webservers -i "/workspace/$inventory" -m ansible.builtin.ping
 if [[ $action == converge ]]; then
-    HOME="$work/home" "${nav[@]}" -- bash /workspace/scripts/check-convergence.sh --expect-hosts web01,web02 \
+    ee_exec bash /workspace/scripts/check-convergence.sh --expect-hosts web01,web02 \
         "/workspace/$deploy" "/workspace/$verify" -i "/workspace/$inventory" -e "p22_release=$release"
 fi
