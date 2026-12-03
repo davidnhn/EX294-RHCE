@@ -55,8 +55,8 @@ Chaque ligne indique un cours refondu et son exercice S. Les 25 fiches de révis
 | [19 · Rôles](../projects/19-custom-roles/03-independent-exercises.md) | Arborescence, defaults, vars et dépendances | Rôle local de catalogue | Profils `training` et `campus`, schéma stable |
 | [20 · Collections](../projects/20-collections-system-roles/03-independent-exercises.md) | Modules, plugins, rôles, FQCN et Galaxy | Appel d’un rôle installé depuis un tarball | Construction, installation isolée et rejeu du rôle |
 | [21 · Vault](../projects/21-ansible-vault/03-independent-exercises.md) | Fichier/valeur chiffrés, rotation et traces | Consommateur local protégé | Déploiement chiffré, rekey et contrôle du diff |
-| [22 · Navigator](../projects/22-navigator-ee/03-independent-exercises.md) | Runtime natif, EE, collections et Python | Sonde de runtime | Exécution et vérificateur natifs |
-| [23 · Git et éditeur](../projects/23-git-vscode/03-independent-exercises.md) | Clone, index, commit et Dev Containers | Publication d’un play et second clone | Dépôt bare, SHA et play exécuté depuis le clone |
+| [22 · Navigator](../projects/22-navigator-ee/03-independent-exercises.md) | Runtime natif, EE figé, collections, montages et SSH | Configurer les runtimes et livrer un fichier distant | Sonde native et OCI, artefact et diagnostics |
+| [23 · Git et éditeur](../projects/23-git-vscode/03-independent-exercises.md) | Clone, index, commit et Dev Containers | Configurer le workspace et publier un play | SHA du bare, second clone et exécution dans le Dev Container |
 | [24 · Synthèse](../projects/24-enterprise-infrastructure/03-independent-exercises.md) | Reconstruction, convergence et persistance | Point d’entrée et validation multi-hôtes | Sources et tests génériques du contrôle de convergence |
 
 Les nouveaux micro-TP exécutables sont sous `micro-labs/` dans les projets 07 à 10, 19 et 21. Les projets 04 à 06 enrichissent les micro-TP de référence, avec un play de transition séparé dans 06. Le projet 17 utilise le script d’archive existant avec des fixtures temporaires.
@@ -67,9 +67,10 @@ Les micro-TP qui reçoivent un chemin d’écriture importent le [garde de péri
 
 Les [scénarios de déploiement D](scenarios.md) du lot 3 prolongent le modèle par des constructions autonomes, des corrections exécutables et des mesures indépendantes.
 
+Le lot 4 ajoute des exercices de configuration depuis un fichier vide et des preuves séparées pour chaque environnement. Le [cours Navigator et EE](../projects/22-navigator-ee/07-runtimes.md) distingue les deux configurations et suit les montages jusqu’à la VM. L’[atelier Git et workspace](../projects/23-git-vscode/07-workspace.md) relie le terminal de développement, le commit publié et le résultat d’un second clone. Le [journal](validation.md) attribue chaque réussite à son runtime.
+
 | Lot | Travail restant selon le programme V2 |
 | --- | --- |
-| 4 | Enrichir les chemins Navigator, EE et VS Code et exercer le runtime OCI. |
 | 5 | Préparer et éprouver les ressources hors ligne. |
 | 6 et 7 | Renforcer le correcteur et produire les examens supplémentaires prévus. |
 | 8 | Étendre les fonctionnalités de la synthèse 24. |

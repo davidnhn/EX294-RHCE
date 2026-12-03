@@ -1,0 +1,24 @@
+---
+- name: Publier l'état de pratique depuis le runtime choisi
+  hosts: webservers
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  vars:
+    p22_release: atelier-v1
+  pre_tasks:
+    - name: Vérifier l'identité avant toute écriture
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+    - name: Contrôler la valeur de version avant rendu
+      ansible.builtin.assert:
+        that: p22_release is match('^[a-z0-9][a-z0-9-]{0,31}$')
+  tasks:
+    - name: Publier le même contenu depuis le venv et l'EE
+      # L'alias et la version sont rendus côté contrôleur. La comparaison et
+      # l'écriture se font sur la VM, indépendamment du runtime utilisé.
+      ansible.builtin.copy:
+        content: "release={{ p22_release }}\nhost={{ inventory_hostname }}\n"
+        dest: /var/tmp/ex294-22-runtime.txt
+        owner: root
+        group: root
+        mode: '0644'

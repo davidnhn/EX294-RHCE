@@ -6,6 +6,8 @@ Référentiel consulté le 2 décembre 2026. **HIGH** désigne une compétence �
 
 Les [scénarios D du lot 3](docs/scenarios.md) ajoutent des déploiements autonomes et leurs vérificateurs. Leur disponibilité est distincte du résultat des essais sous WSL et de la validation des VM RHEL 10, consignés dans le journal.
 
+Les exercices R des projets 22 et 23 ajoutent des preuves par runtime. Le statut `Fourni` concerne l’exercice. La construction OCI, l’ouverture du Dev Container et le déploiement sur VM ont chacun leur niveau de preuve dans le [journal](docs/validation.md).
+
 ## EX294
 
 Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX294. Le détail des tâches EX200 figure ensuite. Les lignes REBOOT et REPLAY reprennent les conditions publiques d’évaluation. Pour Navigator, le candidat construit l’inventaire statique puis vérifie, explore et utilise cet inventaire dans le runtime sélectionné.
@@ -33,20 +35,20 @@ Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX
 | EX294-CORE-ROLE | Lire et appliquer un rôle | HIGH | 00, 02–03 | 19 E1 et S; 20 D | roles, include_role | rôle réutilisé avec deux jeux de variables | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-DOC | Rechercher modules et commandes hors ligne | HIGH | 00 | 02 E3; 04 E1 | ansible-doc -l, ansible-doc -s | FQCN et options trouvés, test réussi | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CONF-CORE | Créer et modifier ansible.cfg | HIGH | 00 | 02 E2 | ansible-config dump | inventaire et contrôles SSH attendus | Seul, documentation locale | [EX294] | Fourni |
-| EX294-CONF-NAV | Modifier ansible-navigator.yml | HIGH | 00 | 02 E3; 22 | ansible-navigator settings | mode et EE effectifs | Seul, documentation locale | [EX294] | Fourni |
+| EX294-CONF-NAV | Modifier ansible-navigator.yml | HIGH | 00 | 02 E3; 22 R1 | ansible-navigator settings, config, replay | configuration effective et résultat de l’artefact | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CONF-INVENTORY | Créer un inventaire statique | HIGH | 00 | 02 E1 | ansible-inventory -i | parité INI/YAML | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CONF-GROUP | Définir des groupes statiques | HIGH | 00 | 02 E1 | --graph, --list-hosts | intersection et exclusion correctes | Seul, documentation locale | [EX294] | Fourni |
 | EX294-NODE-KEY | Créer et distribuer des clés SSH | HIGH | 00 | 03 E1 | ssh-keygen, ssh-copy-id | authentification par clé et confiance d’hôte | Seul, documentation locale | [EX294] | Fourni |
 | EX294-NODE-BECOME | Configurer l’élévation | HIGH | 00 | 03 E2 | visudo, sudo, become | id -u vaut 0 avec become | Seul, documentation locale | [EX294] | Fourni |
 | EX294-NODE-FILE | Déployer des fichiers | HIGH | 00, 02–03 | 04 E2; 09 | ansible.builtin.copy, stat | contenu et mode attendus | Seul, documentation locale | [EX294] | Fourni |
-| EX294-RUN-TOOLS | Exécuter avec Navigator et ansible-playbook | HIGH | 00, 02–03 | 04 Défi; 22 | ansible-navigator run, ansible-playbook | même état observable via les deux chemins | Seul, documentation locale | [EX294] | Fourni |
+| EX294-RUN-TOOLS | Exécuter avec Navigator et ansible-playbook | HIGH | 00, 02–03 | 04 Défi; 22 R1 et R2 | ansible-navigator run, exec, ansible-playbook | sonde de runtime et contrôle des octets et des attributs de la cible | Seul, documentation locale | [EX294] | Fourni |
 | EX294-RUN-FIND-MODULE | Découvrir et utiliser un module via Navigator | HIGH | 00 | 02 E3; 04 TP; 22 | ansible-navigator doc, collections | invocation valide et résultat vérifié | Seul, documentation locale | [EX294] | Fourni |
 | EX294-RUN-INVENTORY | Examiner un inventaire et configurer Navigator | HIGH | 00 | 02 E3; 22 | ansible-navigator inventory, settings | groupes attendus et runtime confirmé | Seul, documentation locale | [EX294] | Fourni |
-| EX294-GIT-CLONE | Cloner un dépôt | HIGH | 00 | 02 TP; 23 | git clone | remote et HEAD attendus | Seul, documentation locale | [EX294] | Fourni |
-| EX294-GIT-ADD | Ajouter des fichiers au dépôt | HIGH | 00 | 02 TP; 23 | git add, git diff --cached | diff indexé contrôlé | Seul, documentation locale | [EX294] | Fourni |
+| EX294-GIT-CLONE | Cloner un dépôt | HIGH | 00 | 02 TP; 23 S et atelier Git | git clone | branche publiée et résultat reproduit dans le second clone | Seul, documentation locale | [EX294] | Fourni |
+| EX294-GIT-ADD | Ajouter des fichiers au dépôt | HIGH | 00 | 02 TP; 23 S et E3 | git add, git diff --cached | diff indexé et SHA distant contrôlés | Seul, documentation locale | [EX294] | Fourni |
 | EX294-VSCODE-PUSH | Écrire un playbook et le pousser depuis VS Code | MEDIUM | 00 | 02 TP; 23 | Source Control, git push | commit retrouvé dans un deuxième clone | Seul, documentation locale | [EX294] | Fourni |
 | EX294-VSCODE-NAV | Configurer Navigator depuis VS Code | MEDIUM | 00 | 02 E3; 23 | terminal intégré, settings --effective | configuration effective lue | Seul, documentation locale | [EX294] | Fourni |
-| EX294-VSCODE-CONTAINER | Exécuter depuis un conteneur de développement Ansible | MEDIUM | 00, 02–03 | 23 E2 | Dev Containers, ansible-playbook | runtime conteneurisé et état vérifié | Seul, documentation locale | [EX294] | Fourni |
+| EX294-VSCODE-CONTAINER | Exécuter depuis un conteneur de développement Ansible | MEDIUM | 00, 02–03 | 23 E2 et R1 | Dev Containers, ansible-navigator | UID, chemins, outils et exécution dans le workspace | Seul, documentation locale | [EX294] | Fourni |
 | EX294-PLAY-MODULES | Travailler avec les modules courants | HIGH | 00, 02–03 | 04 E1–E2; 09 | ping, copy, dnf, service | connexion, contenu, paquet et service | Seul, documentation locale | [EX294] | Fourni |
 | EX294-PLAY-RESULT | Capturer la sortie d’une commande | HIGH | 00, 02–03 | 05 E2 | command, register, stdout | sortie réutilisée et changed=0 | Seul, documentation locale | [EX294] | Fourni |
 | EX294-PLAY-CONDITION | Piloter un play par conditions | HIGH | 00, 02–03 | 06 E2; 10 | when, tags | seul le sous-ensemble cible change | Seul, documentation locale | [EX294] | Fourni |

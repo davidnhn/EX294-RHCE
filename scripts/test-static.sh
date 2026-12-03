@@ -26,6 +26,7 @@ python3 projects/15-storage-lvm/tests/check-preflight.py
 python3 -m unittest discover -s projects/16-nfs-network/tests
 python3 scripts/audit-curriculum.py
 bash scripts/test-scenarios.sh
+bash scripts/test-runtimes.sh
 
 work=$(mktemp -d)
 trap 'rm -f -- "$work/services.txt" "$work/guard.ini" "$work/"*.err "$work/"*.log

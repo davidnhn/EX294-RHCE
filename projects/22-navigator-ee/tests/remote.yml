@@ -1,0 +1,27 @@
+---
+- name: Prouver l'état réellement déployé depuis le runtime choisi
+  hosts: webservers
+  gather_facts: false
+  vars:
+    p22_release: atelier-v1
+  pre_tasks:
+    - name: Confirmer la cible
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Observer les attributs natifs du fichier
+      ansible.builtin.command: stat -c '%u:%g %a %F' /var/tmp/ex294-22-runtime.txt
+      environment:
+        LC_ALL: C
+      register: p22_file_stat
+      changed_when: false
+
+    - name: Lire les octets livrés sur la VM
+      ansible.builtin.slurp:
+        src: /var/tmp/ex294-22-runtime.txt
+      register: p22_deployed
+
+    - name: Comparer l'identité, les attributs et le contenu complet
+      ansible.builtin.assert:
+        that:
+          - p22_file_stat.stdout == '0:0 644 regular file'
+          - (p22_deployed.content | b64decode) == ('release=' ~ p22_release ~ '\nhost=' ~ inventory_hostname ~ '\n')

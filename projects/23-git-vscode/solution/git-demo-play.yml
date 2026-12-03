@@ -1,0 +1,13 @@
+---
+- name: Construire un artefact local reproductible depuis un clone
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Écrire un résultat contrôlable dans le clone temporaire
+      # playbook_dir est résolu dans chaque clone, donc le résultat y reste local.
+      ansible.builtin.copy:
+        content: "Formation EX294 · dépôt d'exercice\n"
+        dest: "{{ playbook_dir }}/resultat.txt"
+        mode: '0644'

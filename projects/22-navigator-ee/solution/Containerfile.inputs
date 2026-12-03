@@ -1,0 +1,14 @@
+# La mise à jour des dépendances commence par un digest UBI approuvé.
+ARG EE_BASE
+FROM ${EE_BASE}
+RUN dnf -y install python3.12 python3.12-pip openssh-clients git tar gzip shadow-utils \
+    && dnf clean all
+RUN groupadd --gid 1000 ex294 && useradd --uid 1000 --gid ex294 --create-home ex294 \
+    && python3.12 -m venv /opt/ex294
+ENV PATH="/opt/ex294/bin:${PATH}" \
+    ANSIBLE_COLLECTIONS_PATH="/usr/share/ansible/collections"
+COPY requirements.txt requirements-dev.txt requirements-navigator.txt requirements.yml /tmp/ex294/
+RUN pip install --no-cache-dir -r /tmp/ex294/requirements-dev.txt \
+      -r /tmp/ex294/requirements-navigator.txt ansible-runner==2.4.3 \
+    && pip check \
+    && ansible-galaxy collection install -r /tmp/ex294/requirements.yml -p /usr/share/ansible/collections

@@ -2,16 +2,35 @@
 set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.."
-base_image=registry.access.redhat.com/ubi9/ubi:latest
-podman pull "$base_image"
-base_ref=$(podman image inspect --format '{{ index .RepoDigests 0 }}' "$base_image")
-[[ $base_ref == *@sha256:* ]]
+engine=${EX294_OCI_ENGINE:-podman}
+receipt=.lab/22/ee-inputs.lock
+if [[ ! -r $receipt ]]; then
+    printf '%s\n' 'Préparez les entrées avec prepare-ee.sh ou importez les entrées approuvées et leur reçu.' >&2
+    exit 2
+fi
+mapfile -t locked < "$receipt"
+if [[ ${#locked[@]} != 2 ]] || [[ ! ${locked[0]} =~ ^registry\.access\.redhat\.com/ubi9/ubi@sha256:[0-9a-f]{64}$ ]] ||
+    [[ ! ${locked[1]} =~ ^[0-9a-f]{64}$ ]]; then
+    printf '%s\n' 'Reçu des entrées EE invalide.' >&2
+    exit 2
+fi
+inputs="localhost/ex294-ee-inputs:${locked[1]}"
+current=$("$engine" image inspect --format '{{.Id}}' "$inputs")
+if [[ ${current#sha256:} != "${locked[1]}" ]]; then
+    printf '%s\n' 'L’image locale d’entrées ne correspond pas au reçu.' >&2
+    exit 1
+fi
 
-# Limiter le contexte au Containerfile et aux manifestes de dépendances.
-build_dir=$(mktemp -d)
-trap 'rm -f -- "$build_dir/Containerfile" "$build_dir/requirements.txt" "$build_dir/requirements.yml"; rmdir -- "$build_dir"' EXIT
-cp projects/22-navigator-ee/solution/Containerfile requirements.txt requirements.yml "$build_dir/"
-podman build --build-arg "EE_BASE=$base_ref" -t localhost/ex294-ee:2.16.15 "$build_dir"
-install -d -m 0700 .lab/22
-printf '%s\n' "$base_ref" > .lab/22/base-image.txt
-podman image inspect --format '{{ .Id }}' localhost/ex294-ee:2.16.15 > .lab/22/ee-image.txt
+context=$(mktemp -d)
+trap 'rm -rf -- "$context"' EXIT
+cp -- projects/22-navigator-ee/solution/Containerfile "$context/"
+case "$engine" in
+    podman) pull=--pull=never ;;
+    docker) pull=--pull=false ;;
+    *) printf '%s\n' 'Sélectionnez le moteur podman ou docker.' >&2; exit 2 ;;
+esac
+image=localhost/ex294-ee:2.16.15
+"$engine" build "$pull" --network none -f "$context/Containerfile" --build-arg "EE_INPUTS=$inputs" \
+    --build-arg "EE_UBI=${locked[0]}" -t "$image" "$context"
+"$engine" image inspect --format '{{.Id}}' "$image" > .lab/22/ee-image.txt
+printf '%s\n' "$image"

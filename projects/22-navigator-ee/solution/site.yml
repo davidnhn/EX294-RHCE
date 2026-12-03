@@ -9,6 +9,7 @@
         that:
           - "ansible_version.major == 2"
           - "ansible_version.minor == 16"
+          - "ansible_version.full == '2.16.15'"
 
     - name: Afficher les versions sans informations d’authentification
       ansible.builtin.debug:
