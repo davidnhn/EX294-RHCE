@@ -5,6 +5,7 @@
   become: true
   vars:
     p15_data_size: 2g
+    p15_lv_only: false
     p15_partition: "{{ p15_disk }}-part1"
     p15_volumes:
       - {name: data, size: "{{ p15_data_size }}", type: xfs, mountpoint: /srv/ex294-data}
@@ -19,7 +20,13 @@
         that:
           - "p15_confirm | default(false) | bool"
           - "p15_disk | default('') is match('^/dev/disk/by-id/[A-Za-z0-9._:+-]+$')"
-          - "p15_data_size is match('^[234]g$')"
+          - "p15_data_size is match('^[2-8]g)"
+          - "not ansible_check_mode"
+
+    - name: Installer LVM et les outils de systèmes de fichiers sur la VM
+      ansible.builtin.dnf:
+        name: [parted, lvm2, xfsprogs, e2fsprogs, util-linux]
+        state: present)"
           - "not ansible_check_mode"
 
     - name: Installer LVM et les outils de systèmes de fichiers sur la VM
@@ -27,90 +34,38 @@
         name: [parted, lvm2, xfsprogs, e2fsprogs, util-linux]
         state: present
 
-    - name: Examiner le disque et réserver exclusivement son identité
-      # Le script lit lsblk, wipefs et les rapports LVM. Il n'écrit que le marqueur
-      # d'identité sur le disque système de la VM avant l'appel des modules de stockage.
+    - name: Relever les métadonnées des autres disques avant le stockage
       ansible.builtin.script:
-        cmd: "inspect_disk.py {{ p15_disk | quote }}"
+        cmd: "inspect_disk.py other-disks {{ p15_disk | quote }}"
         executable: /usr/bin/python3
-      register: p15_guard
-      changed_when: "'RESERVED' in p15_guard.stdout_lines"
-
-    - name: Créer une partition GPT alignée et réservée à LVM
-      community.general.parted:
-        device: "{{ p15_disk }}"
-        label: gpt
-        number: 1
-        part_start: 1MiB
-        part_end: "100%"
-        flags: [lvm]
-        state: present
-
-    - name: Attendre le lien de partition fourni par udev
-      ansible.builtin.wait_for:
-        path: "{{ p15_partition }}"
-        state: present
-        timeout: 15
-
-    - name: Créer le groupe sur le seul PV autorisé
-      community.general.lvg:
-        vg: vg_ex294
-        pvs: "{{ p15_partition }}"
-        remove_extra_pvs: false
-        state: present
-
-    - name: Allouer des volumes de taille absolue en conservant les données
-      # Une taille +1g serait relative à chaque passage. shrink évite la réduction.
-      community.general.lvol:
-        vg: vg_ex294
-        lv: "lv_{{ item.name }}"
-        size: "{{ item.size }}"
-        shrink: false
-        force: false
-        state: present
-      loop: "{{ p15_volumes }}"
-
-    - name: Créer les systèmes de fichiers sans écraser un format
-      community.general.filesystem:
-        dev: "/dev/vg_ex294/lv_{{ item.name }}"
-        fstype: "{{ item.type }}"
-        force: false
-      loop: "{{ p15_volumes }}"
-
-    - name: Monter XFS et ext4 et conserver les entrées fstab
-      ansible.posix.mount:
-        path: "{{ item.mountpoint }}"
-        src: "/dev/vg_ex294/lv_{{ item.name }}"
-        fstype: "{{ item.type }}"
-        opts: defaults
-        dump: '0'
-        passno: '0'
-        state: mounted
-      loop: "{{ p15_volumes | selectattr('mountpoint', 'defined') | list }}"
-
-    - name: Étendre XFS si le volume alloué est devenu plus grand
-      # XFS doit être monté pour être agrandi. Le module compare les tailles.
-      community.general.filesystem:
-        dev: /dev/vg_ex294/lv_data
-        fstype: xfs
-        resizefs: true
-        force: false
-
-    - name: Inscrire le swap ciblé dans fstab
-      # Plusieurs entrées swap peuvent légitimement utiliser none en colonne 2.
-      # La correspondance est faite sur la source exacte de ce volume.
-      ansible.builtin.lineinfile:
-        path: /etc/fstab
-        regexp: '^/dev/vg_ex294/lv_swap\s+'
-        line: /dev/vg_ex294/lv_swap none swap defaults 0 0
-        validate: /usr/bin/findmnt --verify --tab-file %s
-
-    - name: Observer l’usage du périphérique swap
-      ansible.builtin.command: lsblk --noheadings --output MOUNTPOINT /dev/vg_ex294/lv_swap
-      register: p15_swap_status
+      register: p15_other_before
       changed_when: false
 
-    - name: Activer uniquement le swap du laboratoire
-      ansible.builtin.command: swapon /dev/vg_ex294/lv_swap
-      changed_when: true
-      when: "'[SWAP]' not in p15_swap_status.stdout"
+    - name: Préparer puis allouer le stockage réservé
+      block:
+        - name: Initialiser le disque et le VG si nécessaire
+          ansible.builtin.include_tasks: tasks/prepare.yml
+          when: not (p15_lv_only | bool)
+
+        - name: Vérifier l’existence du VG et les extents avant toute allocation
+          ansible.builtin.script:
+            cmd: "inspect_disk.py plan {{ p15_disk | quote }} {{ p15_data_size | quote }}"
+            executable: /usr/bin/python3
+          register: p15_plan
+          changed_when: false
+
+        - name: Appliquer l’allocation après vérification de la capacité totale
+          ansible.builtin.include_tasks: tasks/allocate.yml
+
+      always:
+        - name: Relever les métadonnées des autres disques après l’essai
+          ansible.builtin.script:
+            cmd: "inspect_disk.py other-disks {{ p15_disk | quote }}"
+            executable: /usr/bin/python3
+          register: p15_other_after
+          changed_when: false
+
+        - name: Vérifier que les autres disques ont conservé leurs métadonnées
+          ansible.builtin.assert:
+            that: p15_other_before.stdout | from_json == p15_other_after.stdout | from_json
+            fail_msg: La topologie, les UUID, les formats ou les membres LVM d’un autre disque ont changé.

@@ -21,3 +21,19 @@
           - >-
             (p06_observed.files | map(attribute='path') | map('basename') | sort)
             == (p06_web_names if 'webservers' in group_names else p06_core_names)
+
+    - name: Lire le contenu de tous les marqueurs présents
+      ansible.builtin.slurp:
+        src: "{{ item.path }}"
+      loop: "{{ p06_observed.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      register: p06_contents
+
+    - name: Comparer chaque valeur au groupe fonctionnel du marqueur
+      ansible.builtin.assert:
+        that:
+          - (item.content | b64decode | trim) == ('web' if item.source.endswith('/frontend.ready') else 'core')
+      loop: "{{ p06_contents.results }}"
+      loop_control:
+        label: "{{ item.source | basename }}"

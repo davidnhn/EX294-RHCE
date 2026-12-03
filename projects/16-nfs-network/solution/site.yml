@@ -84,7 +84,7 @@
     - name: Déclarer la résolution du serveur dans le laboratoire
       ansible.builtin.lineinfile:
         path: /etc/hosts
-        regexp: '^.*\s+nfs\.ex294\.test(\s|$)'
+        regexp: '^\S+(\s+\S+)*\s+{{ p16_nfs_name | regex_escape }}(\s|$)'
         line: "{{ p16_nfs_address }} {{ p16_nfs_name }}"
 
     - name: Installer les outils du client

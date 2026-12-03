@@ -12,10 +12,12 @@
       ansible.builtin.command: "systemctl is-active --quiet {{ item }}"
       changed_when: false
       loop: [httpd, ex294-http-check.service]
-    - name: Lire l’activation de l’unité  # noqa: command-instead-of-module
-      ansible.builtin.command: systemctl is-enabled ex294-http-check.service
+    - name: Vérifier l’activation de chaque unité  # noqa: command-instead-of-module
+      ansible.builtin.command: "systemctl is-enabled {{ item }}"
       changed_when: false
       register: p13_enabled
+      failed_when: p13_enabled.stdout != 'enabled'
+      loop: [httpd, ex294-http-check.service]
     - name: Lire le vhost par le protocole  # noqa: command-instead-of-module
       ansible.builtin.command: >-
         curl -fsS --noproxy '*' -H 'Host: {{ p13_server_name }}' http://127.0.0.1/
@@ -24,5 +26,4 @@
     - name: Confirmer le vhost choisi
       ansible.builtin.assert:
         that:
-          - "p13_enabled.stdout == 'enabled'"
           - "('Projet 13 ' ~ inventory_hostname) in p13_body.stdout"

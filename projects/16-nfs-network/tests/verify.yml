@@ -5,12 +5,14 @@
   vars:
     p16_nfs_address: "{{ hostvars['infra01'].ansible_host }}"
     p16_nfs_name: nfs.ex294.test
+    p16_expected_source: "{{ p16_nfs_name }}:/srv/ex294-share16"
   pre_tasks:
     - name: Vérifier l’identité de laboratoire
       ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
   tasks:
     - name: Résoudre le serveur
-      ansible.builtin.command: getent ahostsv4 nfs.ex294.test
+      ansible.builtin.command:
+        argv: [getent, ahostsv4, "{{ p16_nfs_name }}"]
       changed_when: false
       register: p16_resolution
     - name: Tester le montage fixe
@@ -22,15 +24,15 @@
       changed_when: false
       register: p16_auto
     - name: Examiner type et options du montage
-      ansible.builtin.command: findmnt -rn -o FSTYPE,OPTIONS --mountpoint /mnt/ex294-nfs
+      ansible.builtin.command: findmnt -rn -o SOURCE,FSTYPE,OPTIONS --mountpoint /mnt/ex294-nfs
       changed_when: false
       register: p16_mount
     - name: Vérifier l’entrée fstab
-      ansible.builtin.command: findmnt --fstab -rn -o SOURCE --mountpoint /mnt/ex294-nfs
+      ansible.builtin.command: findmnt --fstab -rn -o SOURCE,FSTYPE,OPTIONS --mountpoint /mnt/ex294-nfs
       changed_when: false
       register: p16_fstab
     - name: Prouver le montage sous autofs
-      ansible.builtin.command: findmnt -rn -o FSTYPE --mountpoint /srv/ex294-automount/catalog
+      ansible.builtin.command: findmnt -rn -o SOURCE,FSTYPE,OPTIONS --mountpoint /srv/ex294-automount/catalog
       changed_when: false
       register: p16_auto_mount
     - name: Confirmer les deux lectures et l’état persistant
@@ -39,7 +41,41 @@
           - "p16_resolution.stdout.split()[0] == p16_nfs_address"
           - "p16_fixed.stdout == 'Catalogue NFS EX294'"
           - "p16_auto.stdout == p16_fixed.stdout"
-          - "p16_mount.stdout.split()[0] in ['nfs', 'nfs4']"
-          - "'ro' in p16_mount.stdout.split()[1].split(',')"
-          - "p16_fstab.stdout.startswith('nfs.ex294.test:')"
-          - "p16_auto_mount.stdout in ['nfs', 'nfs4']"
+    - name: Confirmer la source et la lecture seule pour les trois observations
+      ansible.builtin.assert:
+        that:
+          - item.stdout_lines | length == 1
+          - item.stdout.split()[0] in [p16_expected_source, p16_nfs_address ~ ':/srv/ex294-share16']
+          - item.stdout.split()[1] in ['nfs', 'nfs4']
+          - "'ro' in item.stdout.split()[2].split(',')"
+          - "'rw' not in item.stdout.split()[2].split(',')"
+          - "'noauto' not in item.stdout.split()[2].split(',')"
+      loop: "{{ [p16_mount, p16_fstab, p16_auto_mount] }}"
+      loop_control:
+        label: "{{ item.cmd | join(' ') }}"
+    - name: Exiger le nom prévu dans la configuration persistante
+      ansible.builtin.assert:
+        that: p16_fstab.stdout.split()[0] == p16_expected_source
+
+- name: Contrôler le serveur et son export indépendant des montages clients
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Vérifier l’activité du serveur NFS  # noqa: command-instead-of-module
+      ansible.builtin.command: systemctl is-active --quiet nfs-server
+      changed_when: false
+    - name: Vérifier l’activation du serveur NFS  # noqa: command-instead-of-module
+      ansible.builtin.command: systemctl is-enabled nfs-server
+      changed_when: false
+    - name: Interroger les exports réellement chargés
+      ansible.builtin.command: exportfs -s
+      changed_when: false
+      register: p16_exports
+    - name: Contrôler la présence du répertoire exporté
+      ansible.builtin.assert:
+        that:
+          - p16_exports.stdout_lines | select('match', '^/srv/ex294-share16\s') | list | length > 0

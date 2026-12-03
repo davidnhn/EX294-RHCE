@@ -1,0 +1,47 @@
+---
+- name: Construire le stockage à 2 Gio
+  ansible.builtin.import_playbook: ../solution/site.yml
+  vars:
+    p15_data_size: 2g
+
+- name: Vérifier l’état du stockage avant d’écrire le témoin
+  ansible.builtin.import_playbook: verify.yml
+  vars:
+    p15_data_size: 2g
+
+- name: Déposer et relever un témoin avant extension
+  hosts: infra01
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Créer le témoin sur XFS et conserver un témoin déjà présent
+      ansible.builtin.copy:
+        content: "Témoin EX294 avant extension\n"
+        dest: /srv/ex294-data/extension-witness.txt
+        owner: root
+        group: root
+        mode: '0644'
+        force: false
+    - name: Mesurer le témoin avant modification du LV
+      ansible.builtin.stat:
+        path: /srv/ex294-data/extension-witness.txt
+        checksum_algorithm: sha256
+        follow: false
+      register: p15_initial_witness
+    - name: Exiger un fichier régulier
+      ansible.builtin.assert:
+        that: p15_initial_witness.stat.isreg | default(false)
+
+- name: Agrandir le LV et le système de fichiers
+  ansible.builtin.import_playbook: ../solution/site.yml
+  vars:
+    p15_data_size: 3g
+
+- name: Vérifier la géométrie finale et préserver le témoin à l’octet près
+  ansible.builtin.import_playbook: verify.yml
+  vars:
+    p15_data_size: 3g
+    p15_witness_sha256: "{{ p15_initial_witness.stat.checksum }}"

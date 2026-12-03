@@ -17,6 +17,10 @@
     - name: Vérifier le contexte réel
       ansible.builtin.command: matchpathcon -V /srv/ex294-14/index.html
       changed_when: false
+    - name: Lire le type SELinux du fichier réellement servi
+      ansible.builtin.command: ls -Zd /srv/ex294-14/index.html
+      changed_when: false
+      register: p14_label
     - name: Relever la liste de ports personnalisés
       ansible.builtin.command: semanage port -l -C
       changed_when: false
@@ -34,7 +38,7 @@
 
     - name: Tester depuis control sur le réseau privé
       ansible.builtin.uri:
-        url: "http://{{ ansible_host }}:{{ p14_port }}/"
+        url: "http://{{ hostvars[inventory_hostname].ansible_host | default(inventory_hostname) }}:{{ p14_port }}/"
         return_content: true
         use_proxy: false
       delegate_to: localhost
@@ -44,6 +48,7 @@
       ansible.builtin.assert:
         that:
           - "p14_test_mode.stdout == 'Enforcing'"
+          - "p14_label.stdout.split()[0].split(':')[2] == 'httpd_sys_content_t'"
           - "p14_test_boolean.stdout.endswith('off')"
           - "('Projet 14 ' ~ inventory_hostname) in p14_response.content"
           - >-

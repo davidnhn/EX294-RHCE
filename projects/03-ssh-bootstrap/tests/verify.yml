@@ -2,6 +2,8 @@
 - name: Contrôler identité de connexion et privilèges
   hosts: managed
   gather_facts: false
+  vars:
+    automation_public_key_path: "~/.ssh/ex294_automation.pub"
   pre_tasks:
     - name: Confirmer le périmètre et l'identité
       ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
@@ -28,13 +30,25 @@
         path: /home/automation/.ssh
       register: ssh_directory
 
+    - name: Lire la clé publique effectivement autorisée
+      ansible.builtin.slurp:
+        src: /home/automation/.ssh/authorized_keys
+      register: authorized_key_content
+
     - name: Confirmer utilisateur, privilège et accès SSH
       ansible.builtin.assert:
         that:
           - connected_user.stdout == 'automation'
           - elevated_uid.stdout == '0'
           - authorized_key_file.stat.exists
+          - authorized_key_file.stat.isreg
           - authorized_key_file.stat.pw_name == 'automation'
+          - authorized_key_file.stat.gr_name == 'automation'
           - authorized_key_file.stat.mode == '0600'
+          - ssh_directory.stat.isdir
           - ssh_directory.stat.pw_name == 'automation'
+          - ssh_directory.stat.gr_name == 'automation'
           - ssh_directory.stat.mode == '0700'
+          - >-
+            (authorized_key_content.content | b64decode | trim)
+            == (lookup('ansible.builtin.file', automation_public_key_path) | trim)

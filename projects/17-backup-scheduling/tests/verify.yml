@@ -9,16 +9,22 @@
   tasks:
     - name: Restaurer le membre vers stdout  # noqa: command-instead-of-module
       ansible.builtin.command: tar -xOzf /var/lib/ex294-17/archive/catalog.tar.gz -- catalog.txt
+      args:
+        strip_empty_ends: false
       changed_when: false
       register: p17_contents
     - name: Lire le fichier de travail
       ansible.builtin.command: cat /var/lib/ex294-17/data/catalog.txt
+      args:
+        strip_empty_ends: false
       changed_when: false
       register: p17_original
     - name: Vérifier la persistance du timer  # noqa: command-instead-of-module
-      ansible.builtin.command: systemctl is-enabled ex294-backup.timer
+      ansible.builtin.command: "systemctl is-enabled {{ item }}"
       changed_when: false
       register: p17_timer
+      failed_when: p17_timer.stdout != 'enabled'
+      loop: [crond, ex294-backup.timer]
     - name: Vérifier les deux planificateurs  # noqa: command-instead-of-module
       ansible.builtin.command: systemctl is-active --quiet {{ item }}
       changed_when: false
@@ -31,5 +37,6 @@
       ansible.builtin.assert:
         that:
           - "p17_contents.stdout == p17_original.stdout"
-          - "p17_timer.stdout == 'enabled'"
-          - "'*/5 * * * * root /usr/local/bin/ex294-backup' in p17_cron.stdout"
+          - >-
+            '*/5 * * * * root /usr/local/bin/ex294-backup /var/lib/ex294-17/data /var/lib/ex294-17/archive'
+            in p17_cron.stdout_lines

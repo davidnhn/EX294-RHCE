@@ -1,1 +1,5 @@
-vg_ex294 contient lv_data, lv_small et lv_swap. Les deux points de montage montrent xfs et ext4. lv_swap est actif et inscrit dans fstab. Un disque hors périmètre est refusé avant toute écriture de stockage.
+vg_ex294 contient exclusivement le PV correspondant à LIEN_DU_DISQUE-part1.
+Les tailles LV sont 2 147 483 648, 1 073 741 824 et 536 870 912 octets.
+Après extension, lv_data et le XFS mesurent 3 221 225 472 octets et le SHA-256 du témoin reste identique.
+Les montages XFS/ext4 et le swap actif correspondent aux trois LV précis. fstab pointe vers les mêmes périphériques.
+Les métadonnées des autres disques restent identiques. Un disque hors périmètre est refusé avant toute écriture de stockage.

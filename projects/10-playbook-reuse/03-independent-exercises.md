@@ -2,7 +2,7 @@
 
 ## E1 · Condition calculée à l’exécution
 
-Désactivez `p10_enable_web` et démontrez le comportement sur une base propre. Une inclusion omise laisse un fichier déjà déployé en place. Ajoutez une tâche d’absence si cette transition fait partie de l’énoncé.
+Désactivez `p10_enable_web` sur une base propre et passez la même valeur à `tests/verify.yml`. Une inclusion omise laisse un fichier déjà déployé en place. Ajoutez une tâche d’absence si cette transition fait partie de l’énoncé.
 
 ## E2 · Comparer tags et limite
 

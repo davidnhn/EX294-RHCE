@@ -5,7 +5,6 @@
   vars:
     p11_package: tree
     p11_package_version: ""
-    p11_repository_dir: "{{ playbook_dir }}/../../../.lab/rpmrepo/"
   pre_tasks:
     - name: Vérifier l’identité de laboratoire
       ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
@@ -15,13 +14,25 @@
       changed_when: false
       register: p11_rpm
 
-    - name: Lire la configuration de dépôt effective
-      ansible.builtin.slurp:
-        src: /etc/yum.repos.d/ex294-lab.repo
-      register: p11_repo
+    - name: Valider les paramètres de la section INI
+      # ConfigParser ignore les blancs autour de =. Il exige une seule section
+      # dont les clés critiques sont présentes et de la valeur voulue.
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - -c
+          - |
+            import configparser
+            config = configparser.ConfigParser(interpolation=None)
+            with open('/etc/yum.repos.d/ex294-lab.repo') as stream:
+                config.read_file(stream)
+            repo = config['ex294-lab']
+            assert repo.getboolean('enabled'), 'dépôt désactivé'
+            assert repo.getboolean('gpgcheck'), 'contrôle GPG inactif'
+            assert repo['baseurl'] == 'file:///var/tmp/ex294-11-repo', 'origine différente'
+            assert repo['gpgkey'] == 'file:///var/tmp/ex294-11-repo/key.asc', 'clé différente'
+      changed_when: false
     - name: Contrôler la signature demandée et la version
       ansible.builtin.assert:
         that:
-          - "'gpgcheck = 1' in (p11_repo.content | b64decode).splitlines()"
-          - "'baseurl = file:///var/tmp/ex294-11-repo' in (p11_repo.content | b64decode).splitlines()"
           - "not p11_package_version or p11_rpm.stdout == p11_package_version"

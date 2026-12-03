@@ -30,4 +30,5 @@
    ansible-playbook projects/03-ssh-bootstrap/tests/verify.yml --private-key ~/.ssh/ex294_automation
    ```
 
+   Si le bootstrap utilise un chemin personnalisé, fournissez aussi `-e automation_public_key_path=CHEMIN_PUBLIC` au vérificateur.
    Pour les projets suivants, gardez la clé d’automatisation chargée via `ssh-add`. Une nouvelle session VS Code peut nécessiter un nouvel agent ou le rattachement au socket de l’agent existant.

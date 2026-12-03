@@ -18,6 +18,15 @@
       ansible.builtin.command: sysctl -n vm.swappiness
       changed_when: false
       register: p18_sysctl
+    - name: Lire la déclaration persistante du réglage
+      ansible.builtin.command:
+        argv: [grep, -Ex, "vm\\.swappiness\\s*=\\s*{{ p18_swappiness }}\\s*", /etc/sysctl.d/85-ex294.conf]
+      changed_when: false
+    - name: Lire la référence réellement déployée
+      ansible.builtin.slurp:
+        src: /etc/ex294-baseline
+      become: true
+      register: p18_reference
     - name: Contrôler le boot du service  # noqa: command-instead-of-module
       ansible.builtin.command: systemctl is-enabled chronyd
       changed_when: false
@@ -46,4 +55,8 @@
           - "p18_sysctl.stdout | int == p18_swappiness | int"
           - "p18_enable.stdout == 'enabled'"
           - "p18_descriptor.stat.mode == '0640'"
+          - "p18_descriptor.stat.uid == 0 and p18_descriptor.stat.gid == 0"
+          - >-
+            (p18_reference.content | b64decode).splitlines()
+            == ['hostname=' ~ p18_hostname, 'vm.swappiness=' ~ p18_swappiness]
           - "'Leap status' in p18_tracking.stdout"

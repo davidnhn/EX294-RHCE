@@ -55,3 +55,13 @@ Sur les VM, commencez par le [contrôle de préparation](../projects/00-lab-envi
 ## Ajustements issus des essais
 
 Le scénario de reprise JSON reconnaît le message produit par Core 2.16 pour un rejet de validation. Les contrôles natifs conservent leurs exceptions de lint sur les seules tâches de lecture concernées. L’aide Galaxy a demandé la description de chaque option du rôle. L’audit du stockage a ajouté le refus d’un PV détecté par lsblk et absent du rapport LVM. Le générateur de Vault accepte une source de mot de passe privée pour les essais sans terminal.
+
+## Remédiation V2
+
+| Date | Périmètre | Exécution |
+| --- | --- | --- |
+| 2026-12-03 | Lot 1, CI locale | Sous WSL, pip check, lint YAML, syntaxe de 77 points d’entrée, ansible-lint sur 90 fichiers et suite CI locale réussis. Les 48 FQCN et leurs paramètres déclarés ont été comparés à ansible-doc dans Core 2.16.15 et les collections épinglées. |
+| 2026-12-03 | Lot 1, régressions | 14 tests LVM simulés et 8 tests du contrôle de convergence réussis. Essais Ansible réels sur localhost et deux alias locaux. Convergence complète acceptée. Récapitulatif incomplet, échec récupéré et échec ignoré refusés. |
+| 2026-12-03 | Lot 1, VM RHEL 10 | **BLOCKED**. Les VM du laboratoire sont absentes de VirtualBox. En environnement préparé, exécuter `bash scripts/test-vms.sh --reboot` et les scénarios du TP LVM avec le lien by-id de la VM. |
+
+[Audit des 25 projets](remediation-audit.md)

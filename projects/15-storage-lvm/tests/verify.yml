@@ -7,41 +7,32 @@
     - name: Vérifier l’identité de laboratoire
       ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
   tasks:
-    - name: Lister les volumes du VG
-      ansible.builtin.command: lvs --noheadings -o lv_name vg_ex294
-      changed_when: false
-      register: p15_lv_read
-    - name: Observer le montage XFS
-      ansible.builtin.command: findmnt --noheadings --output FSTYPE --mountpoint /srv/ex294-data
-      changed_when: false
-      register: p15_xfs
-    - name: Observer le montage ext4
-      ansible.builtin.command: findmnt --noheadings --output FSTYPE --mountpoint /srv/ex294-ext4
-      changed_when: false
-      register: p15_ext4
-    - name: Confirmer la configuration persistante
-      ansible.builtin.command: findmnt --fstab --noheadings --output FSTYPE --mountpoint /srv/ex294-data
-      changed_when: false
-      register: p15_fstab
-    - name: Confirmer l’entrée persistante ext4
-      ansible.builtin.command: findmnt --fstab --noheadings --output FSTYPE --mountpoint /srv/ex294-ext4
-      changed_when: false
-      register: p15_fstab_ext4
-    - name: Confirmer l’entrée persistante swap
-      ansible.builtin.command: findmnt --fstab --noheadings --output FSTYPE --source /dev/vg_ex294/lv_swap
-      changed_when: false
-      register: p15_fstab_swap
-    - name: Observer l’usage du swap
-      ansible.builtin.command: lsblk --noheadings --output MOUNTPOINT /dev/vg_ex294/lv_swap
-      changed_when: false
-      register: p15_swap_read
-    - name: Confirmer les volumes et l’état réellement monté
+    - name: Exiger le lien stable du disque cible
       ansible.builtin.assert:
-        that:
-          - "p15_lv_read.stdout.split() | sort == ['lv_data', 'lv_small', 'lv_swap']"
-          - "p15_xfs.stdout == 'xfs'"
-          - "p15_ext4.stdout == 'ext4'"
-          - "p15_fstab.stdout == 'xfs'"
-          - "p15_fstab_ext4.stdout == 'ext4'"
-          - "p15_fstab_swap.stdout == 'swap'"
-          - "'[SWAP]' in p15_swap_read.stdout"
+        that: p15_disk | default('') is match('^/dev/disk/by-id/[A-Za-z0-9._:+-]+$')
+
+    - name: Mesurer l’état réel avec les outils de stockage Linux
+      # Le vérificateur ne crée aucune ressource. Il résout les alias udev, vérifie
+      # les dimensions depuis les superblocs et compare fstab à l’état du noyau.
+      ansible.builtin.script:
+        cmd: >-
+          ../solution/files/inspect_disk.py verify
+          {{ p15_disk | quote }} {{ p15_data_size | default('2g') | quote }}
+        executable: /usr/bin/python3
+      changed_when: false
+
+    - name: Comparer le témoin au SHA-256 relevé avant extension
+      when: p15_witness_sha256 is defined
+      block:
+        - name: Lire l’empreinte sur le XFS vérifié
+          ansible.builtin.stat:
+            path: /srv/ex294-data/extension-witness.txt
+            checksum_algorithm: sha256
+            follow: false
+          register: p15_witness
+        - name: Exiger le même fichier témoin
+          ansible.builtin.assert:
+            that:
+              - p15_witness.stat.isreg | default(false)
+              - p15_witness.stat.checksum == p15_witness_sha256
+            fail_msg: Le témoin est absent ou ses octets ont changé pendant l’extension.

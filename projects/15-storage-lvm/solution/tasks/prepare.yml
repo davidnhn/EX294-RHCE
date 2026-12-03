@@ -1,0 +1,32 @@
+---
+- name: Examiner le disque et réserver exclusivement son identité
+  # Le script lit lsblk, wipefs et les rapports LVM. Il n'écrit que le marqueur
+  # d'identité sur le disque système de la VM avant l'appel des modules de stockage.
+  ansible.builtin.script:
+    cmd: "../files/inspect_disk.py {{ p15_disk | quote }}"
+    executable: /usr/bin/python3
+  register: p15_guard
+  changed_when: "'RESERVED' in (p15_guard.stdout_lines | default([]))"
+
+- name: Créer une partition GPT alignée et réservée à LVM
+  community.general.parted:
+    device: "{{ p15_disk }}"
+    label: gpt
+    number: 1
+    part_start: 1MiB
+    part_end: "100%"
+    flags: [lvm]
+    state: present
+
+- name: Attendre le lien de partition fourni par udev
+  ansible.builtin.wait_for:
+    path: "{{ p15_partition }}"
+    state: present
+    timeout: 15
+
+- name: Créer le groupe sur le seul PV autorisé
+  community.general.lvg:
+    vg: vg_ex294
+    pvs: "{{ p15_partition }}"
+    remove_extra_pvs: false
+    state: present
