@@ -21,7 +21,7 @@ export ANSIBLE_HOST_KEY_CHECKING=True ANSIBLE_NOCOLOR=1
 ansible-playbook -i localhost, site.yml --syntax-check
 ansible-playbook -i localhost, site.yml
 printf "Formation EX294 · dépôt d'exercice\n" > "$work/expected.txt"
-cmp "$work/expected.txt" resultat.txt
+git diff --no-index -- "$work/expected.txt" resultat.txt
 git add -- site.yml .gitignore
 git diff --cached --check
 git diff --cached --stat
@@ -35,7 +35,7 @@ git clone --branch practice/runtime "$work/origin.git" "$work/second"
 cd -- "$work/second"
 [[ $(git rev-parse HEAD) == "$sha" ]]
 ansible-navigator run site.yml -i localhost, -m stdout --ee false --pae false --osc4 false
-cmp "$work/expected.txt" resultat.txt
+git diff --no-index -- "$work/expected.txt" resultat.txt
 ansible-playbook -i localhost, site.yml | tee "$work/replay.log"
 grep -F 'changed=0' "$work/replay.log"
 printf 'OK · commit %s, résultat identique dans le second clone\n' "$sha"

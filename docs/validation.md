@@ -102,3 +102,33 @@ Le scénario de reprise JSON reconnaît le message produit par Core 2.16 pour un
 | Compte 12 et vhost 13 | Contrôles de syntaxe des nouveaux vérificateurs de comptes sous WSL. La comparaison Vault/shadow, les droits sudo et la réponse du vhost sont à observer sur les VM RHEL 10. |
 | Archive 17 | Sous WSL, reconstruction après gzip tronqué, membre supplémentaire et membre symbolique. Rétablissement du mode `0600` avec comparaison des octets de l’archive intacte. |
 | Atelier 24 | Sous WSL, deux configurations générées. `ansible --version` et `ansible-config dump --only-changed` prouvent le fichier et l’inventaire propres à chaque atelier, avec vérification des clés d’hôte active. Syntaxe et cibles vérifiées pour les deux déploiements et leurs contrôles. Les phases sur VM restent **BLOCKED**. |
+
+## Lot 4 · Preuves par runtime
+
+| État | Périmètre effectivement exercé |
+| --- | --- |
+| **STATIC_VALIDATED** | Sous WSL, 114 points d’entrée vérifiés et cinq contrôles de syntaxe supplémentaires dans les projets temporaires. Lint réussi sur 137 fichiers sans avertissement. Configuration Dev Container, 657 liens relatifs, 38 tests unitaires et huit échecs attendus confirmés. |
+| **LOCAL_VALIDATED** | Navigator 25.5.0 natif en mode stdout et interactif dans un pseudo-terminal, état `Successful` puis sortie par `:quit`. Configuration effective, inventaire, documentation, liste des collections, artefact JSON et replay vérifiés. Inventaire vide, mode invalide et agent absent reproduits. Cycle Git complet vers un bare local, même SHA dans le second clone, fichier identique et rejeu à zéro. |
+| **OCI_VALIDATED** | Docker 29.2.0 sous WSL, `linux/amd64`. Préparation depuis le [digest UBI public](../projects/22-navigator-ee/solution/ubi9.ref), constructions suivantes sans réseau depuis la même image d’entrées, listes RPM, pip et collections identiques après comparaison. Image exécutée en UID 1000 avec Python 3.12.16 et Core 2.16.15. Navigator a exécuté les deux sondes et lu l’inventaire et les collections. Montages en lecture seule, empreinte synthétique, socket agent accessible et `HOST_KEY_CHECKING=True` prouvés en conteneur. Les diagnostics d’image, de collection et de fichier absents ont été reproduits. |
+| **DEVCONTAINER_VALIDATED** | Configuration du dépôt ouverte via `@devcontainers/cli 0.80.3` sous WSL. `/workspace` accessible en écriture, utilisateur `ex294`, socket Docker absent, Git 2.52.1, Core 2.16.15, ansible-lint 24.9.2 et Navigator 25.5.0 vérifiés. Lint, sonde réelle et cycle Git complet jusqu’au second clone et au rejeu à zéro exécutés dans le conteneur. |
+| **BLOCKED** | `VM_VALIDATED` attend les VM RHEL 10, leurs empreintes attestées et le réseau privé du laboratoire. Le déploiement distant et ses preuves de convergence, les observations sudo, vhost et persistance restent dans ce périmètre. La variante officielle Red Hat demande l’accès au registre approuvé. |
+
+L’ouverture a été réalisée par le CLI Dev Containers. La fenêtre VS Code et ses extensions restent à observer dans une séance d’éditeur. Pour Navigator 25.5.0 avec Docker 29.2.0, `images` a renvoyé `KeyError: 'tag'`. Le contrôle a utilisé `docker image inspect`. Les sondes, `collections`, `inventory` et `doc` ont fonctionné dans l’EE.
+
+### Commandes de validation exécutées
+
+Depuis la racine du dépôt côté WSL, dans le venv du parcours. Les commandes OCI ont utilisé un démon Docker de test isolé.
+
+```bash
+python -m pip check
+bash scripts/test-static.sh
+ansible-navigator inventory -i inventories/lab/hosts.yml --graph
+ansible-navigator doc ansible.builtin.copy
+ansible-navigator run projects/02-ansible-configuration/solution/playbook.yml -i localhost,
+EX294_OCI_ENGINE=docker bash projects/22-navigator-ee/solution/prepare-ee.sh registry.access.redhat.com/ubi9/ubi:9.6
+EX294_OCI_ENGINE=docker bash projects/22-navigator-ee/solution/build-ee.sh
+EX294_OCI_ENGINE=docker bash projects/22-navigator-ee/solution/check-ee.sh
+bash projects/23-git-vscode/solution/git-lab.sh
+```
+
+Le Dev Container a été lancé avec `devcontainer up --workspace-folder "$work"` sur une copie de travail temporaire. Les commandes `devcontainer exec --workspace-folder "$work" ansible-lint --offline probe.yml` et `devcontainer exec --workspace-folder "$work" bash projects/23-git-vscode/solution/git-lab.sh`, ainsi que l’exécution Navigator native de la sonde, ont confirmé les outils et le fichier de configuration dans le conteneur.

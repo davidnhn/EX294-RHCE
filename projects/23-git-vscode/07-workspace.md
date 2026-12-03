@@ -54,7 +54,7 @@ Attendez `/workspace`, l’utilisateur `ex294`, Core `2.16.15`, Navigator `25.5.
 
 Créez un `site.yml` vide dans un clone d’un dépôt bare temporaire, depuis un terminal VS Code ou Linux. Écrivez un play local qui crée `resultat.txt` en mode `0644` avec une phrase d’exercice. Après validation, indexez le YAML, commitez, poussez sur une branche de pratique et créez un second clone de cette branche. Dans le deuxième clone, refaites l’exécution avec Navigator natif et démontrez le même contenu ainsi que zéro changement au rejeu.
 
-**Entrées** — une phrase en UTF-8, le chemin du clone, une branche `practice/runtime`. **Preuves** — contrôle de syntaxe, diff relu, SHA retrouvé côté bare et dans le second clone, fichier relu avec `cmp`. **Aide locale** — `git help diff`, `git help push`, `ansible-doc -s ansible.builtin.copy` et `ansible-navigator run --help`.
+**Entrées** — une phrase en UTF-8, le chemin du clone, une branche `practice/runtime`. **Preuves** — contrôle de syntaxe, diff relu, SHA retrouvé côté bare et dans le second clone, fichier comparé avec `git diff --no-index`. **Aide locale** — `git help diff`, `git help push`, `ansible-doc -s ansible.builtin.copy` et `ansible-navigator run --help`.
 
 ### Indices progressifs
 

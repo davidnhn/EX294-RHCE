@@ -6,7 +6,7 @@ Le [play de correction](git-demo-play.yml) rend `playbook_dir` côté contrôleu
 bash projects/23-git-vscode/solution/git-lab.sh
 ```
 
-Le script crée le dépôt bare, crée `practice/runtime` dans le premier clone et écrit son `site.yml`. `git add -N` rend son contenu visible dans `git diff` sans placer le texte dans l’index. Il valide le play et les octets, puis crée le commit avec une identité de test limitée à cette commande. La branche publiée est relue par `git ls-remote`. Un deuxième clone vérifie le SHA, exécute le même play avec Navigator natif, compare les octets avec `cmp` et rejoue à `changed=0`. Le fichier produit est ignoré par Git.
+Le script crée le dépôt bare, crée `practice/runtime` dans le premier clone et écrit son `site.yml`. `git add -N` rend son contenu visible dans `git diff` sans placer le texte dans l’index. Il valide le play et le résultat, puis crée le commit avec une identité de test limitée à cette commande. La branche publiée est relue par `git ls-remote`. Un deuxième clone vérifie le SHA, exécute le même play avec Navigator natif, compare le fichier de preuve avec `git diff --no-index` et rejoue à `changed=0`. Le fichier produit est ignoré par Git.
 
 Dans une tentative autonome, remplacez la phrase, puis modifiez le fichier de travail après `git add`. Prédisez le contenu que recevra le second clone et utilisez `git diff --cached -- site.yml` avant le commit. Réindexez la modification si elle doit faire partie du résultat publié.
 
