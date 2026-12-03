@@ -1,0 +1,29 @@
+---
+- name: Vérifier les profils de comptes uniquement à partir de l'inventaire
+  hosts: managed
+  connection: local
+  gather_facts: false
+  become: false
+  vars_files:
+    - ../solution/vars/deployment.yml
+    - ../solution/vars/selection.yml
+  tasks:
+    - name: Prouver la composition des listes web
+      ansible.builtin.assert:
+        that:
+          - >-
+            (p12_l3_active | map(attribute='name') | list) ==
+            (['ex294l3editor'] if p12_l3_retire | bool else ['ex294l3editor', 'ex294l3temp'])
+          - >-
+            (p12_l3_leavers | map(attribute='name') | list) ==
+            (['ex294l3temp'] if p12_l3_retire | bool else [])
+          - (p12_l3_host_groups | map(attribute='gid') | list) == [27410, 27412]
+      when: "'webservers' in group_names"
+
+    - name: Prouver la composition des listes infrastructure
+      ansible.builtin.assert:
+        that:
+          - (p12_l3_active | map(attribute='name') | list) == ['ex294l3archive']
+          - p12_l3_leavers == []
+          - (p12_l3_host_groups | map(attribute='gid') | list) == [27411, 27412]
+      when: "'infrastructure' in group_names"

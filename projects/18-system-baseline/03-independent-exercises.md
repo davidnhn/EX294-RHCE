@@ -1,5 +1,7 @@
 # Exercices autonomes
 
+[Déploiement D · Déployer un socle persistant avec deux profils](07-deployment.md)
+
 ## S · Construire un contrôle de persistance du socle
 
 Au départ d’un play vide sur une VM préparée, mesurez le nom statique, `vm.swappiness=20` côté noyau et dans le fichier, le mode `0640` du relevé et le service chronyd. Exécutez le même contrôle après le reboot autorisé du TP. Le play doit garder `changed=0`.

@@ -1,5 +1,7 @@
 # Exercices autonomes
 
+[Déploiement D · Publier un service et prouver le refus sur l’autre nœud](07-deployment.md)
+
 ## S · Écrire un contrôle de l’ouverture et du contexte
 
 Construisez un play d’observation pour la VM web du TP. Démontrez que le port est autorisé en runtime et au boot, que SELinux est enforcing et que le fichier a le contexte attendu. Ajoutez la lecture depuis le contrôleur et exigez `changed=0` pour le play d’observation.

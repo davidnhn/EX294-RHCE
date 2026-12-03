@@ -1,0 +1,55 @@
+---
+- name: Installer un profil de logiciels depuis un dépôt signé
+  hosts: managed
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  vars:
+    p11_deploy_profile: "{{ 'webservers' if 'webservers' in group_names else 'infrastructure' }}"
+    p11_deploy_packages:
+      webservers: [jq]
+      infrastructure: [lsof]
+  pre_tasks:
+    - name: Vérifier l'identité de laboratoire avant la transaction
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+    - name: Exiger l'empreinte approuvée et la version de tree
+      ansible.builtin.assert:
+        that:
+          - "p11_key_fingerprint | default('') is match('^[A-Fa-f0-9]{40,64}$')"
+          - "p11_deploy_tree_version | default('') is match('^[A-Za-z0-9._+~]+-[A-Za-z0-9._+~]+$')"
+  tasks:
+    - name: Distribuer les RPM signés et leurs métadonnées
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../../.lab/rpmrepo/"
+        dest: /var/tmp/ex294-11-l3-repo/
+        owner: root
+        group: root
+        mode: '0644'
+        directory_mode: '0755'
+
+    - name: Importer seulement la clé dont l'empreinte est approuvée
+      ansible.builtin.rpm_key:
+        key: /var/tmp/ex294-11-l3-repo/key.asc
+        fingerprint: "{{ p11_key_fingerprint }}"
+        state: present
+
+    - name: Configurer un dépôt isolé qui exige des RPM signés
+      ansible.builtin.yum_repository:
+        name: ex294-l3
+        description: Dépôt signé de pratique EX294 L3
+        baseurl: file:///var/tmp/ex294-11-l3-repo
+        gpgkey: file:///var/tmp/ex294-11-l3-repo/key.asc
+        gpgcheck: true
+        enabled: true
+        skip_if_unavailable: false
+        state: present
+
+    - name: Appliquer l'ensemble de paquets en une transaction
+      # Les listes évitent une transaction distincte par RPM.
+      ansible.builtin.dnf:
+        name: "{{ ['tree-' ~ p11_deploy_tree_version] + p11_deploy_packages[p11_deploy_profile] }}"
+        state: present
+        disablerepo: '*'
+        enablerepo: ex294-l3
+        disable_gpg_check: false
+        allow_downgrade: false

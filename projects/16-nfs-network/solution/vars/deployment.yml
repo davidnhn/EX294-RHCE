@@ -1,0 +1,3 @@
+---
+# Le même nom est utilisé dans hosts, fstab et la carte autofs.
+p16_nfs_name: catalogue-nfs.ex294.test

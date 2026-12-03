@@ -1,0 +1,14 @@
+---
+- name: Jouer le même archivage sur un répertoire temporaire
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier le périmètre de la source et de la destination
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-local-workdir.yml
+      vars:
+        lab_local_dir: "{{ p17_archive_dir | default('') }}"
+  tasks:
+    - name: Appliquer le scénario d'archive
+      ansible.builtin.import_tasks: ../solution/tasks/archive.yml

@@ -1,0 +1,38 @@
+---
+- name: Vérifier le profil installé et les règles du dépôt
+  hosts: managed
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier le nœud observé
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Interroger la base RPM pour le paquet spécifique au groupe  # noqa: command-instead-of-module
+      ansible.builtin.command: "rpm -q {{ 'jq' if 'webservers' in group_names else 'lsof' }}"
+      changed_when: false
+
+    - name: Lire la version installée de tree  # noqa: command-instead-of-module
+      ansible.builtin.command: rpm -q --queryformat '%{VERSION}-%{RELEASE}' tree
+      changed_when: false
+      register: p11_tree_installed
+
+    - name: Prouver la version demandée
+      ansible.builtin.assert:
+        that: p11_tree_installed.stdout == p11_deploy_tree_version
+
+    - name: Lire et contrôler les options réellement écrites
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - -c
+          - |
+            import configparser
+            config = configparser.ConfigParser(interpolation=None)
+            with open('/etc/yum.repos.d/ex294-l3.repo') as stream:
+                config.read_file(stream)
+            repo = config['ex294-l3']
+            assert repo.getboolean('enabled')
+            assert repo.getboolean('gpgcheck')
+            assert not repo.getboolean('skip_if_unavailable')
+            assert repo['baseurl'] == 'file:///var/tmp/ex294-11-l3-repo'
+            assert repo['gpgkey'] == 'file:///var/tmp/ex294-11-l3-repo/key.asc'
+      changed_when: false

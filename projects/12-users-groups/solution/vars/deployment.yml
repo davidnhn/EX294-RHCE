@@ -1,0 +1,27 @@
+---
+# Ces identités et numéros sont réservés au scénario du laboratoire.
+p12_l3_groups:
+  - {name: ex294l3web, gid: 27410, scope: webservers}
+  - {name: ex294l3infra, gid: 27411, scope: infrastructure}
+  - {name: ex294l3share, gid: 27412, scope: managed}
+p12_l3_accounts:
+  - name: ex294l3editor
+    uid: 27421
+    scope: webservers
+    group: ex294l3web
+    secondary: [ex294l3share]
+    key: true
+    vault: true
+    max_days: 60
+    expires: 2145916800  # 2038-01-01 UTC
+  - name: ex294l3archive
+    uid: 27422
+    scope: infrastructure
+    group: ex294l3infra
+    secondary: [ex294l3share]
+  - name: ex294l3temp
+    uid: 27423
+    scope: webservers
+    group: ex294l3web
+    secondary: [ex294l3share]
+    retirable: true

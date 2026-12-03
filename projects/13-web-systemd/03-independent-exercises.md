@@ -1,5 +1,7 @@
 # Exercices autonomes
 
+[Déploiement D · Déployer deux profils web et leurs sondes](07-deployment.md)
+
 ## S · Reconstruire la sonde d’un vhost
 
 Depuis un playbook vide, écrivez un contrôle pour un `web01` préparé. Prouvez HTTP `200` avec le nom demandé et le texte distinctif `Projet 13 web01` dans le document. Vérifiez que la sonde systemd est active et activée au boot. Attendez `changed=0`.

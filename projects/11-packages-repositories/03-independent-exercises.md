@@ -1,5 +1,7 @@
 # Exercices autonomes
 
+[Déploiement D · Installer un profil de paquets depuis un dépôt signé](07-deployment.md)
+
 ## S · Construire un contrôle de paquet et de dépôt
 
 Écrivez un play d’observation vide pour `infra01` après le TP. Vérifiez que le RPM `tree` est installé et que le fichier du dépôt déclare `baseurl=file:///var/tmp/ex294-11-repo` et `gpgcheck=1`. Prouvez le NVR et la présence des deux propriétés dans la section du dépôt, puis rejouez à `changed=0`.

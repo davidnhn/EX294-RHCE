@@ -1,0 +1,41 @@
+---
+- name: Refuser toute source étrangère avant le scénario d'allocation
+  hosts: infra01
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  pre_tasks:
+    - name: Confirmer la cible
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Observer chaque point de montage exact
+      ansible.builtin.command:
+        argv: [findmnt, -rn, -o, SOURCE, --mountpoint, "{{ item.target }}"]
+      loop:
+        - {target: /srv/ex294-data, source: /dev/vg_ex294/lv_data}
+        - {target: /srv/ex294-ext4, source: /dev/vg_ex294/lv_small}
+      register: p15_actual_mounts
+      changed_when: false
+      # Le code 1 signifie qu'aucune ligne ne correspond au point de montage.
+      failed_when: p15_actual_mounts.rc not in [0, 1]
+
+    - name: Comparer les périphériques résolus avant de préparer le stockage
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - -c
+          - |
+            import os
+            import sys
+            if os.path.realpath(sys.argv[1]) != os.path.realpath(sys.argv[2]):
+                sys.exit("Source de montage étrangère au volume réservé.")
+          - "{{ item.stdout }}"
+          - "{{ item.item.source }}"
+      loop: "{{ p15_actual_mounts.results }}"
+      loop_control:
+        label: "{{ item.item.target }}"
+      when: item.rc == 0
+      changed_when: false
+
+- name: Appliquer exclusivement le chemin d'allocation déjà gardé
+  ansible.builtin.import_playbook: site.yml

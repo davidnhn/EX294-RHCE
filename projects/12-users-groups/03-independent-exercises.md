@@ -1,5 +1,7 @@
 # Exercices autonomes
 
+[Déploiement D · Gérer des comptes ciblés et leur cycle de vie](07-deployment.md)
+
 ## S · Construire un play d’audit des identités et permissions
 
 Depuis un playbook vide, ciblez `infra01` préparée. Vérifiez `ex294ops` UID `27312`, l’appartenance à `ex294support` et le mode `2770` de `/srv/ex294-support`. Ajoutez la preuve native de la délégation prévue. L’audit doit conserver `changed=0` et le garde du laboratoire.

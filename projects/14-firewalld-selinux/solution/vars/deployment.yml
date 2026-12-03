@@ -1,0 +1,3 @@
+---
+# Les deux VM écoutent. La politique réseau ne publie le port que sur web01.
+p14_firewall_state: "{{ 'enabled' if inventory_hostname == 'web01' else 'disabled' }}"

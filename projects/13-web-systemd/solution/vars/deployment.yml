@@ -1,0 +1,3 @@
+---
+# Le même contrat de service peut employer un nom différent sur chaque nœud.
+p13_server_name: "{{ 'atelier.ex294.test' if inventory_hostname == 'web01' else 'inventaire.ex294.test' }}"

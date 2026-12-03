@@ -1,5 +1,7 @@
 # Exercices autonomes
 
+[Déploiement D · Construire un serveur NFS et deux clients en lecture seule](07-deployment.md)
+
 ## S · Construire une preuve serveur/client en deux plays
 
 Écrivez depuis un fichier vide un contrôle en lecture des trois VM. Sur `infra01`, démontrez l’export `/srv/ex294-share16`, ses deux clients, `ro` et `root_squash`. Sur les web, prouvez la source montée, `ro`, le contenu et l’état d’autofs. La réussite exige les deux côtés avec `changed=0`.

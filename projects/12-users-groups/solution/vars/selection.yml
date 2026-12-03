@@ -1,0 +1,11 @@
+---
+# group_names est disponible sans connexion. Ces filtres conservent les objets
+# de compte complets et séparent les deux ensembles avant les tâches système.
+p12_l3_retire: false
+p12_l3_host_accounts: "{{ p12_l3_accounts | selectattr('scope', 'in', group_names) | list }}"
+p12_l3_host_groups: "{{ p12_l3_groups | selectattr('scope', 'in', group_names) | list }}"
+p12_l3_leavers: >-
+  {{ (p12_l3_host_accounts | selectattr('retirable', 'defined')
+      | selectattr('retirable', 'equalto', true) | list) if p12_l3_retire | bool else [] }}
+p12_l3_active: >-
+  {{ p12_l3_host_accounts | rejectattr('name', 'in', p12_l3_leavers | map(attribute='name') | list) | list }}

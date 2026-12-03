@@ -6,6 +6,7 @@
   vars:
     p14_port: 18094
     p14_zone: internal
+    p14_firewall_state: enabled
   pre_tasks:
     - name: Vérifier l’identité de laboratoire
       ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
@@ -19,6 +20,7 @@
         that:
           - "p14_mode.stdout == 'Enforcing'"
           - "p14_port | int >= 1024 and p14_port | int <= 65535"
+          - p14_firewall_state in ['enabled', 'disabled']
 
     - name: Installer Apache et les bindings nécessaires
       ansible.builtin.dnf:
@@ -93,11 +95,11 @@
         state: started
         enabled: true
 
-    - name: Autoriser le port sur la zone privée en mémoire et au boot
+    - name: Appliquer l'autorisation ou le refus dans la zone privée
       ansible.posix.firewalld:
         zone: "{{ p14_zone }}"
         port: "{{ p14_port }}/tcp"
-        state: enabled
+        state: "{{ p14_firewall_state }}"
         permanent: true
         immediate: true
 

@@ -1,0 +1,27 @@
+---
+- name: Créer une archive à la demande sur la VM
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  vars:
+    p17_archive_dir: /var/lib/ex294-17-l3
+  pre_tasks:
+    - name: Vérifier la cible du scénario
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+    - name: Fixer l'interpréteur qui exécutera la lecture sur la VM
+      ansible.builtin.setup:
+        filter: ansible_python
+  tasks:
+    - name: Créer l'espace de scénario
+      ansible.builtin.file:
+        path: "{{ p17_archive_dir }}"
+        state: directory
+        mode: '0700'
+    - name: Déposer un témoin modifiable par l'apprenant
+      ansible.builtin.copy:
+        content: "Catalogue à archiver\n"
+        dest: "{{ p17_archive_dir }}/catalog.txt"
+        force: false
+        mode: '0600'
+    - name: Appliquer l'archivage
+      ansible.builtin.import_tasks: tasks/archive.yml

@@ -1,0 +1,3 @@
+---
+p18_hostname: "{{ inventory_hostname }}.atelier.ex294.test"
+p18_swappiness: "{{ 15 if 'webservers' in group_names else 35 }}"

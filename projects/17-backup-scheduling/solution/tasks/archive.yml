@@ -1,0 +1,72 @@
+---
+- name: Calculer l'empreinte actuelle du fichier de données
+  ansible.builtin.stat:
+    path: "{{ p17_archive_dir }}/catalog.txt"
+    checksum_algorithm: sha256
+    follow: false
+  register: p17_archive_source
+
+- name: Exiger le membre régulier attendu
+  ansible.builtin.assert:
+    that: p17_archive_source.stat.isreg | default(false)
+
+- name: Observer les membres et l'empreinte du contenu archivé
+  # On lit l'archive avant reconstruction. La commande ne publie rien.
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_facts.python.executable | default(ansible_playbook_python) }}"
+      - -c
+      - |
+        import hashlib
+        import sys
+        import tarfile
+
+        try:
+            with tarfile.open(sys.argv[1], mode="r:gz") as archive:
+                members = archive.getmembers()
+                if len(members) == 1 and members[0].name == "catalog.txt" and members[0].isreg():
+                    with archive.extractfile(members[0]) as source:
+                        print(hashlib.file_digest(source, "sha256").hexdigest())
+        except (FileNotFoundError, tarfile.TarError):
+            pass
+      - "{{ p17_archive_dir }}/catalog.tar.gz"
+  register: p17_old_archive
+  changed_when: false
+
+- name: Remplacer l'archive seulement quand les octets source divergent
+  when: p17_old_archive.stdout != p17_archive_source.stat.checksum
+  block:
+    - name: Préparer une destination provisoire près de l'archive
+      ansible.builtin.tempfile:
+        path: "{{ p17_archive_dir }}"
+        state: file
+        suffix: .tar.gz
+      register: p17_archive_tmp
+
+    - name: Construire un tar avec un seul membre sans supprimer la source
+      community.general.archive:
+        path: "{{ p17_archive_dir }}/catalog.txt"
+        dest: "{{ p17_archive_tmp.path }}"
+        format: gz
+        force_archive: true
+        remove: false
+        mode: '0600'
+
+    - name: Publier l'archive préparée
+      ansible.builtin.copy:
+        src: "{{ p17_archive_tmp.path }}"
+        remote_src: true
+        dest: "{{ p17_archive_dir }}/catalog.tar.gz"
+        mode: '0600'
+  always:
+    - name: Retirer le fichier intermédiaire
+      ansible.builtin.file:
+        path: "{{ p17_archive_tmp.path }}"
+        state: absent
+      when: p17_archive_tmp.path is defined
+
+- name: Assurer aussi les permissions d'une archive déjà conforme
+  ansible.builtin.file:
+    path: "{{ p17_archive_dir }}/catalog.tar.gz"
+    mode: '0600'
+    state: file

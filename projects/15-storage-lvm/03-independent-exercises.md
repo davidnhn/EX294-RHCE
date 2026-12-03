@@ -1,5 +1,7 @@
 # Exercices autonomes
 
+[Déploiement D · Allouer puis étendre un volume sur le disque réservé](07-deployment.md)
+
 ## S · Construire un relevé de vérification du volume réservé
 
 Depuis un playbook d’observation vide pour `infra01`, après le scénario de base, prouvez l’association du disque by-id, le VG dédié, le LV de données, le montage XFS et la somme du témoin. Exigez des lectures seules et zéro changement. Comparez au relevé initial avant de conclure à une extension justifiée.

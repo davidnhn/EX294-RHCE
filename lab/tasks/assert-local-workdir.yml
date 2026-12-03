@@ -1,0 +1,57 @@
+---
+- name: Exiger une connexion locale et un chemin déclaré
+  ansible.builtin.assert:
+    that:
+      - ansible_connection == 'local'
+      - lab_local_dir | default('') | length > 0
+    fail_msg: Périmètre temporaire refusé. Préparez un dossier avec mktemp -d.
+
+- name: Contrôler le périmètre avant les écritures locales
+  # Le contrôle suit la résolution réelle des chemins. Un lien symbolique
+  # dans le dossier ne doit jamais rediriger une tâche vers le système hôte.
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - -c
+      - |
+        import os
+        import stat
+        import sys
+        import tempfile
+        from pathlib import Path
+
+        temp = Path(tempfile.gettempdir()).resolve()
+        directory = Path(sys.argv[1])
+
+        def private_folder(path):
+            entry = path.stat()
+            return entry.st_uid == os.geteuid() and stat.S_IMODE(entry.st_mode) == 0o700
+
+        def safe_tree(path):
+            for entry in path.iterdir():
+                info = entry.lstat()
+                if stat.S_ISDIR(info.st_mode):
+                    if not safe_tree(entry):
+                        return False
+                elif not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                    return False
+            return True
+
+        try:
+            allowed = (
+                directory.is_absolute()
+                and directory.resolve(strict=True) == directory
+                and temp in directory.parents
+                and directory.is_dir()
+                and private_folder(directory)
+                and all(private_folder(p) for p in directory.parents if temp in p.parents)
+                and safe_tree(directory)
+            )
+        except (OSError, ValueError):
+            allowed = False
+        if not allowed:
+            sys.exit("Périmètre temporaire refusé. Utilisez un dossier privé créé par mktemp -d, sans lien.")
+      - "{{ lab_local_dir }}"
+  changed_when: false
+  check_mode: false
+  become: false

@@ -1,0 +1,34 @@
+---
+- name: Vérifier l'archive par lecture des octets restaurés
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  vars:
+    p17_archive_dir: /var/lib/ex294-17-l3
+  pre_tasks:
+    - name: Vérifier l'identité de la VM
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Lire les membres avec l'outil natif
+      ansible.builtin.command: "tar -tzf {{ p17_archive_dir }}/catalog.tar.gz"  # noqa: command-instead-of-module
+      changed_when: false
+      register: p17_members
+
+    - name: Lire le fichier du tar sans le décompresser dans la source
+      ansible.builtin.command:  # noqa: command-instead-of-module
+        argv: [tar, -xOzf, "{{ p17_archive_dir }}/catalog.tar.gz", catalog.txt]
+        strip_empty_ends: false
+      changed_when: false
+      register: p17_restored_text
+
+    - name: Calculer indépendamment l'empreinte attendue
+      ansible.builtin.stat:
+        path: "{{ p17_archive_dir }}/catalog.txt"
+        checksum_algorithm: sha256
+      register: p17_expected_source
+
+    - name: Comparer les membres et les octets restaurés
+      ansible.builtin.assert:
+        that:
+          - p17_members.stdout_lines == ['catalog.txt']
+          - p17_restored_text.stdout | hash('sha256') == p17_expected_source.stat.checksum

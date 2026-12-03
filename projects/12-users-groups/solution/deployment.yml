@@ -1,0 +1,127 @@
+---
+- name: Déployer les comptes et les espaces selon l'inventaire
+  hosts: managed
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  vars_files:
+    - vars/deployment.yml
+    - vars/selection.yml
+  vars:
+    p12_l3_vault_file: "{{ playbook_dir }}/../../../.lab/12-l3/accounts.vault.yml"
+    p12_l3_public_key: "~/.ssh/ex294_automation.pub"
+  pre_tasks:
+    - name: Confirmer l'identité avant toute modification
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+
+    - name: Lire les identités avant de réserver les noms et numéros
+      ansible.builtin.getent:
+        database: "{{ item }}"
+      loop: [passwd, group]
+
+    - name: Refuser un nom ou UID déjà attribué à une autre identité
+      ansible.builtin.assert:
+        that:
+          - item.name is match('^ex294l3[a-z0-9_]{2,14}$')
+          - item.uid | int >= 27420 and item.uid | int <= 27429
+          - >-
+            item.name not in ansible_facts.getent_passwd
+            or ansible_facts.getent_passwd[item.name][1] | int == item.uid | int
+          - >-
+            (ansible_facts.getent_passwd | dict2items | rejectattr('key', 'equalto', item.name)
+             | selectattr('value.1', 'equalto', item.uid | string) | list | length) == 0
+      loop: "{{ p12_l3_host_accounts }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Refuser un nom ou GID déjà attribué à un autre groupe
+      ansible.builtin.assert:
+        that:
+          - item.name is match('^ex294l3[a-z0-9_]{2,14}$')
+          - item.gid | int >= 27410 and item.gid | int <= 27419
+          - >-
+            item.name not in ansible_facts.getent_group
+            or ansible_facts.getent_group[item.name][1] | int == item.gid | int
+          - >-
+            (ansible_facts.getent_group | dict2items | rejectattr('key', 'equalto', item.name)
+             | selectattr('value.1', 'equalto', item.gid | string) | list | length) == 0
+      loop: "{{ p12_l3_host_groups }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Charger le hash stable sur le contrôleur pour les nœuds web
+      ansible.builtin.include_vars:
+        file: "{{ p12_l3_vault_file }}"
+        name: p12_l3_private
+      no_log: true
+      when: "'webservers' in group_names"
+
+    - name: Vérifier le hash fourni avant de gérer les comptes
+      ansible.builtin.assert:
+        that:
+          - "p12_l3_private.hashes[item.name] | default('') is match('^\\$6\\$[^\\s:]+$')"
+      no_log: true
+      loop: "{{ p12_l3_host_accounts | selectattr('vault', 'defined') | list }}"
+  tasks:
+    - name: Créer les groupes avec leur GID réservé
+      ansible.builtin.group:
+        name: "{{ item.name }}"
+        gid: "{{ item.gid }}"
+        state: present
+      loop: "{{ p12_l3_host_groups }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Créer les comptes actifs et appliquer leur durée de validité
+      # default(omit) laisse l'option absente pour l'archiviste et le compte temporaire.
+      ansible.builtin.user:
+        name: "{{ item.name }}"
+        uid: "{{ item.uid }}"
+        group: "{{ item.group }}"
+        groups: "{{ item.secondary }}"
+        append: true
+        create_home: true
+        password: "{{ (p12_l3_private | default({})).get('hashes', {}).get(item.name, omit) }}"
+        update_password: always
+        expires: "{{ item.expires | default(omit) }}"
+        password_expire_min: "{{ 1 if item.max_days is defined else omit }}"
+        password_expire_max: "{{ item.max_days | default(omit) }}"
+        state: present
+      no_log: true
+      loop: "{{ p12_l3_active }}"
+
+    - name: Retirer le seul compte explicitement marqué et préserver son home
+      ansible.builtin.user:
+        name: "{{ item.name }}"
+        state: absent
+        remove: false
+        force: false
+      loop: "{{ p12_l3_leavers }}"
+
+    - name: Autoriser la clé publique sur le compte prévu
+      ansible.posix.authorized_key:
+        user: "{{ item.name }}"
+        key: "{{ lookup('ansible.builtin.file', p12_l3_public_key) }}"
+        state: present
+      loop: "{{ p12_l3_active | selectattr('key', 'defined') | list }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when: item.key
+
+    - name: Créer un dépôt collaboratif avec héritage et protection de la suppression
+      ansible.builtin.file:
+        path: /srv/ex294-l3-drop
+        state: directory
+        owner: root
+        group: ex294l3share
+        mode: '3770'
+
+    - name: Limiter la délégation web à une lecture d'identité
+      ansible.builtin.copy:
+        content: "%ex294l3web ALL=(root) NOPASSWD: /usr/bin/id -u\n"
+        dest: /etc/sudoers.d/73-ex294-l3-web
+        owner: root
+        group: root
+        mode: '0440'
+        validate: /usr/sbin/visudo -cf %s
+      when: "'webservers' in group_names"

@@ -1,0 +1,94 @@
+---
+- name: Vérifier les comptes et le dossier collaboratif
+  hosts: managed
+  gather_facts: false
+  become: true
+  vars_files:
+    - ../solution/vars/deployment.yml
+  vars:
+    p12_l3_retire: false
+    p12_l3_public_key: "~/.ssh/ex294_automation.pub"
+  pre_tasks:
+    - name: Vérifier la cible du contrôle indépendant
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Relire passwd et group
+      ansible.builtin.getent:
+        database: "{{ item }}"
+      loop: [passwd, group]
+
+    - name: Vérifier que les identités appartiennent au bon groupe d'hôtes
+      ansible.builtin.assert:
+        that:
+          - (item.name in ansible_facts.getent_passwd) == expected
+          - not expected or ansible_facts.getent_passwd[item.name][1] | int == item.uid
+          - >-
+            not expected or
+            ansible_facts.getent_passwd[item.name][2] == ansible_facts.getent_group[item.group][1]
+      vars:
+        expected: "{{ item.scope in group_names and not (p12_l3_retire | bool and item.retirable | default(false)) }}"
+      loop: "{{ p12_l3_accounts }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Vérifier les GID et les adhésions secondaires
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.getent_group[item.name][1] | int == item.gid
+          - >-
+            item.name != 'ex294l3share'
+            or ('ex294l3editor' if 'webservers' in group_names else 'ex294l3archive')
+            in ansible_facts.getent_group[item.name][2].split(',')
+      loop: "{{ p12_l3_groups | selectattr('scope', 'in', group_names) | list }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Mesurer le mode et le groupe du répertoire
+      ansible.builtin.stat:
+        path: /srv/ex294-l3-drop
+      register: p12_l3_drop
+    - name: Exiger setgid et sticky bit
+      ansible.builtin.assert:
+        that:
+          - p12_l3_drop.stat.isdir
+          - p12_l3_drop.stat.uid == 0
+          - p12_l3_drop.stat.mode == '3770'
+          - p12_l3_drop.stat.gr_name == 'ex294l3share'
+
+    - name: Mesurer la politique du compte web dans shadow
+      ansible.builtin.command: getent shadow ex294l3editor
+      register: p12_l3_shadow
+      changed_when: false
+      no_log: true
+      when: "'webservers' in group_names"
+
+    - name: Vérifier l'âge, la date d'expiration et le type de hash
+      ansible.builtin.assert:
+        that:
+          - entry[1] is match('^\\$6\\$')
+          - entry[3] == '1'
+          - entry[4] == '60'
+          - entry[7] | int == 2145916800 // 86400
+      vars:
+        entry: "{{ p12_l3_shadow.stdout.split(':') }}"
+      no_log: true
+      when: "'webservers' in group_names"
+
+    - name: Lire les clés effectivement autorisées sur les nœuds web
+      ansible.builtin.slurp:
+        src: /home/ex294l3editor/.ssh/authorized_keys
+      register: p12_l3_keys
+      when: "'webservers' in group_names"
+
+    - name: Vérifier la clé publique installée
+      ansible.builtin.assert:
+        that:
+          - lookup('ansible.builtin.file', p12_l3_public_key) | trim in (p12_l3_keys.content | b64decode).splitlines()
+      when: "'webservers' in group_names"
+
+    - name: Mesurer l'UID atteint par la délégation filtrée  # noqa: command-instead-of-module
+      ansible.builtin.command: runuser -u ex294l3editor -- sudo -n /usr/bin/id -u
+      register: p12_l3_delegated
+      changed_when: false
+      failed_when: p12_l3_delegated.rc != 0 or p12_l3_delegated.stdout != '0'
+      when: "'webservers' in group_names"
