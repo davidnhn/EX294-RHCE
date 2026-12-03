@@ -1,0 +1,37 @@
+# Paquets directs des scénarios. DNF résout la fermeture pour la cible RHEL 10.
+httpd
+curl
+firewalld
+python3-firewall
+python3-libselinux
+python3-dnf
+policycoreutils
+policycoreutils-python-utils
+parted
+lvm2
+xfsprogs
+e2fsprogs
+util-linux
+nfs-utils
+autofs
+chrony
+iproute
+iputils
+NetworkManager
+procps-ng
+tar
+gzip
+rsync
+cronie
+tree
+jq
+lsof
+openssh-server
+openssh-clients
+sudo
+python3
+# Outillage du contrôleur et documentation de pratique
+git
+man-db
+man-pages
+info

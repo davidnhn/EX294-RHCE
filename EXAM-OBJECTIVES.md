@@ -8,6 +8,8 @@ Les [scénarios D du lot 3](docs/scenarios.md) ajoutent des déploiements autono
 
 Les exercices R des projets 22 et 23 ajoutent des preuves par runtime. Le statut `Fourni` concerne l’exercice. La construction OCI, l’ouverture du Dev Container et le déploiement sur VM ont chacun leur niveau de preuve dans le [journal](docs/validation.md).
 
+Le [guide hors ligne](docs/offline.md) fournit dix recherches chronométrées, des corrections séparées et les conditions de pratique pour une simulation. Les ressources autorisées lors d’une session EX294 sont déterminées par les consignes officielles.
+
 ## EX294
 
 Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX294. Le détail des tâches EX200 figure ensuite. Les lignes REBOOT et REPLAY reprennent les conditions publiques d’évaluation. Pour Navigator, le candidat construit l’inventaire statique puis vérifie, explore et utilise cet inventaire dans le runtime sélectionné.
@@ -33,7 +35,7 @@ Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX
 | EX294-CORE-PLAYBOOK | Construire un playbook | HIGH | 00, 02–03 | 04 Défi | ansible-playbook | page et service conformes | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-CONFIG | Comprendre la recherche de configuration | HIGH | 00 | 02 E2 | ansible-config | fichier effectif et source des options | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-ROLE | Lire et appliquer un rôle | HIGH | 00, 02–03 | 19 E1 et S; 20 D | roles, include_role | rôle réutilisé avec deux jeux de variables | Seul, documentation locale | [EX294] | Fourni |
-| EX294-CORE-DOC | Rechercher modules et commandes hors ligne | HIGH | 00 | 02 E3; 04 E1 | ansible-doc -l, ansible-doc -s | FQCN et options trouvés, test réussi | Seul, documentation locale | [EX294] | Fourni |
+| EX294-CORE-DOC | Rechercher modules et commandes hors ligne | HIGH | 00 | 02 E3, 04 E1 et [défis hors ligne](docs/offline.md) | ansible-doc -l, -s et -t, ansible-config, man | FQCN, options, types et origine de configuration vérifiés | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CONF-CORE | Créer et modifier ansible.cfg | HIGH | 00 | 02 E2 | ansible-config dump | inventaire et contrôles SSH attendus | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CONF-NAV | Modifier ansible-navigator.yml | HIGH | 00 | 02 E3; 22 R1 | ansible-navigator settings, config, replay | configuration effective et résultat de l’artefact | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CONF-INVENTORY | Créer un inventaire statique | HIGH | 00 | 02 E1 | ansible-inventory -i | parité INI/YAML | Seul, documentation locale | [EX294] | Fourni |

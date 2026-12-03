@@ -1,0 +1,39 @@
+---
+- name: Exécuter le contenu du bundle sur une cible locale jetable
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  pre_tasks:
+    - name: Exiger un dossier temporaire privé
+      ansible.builtin.import_tasks: ../../lab/tasks/assert-local-workdir.yml
+      vars:
+        lab_local_dir: "{{ offline_work | default('') }}"
+  tasks:
+    - name: Écrire un paramètre avec la collection community.general
+      community.general.ini_file:
+        path: "{{ offline_work }}/site.ini"
+        section: offline
+        option: enabled
+        value: 'yes'
+        mode: '0600'
+
+    - name: Enregistrer une clé publique synthétique dans un fichier de test
+      ansible.posix.authorized_key:
+        user: "{{ offline_user }}"
+        key: "{{ lookup('ansible.builtin.file', offline_work ~ '/fixture.pub') }}"
+        path: "{{ offline_work }}/authorized_keys"
+        manage_dir: false
+
+    - name: Appeler le rôle de la collection locale
+      ansible.builtin.include_role:
+        name: labops.training.notice
+      vars:
+        notice_path: "{{ offline_work }}/collection.txt"
+        notice_message: Collection locale
+
+    - name: Appeler le rôle autonome installé depuis son archive
+      ansible.builtin.include_role:
+        name: ex294_local_notice
+      vars:
+        ex294_local_notice_dir: "{{ offline_work }}"
+        ex294_local_notice_message: Rôle autonome

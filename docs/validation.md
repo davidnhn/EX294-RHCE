@@ -132,3 +132,35 @@ bash projects/23-git-vscode/solution/git-lab.sh
 ```
 
 Le Dev Container a été lancé avec `devcontainer up --workspace-folder "$work"` sur une copie de travail temporaire. Les commandes `devcontainer exec --workspace-folder "$work" ansible-lint --offline probe.yml` et `devcontainer exec --workspace-folder "$work" bash projects/23-git-vscode/solution/git-lab.sh`, ainsi que l’exécution Navigator native de la sonde, ont confirmé les outils et le fichier de configuration dans le conteneur.
+
+## Lot 5 · Transfert et preuves hors ligne
+
+Essais du 3 décembre 2026 dans Ubuntu 24.04 x86-64 sous WSL avec CPython 3.12.3, glibc 2.39, Docker 29.2.0 et Dev Containers CLI 0.80.3. Les commandes et mesures du bundle figurent dans le [guide](offline.md).
+
+| État | Périmètre effectivement exercé |
+| --- | --- |
+| **STATIC_VALIDATED** | Suite WSL existante et six tests supplémentaires du manifeste, dont les clés JSON dupliquées, les chemins hors bundle, les liens symboliques et l’architecture. |
+| **LOCAL_VALIDATED** | Préparation explicite depuis PyPI et Galaxy, 51 distributions installées et comparées à leur verrou, 3 collections, 3 rôles et 2 images dans le lot transféré. Un identifiant EE erroné a été refusé avant Navigator. |
+| **OFFLINE_VALIDATED** | Installation depuis une copie déplacée, avec des espaces dans le chemin, dans un espace réseau WSL limité à `lo`. Échecs réels du TCP sortant et de la résolution DNS externe. `pip check`, versions, `ansible-doc` et `ansible-navigator doc`, modules `authorized_key` et `ini_file` exécutés, rôle `labops.training.notice` et rôle autonome rejoués à `changed=0`. Micro-TP 04 à 06, lint sur la sonde 04 et cycle Git bare avec second clone vérifiés. Les deux rôles de catalogue 19, installés depuis les archives, ont aussi produit le JSON attendu puis convergé dans un dossier temporaire privé. |
+| **OCI_VALIDATED** | Moteur Docker neuf dans un espace réseau sans interface externe. Une image absente avec `--pull=never` a échoué avant import. Les deux images transférées ont été importées et contrôlées par identifiant. `build-ee.sh --network none` au niveau du moteur, sondes et lecture de documentation Navigator avec `pull.policy: never` réussies. Comparaison exacte des relevés entre image importée et image reconstruite, sous le même utilisateur. Le relevé antérieur des entrées différait par le chemin de plugins dans `HOME`, avec le même inventaire RPM, pip et Galaxy. |
+| **DEVCONTAINER_VALIDATED** | CLI 0.80.3 sur le moteur déconnecté, avec identité du conteneur comparée au reçu local. Utilisateur `ex294`, workspace accessible en écriture, socket Docker absent, ansible-lint et cycle Git bare vérifiés dans le conteneur. |
+| **BLOCKED** | `VM_VALIDATED` requiert des VM RHEL 10 et les dépôts auxquels donne droit l’abonnement pour éprouver le dépôt RPM, les déploiements et les rôles système. L’interface graphique VS Code et ses extensions restent à tester. |
+
+Référence du manifeste vérifié du lot mesuré `702a162fa3cd1514c9296846cac1fa9790a328d53a2d19f59352553dec719bff`. Archive des images `2ed1deeb64017f8128a8afed1b7adb15efa9636a57c6cf7c03c48c430c25db7c`. Identifiant des entrées `sha256:64ab6b5342d73ec942bb97e536021a20b03fcf36cedcc8b629b14fcaf51a79b2`. Identifiant final importé `sha256:308e61f21f6b552a69863eb66f267545b0a77e207944a6e7da305f945edfa3dc`. Identifiant final reconstruit `sha256:95de68561ed254226c15c656047cfc6013f3f771c584675b91a3ee6651f56237`.
+
+Les refus hors ligne couvrent la wheel Core absente, l’archive ansible.posix altérée, le manifeste de structure invalide, une architecture fictive, le SHA de référence erroné et l’introduction d’une URL dans le requirements. Chaque scénario a échoué avant création de la destination.
+
+### Montages Runner et preuve SSH
+
+Docker `inspect` a relevé les six montages de chacune des six invocations du [contrôle Navigator](../projects/22-navigator-ee/solution/check-ee.sh). Les deux sondes `run` utilisent un projet jetable monté automatiquement avec écriture, en plus de son alias `/workspace` en lecture seule. Les quatre invocations `exec` ou `doc` montent automatiquement un dossier de lancement vide en écriture. Le scénario distant utilise `exec` et vérifie aussi dans `/proc/self/mountinfo` que la source de `/workspace` ne possède aucun alias direct avec écriture. Un second montage volontaire en écriture de cette même source a déclenché le refus.
+
+| Source de l’hôte | Destination | Accès constaté |
+| --- | --- | --- |
+| Copie du projet | `/workspace` | Lecture seule |
+| Copie des empreintes | `/run/ex294-known_hosts` | Lecture seule |
+| Dossier de lancement vide, ou copie jetable pour `run` | Même chemin absolu | Écriture |
+| Dossier temporaire contenant uniquement le socket de l’agent | Même chemin absolu | Écriture |
+| Dossier temporaire Navigator | `/runner` | Écriture |
+| Sous-dossier d’artefacts Navigator | `/runner/artifacts` | Écriture |
+
+La liste des sources inspectées excluait le checkout original et ses parents, les dossiers `.ssh` et le fichier de clé synthétique. Le socket permet à l’EE de demander des signatures à l’agent. Le test [SSH synthétique](../projects/22-navigator-ee/solution/check-ee-ssh.sh) a démarré OpenSSH sur `127.0.0.1:2222` dans un espace réseau Docker sans interface externe, partagé avec le client. Il a constaté `ex294` avec la clé chargée, `Host key verification failed` avec une mauvaise clé d’hôte et `Permission denied (publickey)` sans agent.

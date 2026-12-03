@@ -1,0 +1,14 @@
+# Corrigés des défis de recherche hors ligne
+
+Revenez à la [consigne et aux durées](offline.md#défis-de-recherche-chronométrés) pour une nouvelle séance. Les exemples ci-dessous utilisent des chemins et des données de laboratoire.
+
+1. `ansible-doc -l | grep -F copy`, puis `ansible-doc ansible.builtin.copy`. Fournissez `content` avec un bloc YAML `|`, `dest` et `mode: '0640'`. Enregistrez le résultat et lisez `checksum`, que le module documente comme le SHA-1 du fichier après copie. Au second passage sur le même état, la tâche donne `changed=false`.
+2. `ansible-doc -l | grep -Ei 'ini|config'` puis `ansible-doc -s community.general.ini_file`. Les arguments sont par exemple `path: /tmp/ex294-app.ini`, `section: feature`, `option: enabled`, `value: 'yes'` et `mode: '0600'` pour un nouveau fichier. Contrôlez le texte de la section voisine avant et après.
+3. `ansible-doc -t keyword -l | grep -E 'serial|throttle'`, puis `ansible-doc -t keyword serial`. Déclarez `serial: 1` au niveau du play. Sur un inventaire de deux cibles, observez les lots d’un seul hôte.
+4. `ansible-doc -t filter -l | grep dict` puis `ansible-doc -t filter ansible.builtin.dict2items`. `services | ansible.builtin.dict2items` rend une liste de dictionnaires. Le premier élément pour l’entrée donnée est `{key: httpd, value: started}`. La tâche lit `item.key` puis `item.value`.
+5. `ansible-doc -t test -l | grep match`, puis `ansible-doc -t test ansible.builtin.match`. `alias is ansible.builtin.match('^web[0-9]{2}$')` rend un booléen. La borne finale écarte le suffixe de `web07-old`.
+6. `ansible-doc -t lookup -l | grep file`, puis `ansible-doc -t lookup ansible.builtin.file`. `lookup('ansible.builtin.file', '/tmp/ex294-avis.txt')` lit sur le contrôleur et donne ici une chaîne. `rstrip` vaut `true` par défaut et retire les espaces et fins de ligne à droite. Passez `rstrip=false` si vous devez conserver ces caractères.
+7. `ansible-config list | grep -A14 '^HOST_KEY_CHECKING:'` donne `host_key_checking` dans `[defaults]` et `ANSIBLE_HOST_KEY_CHECKING`. `ansible-config dump | grep '^HOST_KEY_CHECKING'` indique la valeur et son origine. `--only-changed` est utile après une surcharge.
+8. `man sort`, puis recherchez `--key` et `--numeric-sort`. `printf 'web 10\ninfra 2\n' | sort -k2,2n` donne `infra 2` puis `web 10`. Les bornes `2,2` limitent la clé au deuxième champ.
+9. `python -m pydoc datetime.datetime` puis `python -m pydoc datetime.timezone`. `python -c 'from datetime import datetime, timezone; print(datetime.now(timezone.utc).isoformat())'` fournit une valeur horodatée terminée par `+00:00`.
+10. `rpm -q rhel-system-roles` puis `rpm -ql rhel-system-roles | grep -Ei '/doc/.*timesync.*readme'`. Dans le README installé, recherchez `timesync_ntp_servers`, puis `hostname` et `iburst`. Un exemple d’entrée est `{hostname: time.lab.example, iburst: true}`. `iburst` est un booléen. Consignez la version RPM et le chemin réellement consulté.

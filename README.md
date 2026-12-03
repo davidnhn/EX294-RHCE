@@ -18,7 +18,7 @@ Les [scénarios de déploiement D](docs/scenarios.md) proposent des configuratio
 
 Les 25 projets sont accessibles depuis la [feuille de route](ROADMAP.md). Les [cinq examens blancs](exams/README.md) comprennent des énoncés séparés, un correcteur par état observable et un barème de 300 points. La [matrice](EXAM-OBJECTIVES.md) relie les objectifs publics aux exercices et aux vérifications. Le [suivi personnel](PROGRESS.md) permet de noter les acquis et les points à retravailler.
 
-Pour une première séance hors ligne, utilisez le [guide de documentation locale](docs/offline.md) et les [repères YAML, Jinja2 et RHEL](docs/reference.md). L’[architecture](docs/architecture.md) explique les versions et le périmètre du laboratoire. Le [journal de validation](docs/validation.md) indique les tests exécutés et l’[audit](docs/audit.md) donne les commandes d’intégration sur VM.
+Le [guide hors ligne](docs/offline.md) couvre la préparation en ligne, le transfert vérifié, l’installation du venv et de Galaxy, l’import de l’EE et dix défis de recherche. Il distingue la formation avec le dépôt de la simulation d’examen. Les [repères YAML, Jinja2 et RHEL](docs/reference.md) complètent les recherches. Le [journal de validation](docs/validation.md) détaille les essais exécutés et la [procédure RPM](docs/offline-rhel10.md) prépare l’intégration sur RHEL 10.
 
 [ex294]: https://www.redhat.com/en/services/training/ex294-red-hat-certified-engineer-rhce-exam-red-hat-enterprise-linux
 [rhce]: https://www.redhat.com/en/services/certification/red-hat-certified-engineer-in-ansible

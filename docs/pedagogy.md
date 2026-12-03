@@ -69,9 +69,10 @@ Les [scénarios de déploiement D](scenarios.md) du lot 3 prolongent le modèle 
 
 Le lot 4 ajoute des exercices de configuration depuis un fichier vide et des preuves séparées pour chaque environnement. Le [cours Navigator et EE](../projects/22-navigator-ee/07-runtimes.md) distingue les deux configurations et suit les montages jusqu’à la VM. L’[atelier Git et workspace](../projects/23-git-vscode/07-workspace.md) relie le terminal de développement, le commit publié et le résultat d’un second clone. Le [journal](validation.md) attribue chaque réussite à son runtime.
 
+Le lot 5 propose deux séances de [pratique hors ligne](offline.md). En formation, l’apprenant part d’un besoin, cherche dans les aides locales et compare sa preuve au corrigé après le temps imparti. En simulation, il suit les aides autorisées par les consignes applicables et conserve seulement la preuve produite dans l’environnement de travail. L’installation et les contrôles se rejouent dans un espace réseau isolé.
+
 | Lot | Travail restant selon le programme V2 |
 | --- | --- |
-| 5 | Préparer et éprouver les ressources hors ligne. |
 | 6 et 7 | Renforcer le correcteur et produire les examens supplémentaires prévus. |
 | 8 | Étendre les fonctionnalités de la synthèse 24. |
 | 9 | Valider réellement les scénarios sur RHEL 10 lorsque le laboratoire sera disponible. |
