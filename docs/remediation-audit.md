@@ -48,6 +48,16 @@ Les options utilisées par `lvol`, `filesystem` et `mount` sont présentes dans 
 
 Le [journal](validation.md) sépare les exécutions locales et les essais sur VM. **BLOCKED** pour les essais sur VM RHEL 10 sans parc accessible. Depuis le parc préparé, utiliser le [protocole d’intégration](audit.md) et les [scénarios LVM](../projects/15-storage-lvm/02-guided-lab.md).
 
+## Lot 2 · Projets de référence 04 à 06
+
+| Projet | Lacune traitée | Preuve ajoutée à la suite locale |
+| --- | --- | --- |
+| 04 | Rendu YAML/Jinja, répartition contrôleur/cible et états de tâche | Deux copies du même contenu dans un répertoire temporaire, lecture des octets et assertion sur les changements |
+| 05 | Sources, ordre d’évaluation, types et données d’un hôte hors sélection | Valeurs tracées de l’inventaire au JSON, comparaison du noyau à `setup` et aller-retour JSON |
+| 06 | Forme de `results`, filtrage, sélection par groupe et relances | Assertions sur deux alias locaux, succès de `until` sur fichier présent et échec attendu sur fichier absent |
+
+Le [modèle de cours](pedagogy.md) accompagne les trois projets pour la revue pédagogique. Les déploiements, rejeux et vérifications sur RHEL 10 restent **BLOCKED** dans le [journal de validation](validation.md).
+
 Un essai Ansible local a chargé la vraie tâche incluse du projet 15 et confirmé que son garde refuse le chemin non stable avant toute lecture de disque. Cet essai a permis de corriger le chemin relatif du script après l’extraction des tâches. Une table fstab synthétique a confirmé le format JSON de l’entrée swap. Les tests de géométrie, de capacité et de préservation des métadonnées utilisent des réponses natives simulées.
 
 ## Contre-expertise du lot 1.1

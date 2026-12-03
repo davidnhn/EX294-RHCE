@@ -9,7 +9,8 @@ yamllint .github .ansible-lint ansible-navigator.yml requirements.yml inventorie
 # Les imports et l'inventaire ont leurs propres formats. Vérifier la syntaxe des
 # points d'entrée au premier niveau, puis passer les tâches au lint.
 shopt -s nullglob
-playbooks=(projects/*/{starter,solution,tests}/*.yml exams/probe.yml exams/exam-*/{setup,solution}/*.yml)
+playbooks=(projects/*/{starter,solution,tests}/*.yml projects/*/micro-labs/playbook.yml
+    exams/probe.yml exams/exam-*/{setup,solution}/*.yml)
 for playbook in "${playbooks[@]}"; do
     ansible-playbook --syntax-check "$playbook"
 done
@@ -29,6 +30,13 @@ trap 'rm -f -- "$work/services.txt" "$work/guard.ini" "$work/"*.err; rmdir -- "$
 
 bash projects/02-ansible-configuration/tests/check-inventory.sh
 ansible-playbook -i localhost, projects/02-ansible-configuration/solution/playbook.yml
+
+ansible-playbook -i localhost, projects/04-yaml-first-playbooks/micro-labs/playbook.yml
+ansible-playbook -i projects/05-variables-facts/micro-labs/inventory.yml \
+    projects/05-variables-facts/micro-labs/playbook.yml --limit report01
+ansible-playbook -i projects/06-loops-conditionals/micro-labs/inventory.yml \
+    projects/06-loops-conditionals/micro-labs/playbook.yml
+
 printf '%s\n' 'sshd active' 'httpd inactive' > "$work/services.txt"
 bash projects/01-rhcsa-assessment/tests/check-report.sh \
     projects/01-rhcsa-assessment/solution/report.sh "$work/services.txt"
@@ -50,6 +58,10 @@ expect_failure "$work/group.err" 'Membres webservers' \
     projects/02-ansible-configuration/broken-examples/wrong-group.yml
 expect_failure "$work/module.err" 'ansible.builtin.coppy' \
     ansible-playbook --syntax-check projects/04-yaml-first-playbooks/broken-examples/missing-module.yml
+expect_failure "$work/retry.err" 'FAILED - RETRYING' \
+    ansible-playbook -i projects/06-loops-conditionals/micro-labs/inventory.yml \
+    projects/06-loops-conditionals/micro-labs/playbook.yml --limit micro-web01 \
+    -e "p06_micro_probe=$work/fichier-absent"
 expect_failure "$work/report.err" 'Sortie inattendue' \
     bash projects/01-rhcsa-assessment/tests/check-report.sh \
     projects/01-rhcsa-assessment/broken-examples/report.sh "$work/services.txt"

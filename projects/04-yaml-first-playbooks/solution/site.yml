@@ -3,7 +3,7 @@
   # Ce play est un élément de la liste de plays. hosts choisit un groupe de l'inventaire.
   hosts: webservers
   become: true
-  # On collecte uniquement les facts utiles après avoir vérifié l'identité.
+  # On déclenche setup après le garde. filter limite les clés renvoyées.
   gather_facts: false
   any_errors_fatal: true
   vars:
@@ -15,7 +15,7 @@
 
     - name: Lire la famille d'OS et sa version majeure
       ansible.builtin.setup:
-        # filter est une liste de clés exportées par setup.
+        # setup renvoie ces clés. Le play les lit dans ansible_facts sans le préfixe ansible_.
         filter:
           - ansible_os_family
           - ansible_distribution_major_version

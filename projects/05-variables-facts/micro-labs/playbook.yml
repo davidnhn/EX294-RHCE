@@ -1,0 +1,84 @@
+---
+- name: Suivre les données jusqu'au rapport
+  hosts: reporters
+  gather_facts: false
+  become: false
+  vars:
+    p05_tier: standard
+    p05_micro_enabled: false
+    # Cette expression sera utilisable après la tâche qui enregistre p05_micro_kernel.
+    p05_micro_version: "{{ p05_micro_kernel.stdout }}"
+  vars_files:
+    - ../solution/vars/default-report.yml
+  tasks:
+    - name: Charger les libellés sous une seule clé
+      ansible.builtin.include_vars:
+        file: ../solution/vars/labels.yml
+        name: p05_micro_labels
+
+    - name: Lire la version du noyau depuis les facts
+      ansible.builtin.setup:
+        filter:
+          - ansible_kernel
+
+    - name: Lire le noyau courant depuis le système
+      # uname fournit une deuxième mesure du noyau courant pour comparer au fact.
+      ansible.builtin.command: uname -r
+      changed_when: false
+      register: p05_micro_kernel
+
+    - name: Observer les données de départ
+      ansible.builtin.debug:
+        msg:
+          tier: "{{ p05_tier }}"
+          enabled: "{{ p05_micro_enabled }}"
+          enabled_type: "{{ p05_micro_enabled | type_debug }}"
+          stdout: "{{ p05_micro_kernel.stdout }}"
+          stdout_type: "{{ p05_micro_kernel.stdout | type_debug }}"
+          stdout_lines: "{{ p05_micro_kernel.stdout_lines }}"
+          stdout_lines_type: "{{ p05_micro_kernel.stdout_lines | type_debug }}"
+          rc: "{{ p05_micro_kernel.rc }}"
+          rc_type: "{{ p05_micro_kernel.rc | type_debug }}"
+          changed: "{{ p05_micro_kernel.changed }}"
+          failed: "{{ p05_micro_kernel.failed }}"
+
+    - name: Repérer les alias de référence dans l'inventaire
+      ansible.builtin.set_fact:
+        p05_micro_refs: "{{ groups['references'] }}"
+
+    - name: Sélectionner le premier alias
+      ansible.builtin.set_fact:
+        p05_micro_ref: "{{ p05_micro_refs[0] }}"
+
+    - name: Construire un dictionnaire avec la valeur du premier alias
+      ansible.builtin.set_fact:
+        p05_micro_report:
+          node: "{{ inventory_hostname }}"
+          kernel: "{{ p05_micro_version }}"
+          tier: "{{ p05_tier }}"
+          services: "{{ p05_services }}"
+          label: "{{ p05_micro_labels.report }}"
+          web_team: "{{ hostvars[p05_micro_ref]['web_team'] }}"
+
+    - name: Afficher le parcours des données
+      ansible.builtin.debug:
+        msg:
+          aliases: "{{ p05_micro_refs }}"
+          aliases_type: "{{ p05_micro_refs | type_debug }}"
+          selected: "{{ p05_micro_ref }}"
+          selected_type: "{{ p05_micro_ref | type_debug }}"
+          report_type: "{{ p05_micro_report | type_debug }}"
+          json_type: "{{ p05_micro_report | to_nice_json | type_debug }}"
+
+    - name: Afficher le rapport sérialisé
+      ansible.builtin.debug:
+        msg: "{{ p05_micro_report | to_nice_json }}"
+
+    - name: Comparer le rapport décodé à ses sources
+      ansible.builtin.assert:
+        that:
+          - p05_micro_kernel.rc == 0
+          - not p05_micro_kernel.changed
+          - ansible_facts.kernel == p05_micro_report.kernel
+          - p05_micro_report.web_team == hostvars['reference01']['web_team']
+          - (p05_micro_report | to_nice_json | from_json) == p05_micro_report

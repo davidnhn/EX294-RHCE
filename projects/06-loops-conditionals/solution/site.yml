@@ -33,6 +33,7 @@
       loop_control:
         loop_var: check_item
         label: "{{ check_item.key }}"
+      # Le contrôleur évalue cette condition par hôte et par élément.
       when: check_item.value == 'core' or 'webservers' in group_names
       register: p06_files
 
@@ -52,5 +53,7 @@
       delay: 1
 
     - name: Montrer le nom des éléments réellement traités
+      # Dans ces résultats, les éléments omis portent skipped. map extrait
+      # ensuite la clé de chaque contrôle conservé. list matérialise la séquence.
       ansible.builtin.debug:
         msg: "{{ p06_files.results | rejectattr('skipped', 'defined') | map(attribute='check_item.key') | list }}"

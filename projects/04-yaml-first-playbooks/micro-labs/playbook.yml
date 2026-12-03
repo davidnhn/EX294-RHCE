@@ -1,0 +1,74 @@
+---
+- name: Observer deux applications de la même tâche
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    p04_micro_page:
+      title: Première page
+      paragraphs:
+        - Bonjour
+        - Deuxième ligne
+      published: true
+  tasks:
+    - name: Observer les types du document YAML
+      ansible.builtin.debug:
+        msg:
+          page: "{{ p04_micro_page | type_debug }}"
+          title: "{{ p04_micro_page.title | type_debug }}"
+          paragraphs: "{{ p04_micro_page.paragraphs | type_debug }}"
+          published: "{{ p04_micro_page.published | type_debug }}"
+          controller: "{{ playbook_dir }}"
+
+    - name: Tester le contenu d'un fichier temporaire
+      block:
+        - name: Créer un répertoire isolé
+          ansible.builtin.tempfile:
+            state: directory
+            prefix: ex294-04-
+          register: p04_micro_dir
+
+        - name: Écrire le contenu pour la première fois
+          # Le contrôleur rend content. Le module compare le résultat
+          # à la destination sur l'hôte cible, ici la machine locale.
+          ansible.builtin.copy:
+            dest: "{{ p04_micro_dir.path }}/index.txt"
+            mode: '0644'
+            content: |
+              {{ p04_micro_page.title }}
+              {{ p04_micro_page.paragraphs[0] }}
+          register: p04_micro_first
+
+        - name: Demander exactement le même état
+          ansible.builtin.copy:
+            dest: "{{ p04_micro_dir.path }}/index.txt"
+            mode: '0644'
+            content: |
+              {{ p04_micro_page.title }}
+              {{ p04_micro_page.paragraphs[0] }}
+          register: p04_micro_second
+
+        - name: Lire les octets du fichier créé
+          ansible.builtin.slurp:
+            src: "{{ p04_micro_dir.path }}/index.txt"
+          register: p04_micro_file
+
+        - name: Afficher le contenu décodé
+          ansible.builtin.debug:
+            msg: "{{ p04_micro_file.content | b64decode }}"
+
+        - name: Prouver l'écriture puis la convergence
+          ansible.builtin.assert:
+            that:
+              - p04_micro_first.changed
+              - not p04_micro_second.changed
+              - >-
+                (p04_micro_file.content | b64decode) ==
+                (p04_micro_page.title ~ '\n' ~ p04_micro_page.paragraphs[0] ~ '\n')
+      always:
+        - name: Retirer le répertoire créé par ce play
+          ansible.builtin.file:
+            path: "{{ p04_micro_dir.path }}"
+            state: absent
+          when: p04_micro_dir.path is defined

@@ -19,11 +19,11 @@ Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX
 | EX294-RHCSA-SEC | Administrer la sécurité | HIGH | VM isolées | 01 I; 03, 14 | ssh, restorecon, firewall-cmd | SSH vérifié, contexte et règle | Seul, documentation locale | [EX294] | Fourni |
 | EX294-RHCSA-SHELL | Analyser un script simple | HIGH | VM isolées | 01 C | bash -n, test | sortie et codes sur entrées valides et invalides | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-INV | Lire et expliquer un inventaire | HIGH | 00 | 02 E1 | ansible-inventory | groupes et variables attendus | Seul, documentation locale | [EX294] | Fourni |
-| EX294-CORE-MODULE | Appeler un module | HIGH | 00, 02–03 | 04 E1 | ansible.builtin.ping, ansible.builtin.copy | pong et contenu attendu | Seul, documentation locale | [EX294] | Fourni |
-| EX294-CORE-VARS | Utiliser des variables | HIGH | 00, 02–03 | 04 E2; 05 | vars, debug, -e | contenu calculé et priorité | Seul, documentation locale | [EX294] | Fourni |
-| EX294-CORE-FACTS | Exploiter des facts | HIGH | 00, 02–03 | 04 E3; 05 | ansible.builtin.setup | famille et version attendues | Seul, documentation locale | [EX294] | Fourni |
-| EX294-CORE-LOOP | Écrire une boucle | HIGH | 00, 02–03 | 06 E1 | loop, loop_control | une ressource par item | Seul, documentation locale | [EX294] | Fourni |
-| EX294-CORE-COND | Écrire une condition | HIGH | 00, 02–03 | 04 E3; 06 E2 | when, defined | exécution et omission ciblées | Seul, documentation locale | [EX294] | Fourni |
+| EX294-CORE-MODULE | Appeler un module | HIGH | 00, 02–03 | 04 A et E1 | ansible.builtin.stat, ansible.builtin.copy | contenu et mode lus, drapeaux de rejeu | Seul, documentation locale | [EX294] | Fourni |
+| EX294-CORE-VARS | Utiliser des variables | HIGH | 00, 02–03 | 04 E2; 05 A, E1 et E3 | vars, debug, -e, hostvars | titre HTTP et rapport conforme à l’inventaire ou au repli | Seul, documentation locale | [EX294] | Fourni |
+| EX294-CORE-FACTS | Exploiter des facts | HIGH | 00, 02–03 | 04 E3; 05 E2 | ansible.builtin.setup, register | version lue via setup et noyau confirmé par uname | Seul, documentation locale | [EX294] | Fourni |
+| EX294-CORE-LOOP | Écrire une boucle | HIGH | 00, 02–03 | 06 A et E1 | loop, loop_control | décompte par alias et une ressource par item applicable | Seul, documentation locale | [EX294] | Fourni |
+| EX294-CORE-COND | Écrire une condition | HIGH | 00, 02–03 | 04 E3; 06 E2 et E3 | when, defined, until | omission ciblée et échec d’attente après observation | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-PLAY | Définir un play | HIGH | 00, 02–03 | 04 E1; 10 | hosts, become | seuls les hôtes ciblés changent | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-FAIL | Traiter les échecs | HIGH | 00, 02–03 | 07 E1–E3 | block, rescue, assert | erreur reproduite et état récupéré | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CORE-PLAYBOOK | Construire un playbook | HIGH | 00, 02–03 | 04 Défi | ansible-playbook | page et service conformes | Seul, documentation locale | [EX294] | Fourni |

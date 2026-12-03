@@ -1,4 +1,24 @@
-# TP · Déployer une page sur deux hôtes
+# TP · Observer un rejeu, puis déployer sur deux hôtes
+
+## Micro-TP local · Deux demandes identiques
+
+Depuis la racine du dépôt avec le venv du parcours actif, ouvrez le [playbook local](micro-labs/playbook.yml). Il tourne sur `localhost` sans élévation de privilèges. `tempfile` crée un répertoire unique et `register` conserve son `path`. `block` regroupe les tâches qui utilisent ce chemin. `always` déclenche le nettoyage après leur exécution, y compris si une assertion du bloc échoue. Depuis WSL, indiquez `export ANSIBLE_CONFIG="$PWD/ansible.cfg"` avant les commandes.
+
+1. Prédisez les types de `p04_micro_page`, `paragraphs` et `published`. Écrivez les deux lignes attendues du fichier. Prévoyez le résultat des deux tâches `copy` séparément.
+2. Vérifiez le play et exécutez-le.
+
+   ```bash
+   ansible-playbook -i localhost, projects/04-yaml-first-playbooks/micro-labs/playbook.yml --syntax-check
+   ansible-playbook -i localhost, projects/04-yaml-first-playbooks/micro-labs/playbook.yml --list-hosts
+   ansible-playbook -i localhost, projects/04-yaml-first-playbooks/micro-labs/playbook.yml
+   ```
+
+3. Vérifiez les types `dict`, `list` et `bool`. Dans cet environnement, `AnsibleUnicode` désigne la chaîne de titre lue depuis YAML. Reliez `changed` sur la première copie à l’écriture du fichier et `ok` sur la seconde à la comparaison du contenu et du mode. `slurp` lit les octets et les renvoie encodés en base64, sous `content`. `b64decode` rend la chaîne `Première page\nBonjour\n`. L’assertion contrôle les deux drapeaux et cette chaîne.
+4. Expliquez pourquoi le récapitulatif du **play entier** contient des changements. Il compte aussi la création et le nettoyage du répertoire. Relancer le play recommence avec une destination vierge. Sur les VM ci-dessous, les deux passages utilisent la même destination persistante.
+
+Passez à l’[exercice A](03-independent-exercises.md) pour provoquer une dérive sur le fichier temporaire et tester sa correction. Le TP suivant utilise les VM RHEL 10 préparées par les projets 00 à 03.
+
+## TP sur VM · Page et service Apache
 
 Depuis la racine du dépôt sur `control`, activez le venv et vérifiez que la clé du projet 03 est disponible. Lisez d’abord le graphe et vérifiez la connexion sur le groupe web.
 

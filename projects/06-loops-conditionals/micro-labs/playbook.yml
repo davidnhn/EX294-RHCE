@@ -1,0 +1,97 @@
+---
+- name: Suivre une boucle et une attente
+  hosts: micro_lab
+  gather_facts: false
+  become: false
+  vars:
+    p06_micro_checks:
+      os: core
+      network: core
+      frontend: web
+    p06_micro_probe: "{{ playbook_dir }}/inventory.yml"
+  tasks:
+    - name: Lire une liste simple
+      ansible.builtin.debug:
+        msg: "{{ item }} ({{ item | type_debug }})"
+      loop:
+        - os
+        - network
+
+    - name: Convertir les contrôles en liste d'objets
+      ansible.builtin.set_fact:
+        p06_micro_items: "{{ p06_micro_checks | dict2items }}"
+
+    - name: Montrer le dictionnaire et sa liste d'objets
+      ansible.builtin.debug:
+        msg:
+          checks: "{{ p06_micro_checks }}"
+          checks_type: "{{ p06_micro_checks | type_debug }}"
+          items: "{{ p06_micro_items }}"
+          items_type: "{{ p06_micro_items | type_debug }}"
+
+    - name: Émettre le nom de chaque contrôle applicable
+      # L'exécutable fournit un vrai stdout et un code retour dans chaque résultat.
+      ansible.builtin.command:
+        argv:
+          - printf
+          - '%s\n'
+          - "{{ check_item.key }}"
+      changed_when: false
+      loop: "{{ p06_micro_items }}"
+      loop_control:
+        loop_var: check_item
+        label: "{{ check_item.key }}"
+      when: check_item.value == 'core' or 'micro_web' in group_names
+      register: p06_micro_results
+
+    - name: Lire les résultats individuels
+      ansible.builtin.debug:
+        msg:
+          check_item: "{{ result.check_item }}"
+          skipped: "{{ result.skipped | default('champ absent') }}"
+          stdout: "{{ result.stdout | default('champ absent') }}"
+          changed: "{{ result.changed }}"
+      loop: "{{ p06_micro_results.results }}"
+      loop_control:
+        loop_var: result
+        label: "{{ result.check_item.key }}"
+
+    - name: Matérialiser les résultats dont le champ skipped est absent
+      ansible.builtin.set_fact:
+        p06_micro_applied: "{{ p06_micro_results.results | rejectattr('skipped', 'defined') | list }}"
+
+    - name: Extraire le nom de chaque contrôle exécuté
+      ansible.builtin.set_fact:
+        p06_micro_names: "{{ p06_micro_applied | map(attribute='check_item.key') | list }}"
+
+    - name: Afficher les formes intermédiaires et la liste finale
+      ansible.builtin.debug:
+        msg:
+          envelope_type: "{{ p06_micro_results | type_debug }}"
+          results_type: "{{ p06_micro_results.results | type_debug }}"
+          applied_item_type: "{{ p06_micro_applied[0] | type_debug }}"
+          applied_stdout: "{{ p06_micro_applied | map(attribute='stdout') | list }}"
+          names: "{{ p06_micro_names }}"
+          names_type: "{{ p06_micro_names | type_debug }}"
+
+    - name: Vérifier les contrôles exécutés sur cet alias
+      ansible.builtin.assert:
+        that:
+          - p06_micro_names == (['os', 'network', 'frontend'] if 'micro_web' in group_names else ['os', 'network'])
+          - p06_micro_results.results | length == 3
+          - not p06_micro_results.changed
+
+    - name: Attendre le fichier témoin
+      ansible.builtin.stat:
+        path: "{{ p06_micro_probe }}"
+      # until voit la valeur de register produite par chaque tentative.
+      register: p06_micro_state
+      until: p06_micro_state.stat.exists | default(false)
+      retries: 2
+      delay: 0
+
+    - name: Vérifier la preuve d'une lecture réussie
+      ansible.builtin.assert:
+        that:
+          - p06_micro_state.stat.exists is true
+          - not p06_micro_state.changed

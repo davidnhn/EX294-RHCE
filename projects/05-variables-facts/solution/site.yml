@@ -1,6 +1,7 @@
 ---
 - name: Produire un relevé de chaque nœud
   hosts: managed
+  # Le play collecte les facts avant pre_tasks. Le garde précède les écritures.
   gather_facts: true
   become: true
   vars:
@@ -37,6 +38,8 @@
           web_team: "{{ hostvars[groups['webservers'][0]].web_team }}"
 
     - name: Rendre le rapport vérifiable
+      # Le contrôleur sérialise le dictionnaire. copy compare le texte et les
+      # attributs attendus à ceux de la destination sur chaque hôte.
       ansible.builtin.copy:
         content: "{{ p05_report | to_nice_json }}\n"
         dest: /var/tmp/ex294-05.json
