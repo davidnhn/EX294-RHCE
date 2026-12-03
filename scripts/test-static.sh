@@ -26,7 +26,9 @@ python3 -m unittest discover -s projects/16-nfs-network/tests
 python3 scripts/audit-curriculum.py
 
 work=$(mktemp -d)
-trap 'rm -f -- "$work/services.txt" "$work/guard.ini" "$work/"*.err; rmdir -- "$work"' EXIT
+trap 'rm -f -- "$work/services.txt" "$work/guard.ini" "$work/"*.err "$work/"*.log
+      rm -rf -- "$work/micro-08" "$work/micro-09"
+      rmdir -- "$work"' EXIT
 
 bash projects/02-ansible-configuration/tests/check-inventory.sh
 ansible-playbook -i localhost, projects/02-ansible-configuration/solution/playbook.yml
@@ -43,6 +45,37 @@ ansible-playbook -i projects/05-variables-facts/micro-labs/inventory.yml \
 ansible-playbook -i projects/06-loops-conditionals/micro-labs/inventory.yml \
     projects/06-loops-conditionals/micro-labs/playbook.yml
 ansible-playbook -i localhost, projects/06-loops-conditionals/micro-labs/transition.yml
+ansible-playbook -i localhost, projects/07-error-handling/micro-labs/playbook.yml
+ansible-playbook -i localhost, projects/07-error-handling/micro-labs/playbook.yml \
+    -e '{"p07_micro_invalid":true}'
+
+mkdir -- "$work/micro-08" "$work/micro-09"
+ansible-playbook -i localhost, projects/08-handlers-services/micro-labs/playbook.yml \
+    -e "p08_micro_dir=$work/micro-08" | tee "$work/handler-first.log"
+[[ $(grep -c '^RUNNING HANDLER' "$work/handler-first.log") == 1 ]]
+ansible-playbook -i localhost, projects/08-handlers-services/micro-labs/playbook.yml \
+    -e "p08_micro_dir=$work/micro-08" | tee "$work/handler-replay.log"
+grep -F 'changed=0' "$work/handler-replay.log"
+
+ansible-playbook -i localhost, projects/09-files-jinja2/micro-labs/playbook.yml \
+    -e "p09_micro_dir=$work/micro-09"
+printf 'active=alpha\n' | cmp - "$work/micro-09/catalog.txt"
+grep -Fx 'preserve=operator' "$work/micro-09/legacy.conf"
+grep -Fx 'feature=on' "$work/micro-09/legacy.conf"
+ansible-playbook -i localhost, projects/09-files-jinja2/micro-labs/playbook.yml \
+    -e "p09_micro_dir=$work/micro-09" | tee "$work/files-replay.log"
+grep -F 'changed=0' "$work/files-replay.log"
+
+ansible-playbook -i localhost, projects/10-playbook-reuse/micro-labs/playbook.yml \
+    | tee "$work/import.log"
+grep -F 'fragment=statique' "$work/import.log"
+ansible-playbook -i localhost, projects/10-playbook-reuse/micro-labs/playbook.yml \
+    --tags variante -e '{"p10_micro_variant":true}' | tee "$work/include.log"
+grep -F 'fragment=dynamique' "$work/include.log"
+if grep -Fq 'fragment=statique' "$work/include.log"; then
+    printf '%s\n' 'Le tag variante a aussi exécuté le fragment statique.' >&2
+    exit 1
+fi
 
 printf '%s\n' 'sshd active' 'httpd inactive' > "$work/services.txt"
 bash projects/01-rhcsa-assessment/tests/check-report.sh \

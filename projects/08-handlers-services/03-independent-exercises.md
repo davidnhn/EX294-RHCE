@@ -1,5 +1,14 @@
 # Exercices autonomes
 
+## S · Construire un handler déclenché par deux fragments
+
+Écrivez un play local depuis un fichier vide dans un dossier temporaire. Deux fragments de texte doivent signaler le même sujet, dont le handler écrit `applique.txt`. Après traitement, prouvez les octets du résultat. Exigez un seul handler au premier passage, aucun au rejeu et un au changement de valeur.
+
+1. Faites converger séparément les deux fragments vers la donnée d’entrée.
+2. La preuve située dans le play a besoin que les notifications soient consommées.
+
+[Correction séparée](solution/revision.md#construction-s)
+
 ## E1 · Observer la notification
 
 Appliquez le même titre deux fois. Relevez quand la tâche de rechargement apparaît et comparez la réponse HTTP.

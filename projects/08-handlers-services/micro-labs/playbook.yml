@@ -1,0 +1,52 @@
+---
+- name: Observer un handler au premier passage et au rejeu
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    p08_micro_header: formation
+  tasks:
+    - name: Exiger le répertoire temporaire préparé par l'apprenant
+      ansible.builtin.assert:
+        that:
+          - p08_micro_dir is defined
+
+    - name: Livrer le premier fragment
+      ansible.builtin.copy:
+        dest: "{{ p08_micro_dir }}/one.txt"
+        content: "{{ p08_micro_header }}\n"
+        mode: '0644'
+      notify: appliquer la configuration locale
+      register: p08_micro_first
+
+    - name: Livrer le second fragment
+      ansible.builtin.copy:
+        dest: "{{ p08_micro_dir }}/two.txt"
+        content: "{{ p08_micro_header }}\n"
+        mode: '0644'
+      notify: appliquer la configuration locale
+      register: p08_micro_second
+
+    - name: Consommer les notifications avant la preuve
+      ansible.builtin.meta: flush_handlers
+
+    - name: Lire le résultat représentatif du service
+      ansible.builtin.slurp:
+        src: "{{ p08_micro_dir }}/applied.txt"
+      register: p08_micro_applied
+
+    - name: Vérifier la notification et le contenu du rejeu
+      ansible.builtin.assert:
+        that:
+          - (p08_micro_applied.content | b64decode) == (p08_micro_header ~ '\n')
+          - (p08_micro_handler is defined) == (p08_micro_first.changed or p08_micro_second.changed)
+
+  handlers:
+    - name: Matérialiser la configuration appliquée
+      listen: appliquer la configuration locale
+      ansible.builtin.copy:
+        dest: "{{ p08_micro_dir }}/applied.txt"
+        content: "{{ p08_micro_header }}\n"
+        mode: '0644'
+      register: p08_micro_handler

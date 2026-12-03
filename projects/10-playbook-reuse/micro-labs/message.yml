@@ -1,0 +1,4 @@
+---
+- name: Montrer le message du fragment
+  ansible.builtin.debug:
+    msg: "fragment={{ p10_micro_label }}"

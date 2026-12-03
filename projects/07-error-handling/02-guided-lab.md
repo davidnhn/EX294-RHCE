@@ -1,5 +1,9 @@
 # TP · Gestion des erreurs et reprise
 
+## Tester le chemin normal puis la récupération
+
+Exécutez `ansible-playbook -i localhost, projects/07-error-handling/micro-labs/playbook.yml`, puis la même commande avec `-e '{"p07_micro_invalid":true}'`. Prédisez le code de `test`, la branche parcourue et le profil final dans chaque passe. Le dossier temporaire disparaît même après une validation échouée. Comparez au scénario sur VM ci-dessous.
+
 Depuis la racine du dépôt sur le contrôleur, préparez un fichier normal et la fixture JSON invalide. Travaillez avec la trame dans une branche d’exercice.
 
 1. Créez un répertoire d’exercice et un JSON normal avec `profile` à `normal`. Vérifiez-le avec `python3 -m json.tool`.

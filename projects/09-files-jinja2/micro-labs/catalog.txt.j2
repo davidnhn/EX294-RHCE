@@ -1,0 +1,6 @@
+{# Le contrôleur parcourt des dictionnaires et ne rend que les entrées actives. #}
+{% for record in p09_micro_records %}
+{% if record.active %}
+active={{ record.name }}
+{% endif %}
+{% endfor %}

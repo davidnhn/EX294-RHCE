@@ -1,0 +1,3 @@
+---
+- name: Importer le play au chargement du point d'entrée
+  ansible.builtin.import_playbook: plays.yml

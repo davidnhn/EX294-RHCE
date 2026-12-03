@@ -1,0 +1,56 @@
+---
+- name: Comparer texte rendu, édition et collecte
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    p09_micro_records:
+      - {name: alpha, active: true}
+      - {name: beta, active: false}
+  tasks:
+    - name: Exiger un dossier temporaire existant
+      ansible.builtin.assert:
+        that:
+          - p09_micro_dir is defined
+
+    - name: Rendre le catalogue sur la cible
+      ansible.builtin.template:
+        src: catalog.txt.j2
+        dest: "{{ p09_micro_dir }}/catalog.txt"
+        mode: '0644'
+
+    - name: Initialiser le fichier appartenant à l'opérateur
+      ansible.builtin.copy:
+        dest: "{{ p09_micro_dir }}/legacy.conf"
+        mode: '0644'
+        content: |
+          preserve=operator
+          feature=off
+        force: false
+
+    - name: Éditer une ligne en conservant le reste
+      ansible.builtin.lineinfile:
+        path: "{{ p09_micro_dir }}/legacy.conf"
+        regexp: '^feature='
+        line: feature=on
+
+    - name: Délimiter les lignes gérées
+      ansible.builtin.blockinfile:
+        path: "{{ p09_micro_dir }}/legacy.conf"
+        marker: '# {mark} EX294'
+        block: |
+          owner=formation
+          source=inventory
+
+    - name: Repérer les fichiers de configuration livrés
+      ansible.builtin.find:
+        paths: "{{ p09_micro_dir }}"
+        patterns: '*.conf'
+      register: p09_micro_found
+
+    - name: Vérifier le fichier repéré
+      ansible.builtin.assert:
+        that:
+          - p09_micro_found.matched == 1
+          - p09_micro_found.files[0].path | basename == 'legacy.conf'

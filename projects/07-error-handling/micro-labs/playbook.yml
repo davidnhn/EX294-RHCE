@@ -1,0 +1,68 @@
+---
+- name: Distinguer une validation et une récupération
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    p07_micro_invalid: false
+  tasks:
+    - name: Isoler les données du scénario
+      block:
+        - name: Créer un dossier pour le JSON
+          ansible.builtin.tempfile:
+            state: directory
+            prefix: ex294-07-
+          register: p07_micro_dir
+
+        - name: Vérifier un chemin facultatif
+          # test renvoie 1 quand ce chemin est absent. Cette lecture ne change rien.
+          ansible.builtin.command:
+            argv: [test, -e, "{{ p07_micro_dir.path }}/optional"]
+          register: p07_micro_optional
+          changed_when: false
+          failed_when: p07_micro_optional.rc not in [0, 1]
+
+        - name: Déployer un document analysable
+          block:
+            - name: Valider le candidat
+              ansible.builtin.copy:
+                # La source de test invalide est volontairement limitée au dossier temporaire.
+                src: "{{ '../broken-examples/bad.json' if p07_micro_invalid else '../solution/files/normal.json' }}"
+                dest: "{{ p07_micro_dir.path }}/settings.json"
+                mode: '0644'
+                validate: "{{ ansible_playbook_python }} -m json.tool %s"
+          rescue:
+            - name: Confirmer la cause de la reprise
+              ansible.builtin.assert:
+                that:
+                  - p07_micro_invalid
+                  - ansible_failed_task.name == 'Valider le candidat'
+                  - ansible_failed_result.msg == 'failed to validate'
+
+            - name: Publier le document de secours
+              ansible.builtin.copy:
+                src: ../solution/files/recovery.json
+                dest: "{{ p07_micro_dir.path }}/settings.json"
+                mode: '0644'
+                validate: "{{ ansible_playbook_python }} -m json.tool %s"
+          always:
+            - name: Lire l'état réellement en place
+              ansible.builtin.slurp:
+                src: "{{ p07_micro_dir.path }}/settings.json"
+              register: p07_micro_active
+
+        - name: Prouver le profil final et la lecture sans changement
+          ansible.builtin.assert:
+            that:
+              - >-
+                (p07_micro_active.content | b64decode | from_json).profile
+                == ('recovery' if p07_micro_invalid else 'normal')
+              - p07_micro_optional.rc == 1
+              - not p07_micro_optional.changed
+      always:
+        - name: Supprimer ce dossier temporaire
+          ansible.builtin.file:
+            path: "{{ p07_micro_dir.path }}"
+            state: absent
+          when: p07_micro_dir.path is defined

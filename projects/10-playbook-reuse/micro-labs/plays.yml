@@ -1,0 +1,22 @@
+---
+- name: Comparer import statique et inclusion dynamique
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Importer le fragment connu avant l'exécution
+      ansible.builtin.import_tasks: message.yml
+      vars:
+        p10_micro_label: statique
+      tags: common
+
+    - name: Inclure le fragment selon la valeur résolue
+      ansible.builtin.include_tasks:
+        file: message.yml
+        apply:
+          tags: variante
+      vars:
+        p10_micro_label: dynamique
+      when: p10_micro_variant | default(false) | bool
+      tags: variante

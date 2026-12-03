@@ -1,5 +1,14 @@
 # Exercices autonomes
 
+## S · Rendre et éditer deux fichiers avec des responsabilités distinctes
+
+Dans un dossier temporaire, partez d’un play et d’un modèle vides. Rendez `actifs.txt` depuis deux objets dont un seul actif. Dans `options.conf` déjà initialisé avec une ligne opérateur, gérez une ligne de fonctionnalité et un bloc de deux propriétés. Prouvez le texte exact du catalogue, la conservation de la ligne opérateur, un seul bloc et `changed=0` au deuxième passage.
+
+1. Écrivez d’abord le rendu voulu. Identifiez les lignes dont votre play est propriétaire.
+2. Distinguez la génération complète de l’édition ciblée et contrôlez les octets avec une lecture externe.
+
+[Correction séparée](solution/revision.md#construction-s)
+
 ## E1 · Conserver les propriétés opérateur
 
 Ajoutez manuellement `custom=value` au fichier hérité. Rejouez vos tâches et prouvez la conservation des deux lignes opérateur.
