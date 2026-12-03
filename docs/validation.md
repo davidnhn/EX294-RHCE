@@ -94,3 +94,11 @@ Le scénario de reprise JSON reconnaît le message produit par Core 2.16 pour un
 | Archive et rôle autonome | `community.general.archive` produit un tar gzip à membre unique. Un rejeu stable donne `changed=0`. Un contenu modifié est restauré à l’octet près par tar. Le rôle autonome est installé par Galaxy depuis une archive locale via requirements, exécute la notice paramétrée et converge. |
 | Ateliers 24 | Le répertoire vierge est assemblé sous WSL. Les deux déploiements et les deux validations passent `--syntax-check` et `--list-hosts` avec les trois alias attendus. |
 | Intégration | **BLOCKED** sur les VM RHEL 10 pour les transactions RPM, les comptes et leurs accès, Apache et les refus réseau réels, LVM, NFS, sysctl, les RHEL System Roles et les preuves après reboot. Aucun essai OCI ou Dev Containers dans ce lot. |
+
+## Lot 4 · Corrections résiduelles
+
+| Périmètre | Exécution |
+| --- | --- |
+| Compte 12 et vhost 13 | Contrôles de syntaxe des nouveaux vérificateurs de comptes sous WSL. La comparaison Vault/shadow, les droits sudo et la réponse du vhost sont à observer sur les VM RHEL 10. |
+| Archive 17 | Sous WSL, reconstruction après gzip tronqué, membre supplémentaire et membre symbolique. Rétablissement du mode `0600` avec comparaison des octets de l’archive intacte. |
+| Atelier 24 | Sous WSL, deux configurations générées. `ansible --version` et `ansible-config dump --only-changed` prouvent le fichier et l’inventaire propres à chaque atelier, avec vérification des clés d’hôte active. Syntaxe et cibles vérifiées pour les deux déploiements et leurs contrôles. Les phases sur VM restent **BLOCKED**. |

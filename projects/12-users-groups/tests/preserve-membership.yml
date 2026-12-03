@@ -1,0 +1,43 @@
+---
+- name: Préparer une adhésion existante sur le web de laboratoire
+  hosts: web01
+  become: true
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier l'identité avant de préparer la variante
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Lire l'identité du compte précédemment créé
+      ansible.builtin.command: id -u ex294l3editor
+      register: p12_keep_uid
+      changed_when: false
+      failed_when: p12_keep_uid.rc != 0 or p12_keep_uid.stdout != '27421'
+
+    - name: Créer un groupe d'exercice hors du profil de déploiement
+      ansible.builtin.group:
+        name: ex294l3keep
+        state: present
+
+    - name: Ajouter l'adhésion supplémentaire avant le rejeu
+      ansible.builtin.user:
+        name: ex294l3editor
+        groups: [ex294l3keep]
+        append: true
+
+- name: Rejouer le profil avec le groupe supplémentaire en place
+  ansible.builtin.import_playbook: ../solution/deployment.yml
+
+- name: Prouver la coexistence des deux adhésions
+  hosts: web01
+  gather_facts: false
+  pre_tasks:
+    - name: Vérifier le laboratoire pour le contrôle
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Vérifier les groupes du processus
+      ansible.builtin.command: id -Gn ex294l3editor
+      register: p12_preserved_groups
+      changed_when: false
+      failed_when: >-
+        p12_preserved_groups.rc != 0
+        or ['ex294l3share', 'ex294l3keep'] | difference(p12_preserved_groups.stdout.split()) | length > 0

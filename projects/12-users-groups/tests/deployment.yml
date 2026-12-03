@@ -8,6 +8,7 @@
   vars:
     p12_l3_retire: false
     p12_l3_public_key: "~/.ssh/ex294_automation.pub"
+    p12_l3_vault_file: "{{ playbook_dir }}/../../../.lab/12-l3/accounts.vault.yml"
   pre_tasks:
     - name: Vérifier la cible du contrôle indépendant
       ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
@@ -31,17 +32,46 @@
       loop_control:
         label: "{{ item.name }}"
 
-    - name: Vérifier les GID et les adhésions secondaires
+    - name: Vérifier les GID
       ansible.builtin.assert:
         that:
           - ansible_facts.getent_group[item.name][1] | int == item.gid
-          - >-
-            item.name != 'ex294l3share'
-            or ('ex294l3editor' if 'webservers' in group_names else 'ex294l3archive')
-            in ansible_facts.getent_group[item.name][2].split(',')
       loop: "{{ p12_l3_groups | selectattr('scope', 'in', group_names) | list }}"
       loop_control:
         label: "{{ item.name }}"
+
+    - name: Lire les groupes effectifs de tous les comptes actifs
+      ansible.builtin.command:
+        argv: [id, -Gn, --, "{{ item.name }}"]
+      register: p12_l3_memberships
+      changed_when: false
+      loop: "{{ p12_l3_accounts }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when:
+        - item.scope in group_names
+        - not (p12_l3_retire | bool and item.retirable | default(false))
+
+    - name: Comparer les groupes secondaires au contrat de chaque compte
+      ansible.builtin.assert:
+        that: item.item.secondary | difference(item.stdout.split()) | length == 0
+      loop: "{{ p12_l3_memberships.results | rejectattr('skipped', 'defined') | list }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+
+    - name: Mesurer le home conservé après le retrait du temporaire
+      ansible.builtin.stat:
+        path: /home/ex294l3temp
+        follow: false
+      register: p12_l3_retired_home
+      when: p12_l3_retire | bool and 'webservers' in group_names
+
+    - name: Exiger le home du compte retiré et son UID d'origine
+      ansible.builtin.assert:
+        that:
+          - p12_l3_retired_home.stat.isdir | default(false)
+          - p12_l3_retired_home.stat.uid == 27423
+      when: p12_l3_retire | bool and 'webservers' in group_names
 
     - name: Mesurer le mode et le groupe du répertoire
       ansible.builtin.stat:
@@ -62,10 +92,18 @@
       no_log: true
       when: "'webservers' in group_names"
 
-    - name: Vérifier l'âge, la date d'expiration et le type de hash
+    - name: Charger la valeur Vault de référence sans l'afficher
+      ansible.builtin.include_vars:
+        file: "{{ p12_l3_vault_file }}"
+        name: p12_l3_expected_private
+      no_log: true
+      when: "'webservers' in group_names"
+
+    - name: Vérifier l'expiration et l'égalité exacte du hash installé
       ansible.builtin.assert:
         that:
           - entry[1] is match('^\\$6\\$')
+          - entry[1] == p12_l3_expected_private.hashes.ex294l3editor
           - entry[3] == '1'
           - entry[4] == '60'
           - entry[7] | int == 2145916800 // 86400
@@ -91,4 +129,20 @@
       register: p12_l3_delegated
       changed_when: false
       failed_when: p12_l3_delegated.rc != 0 or p12_l3_delegated.stdout != '0'
+      when: "'webservers' in group_names"
+
+    - name: Vérifier que la politique sudo refuse une autre option et une autre commande
+      # Cette interrogation de la politique est faite en root, sans exécuter les commandes cibles.
+      ansible.builtin.command:  # noqa: command-instead-of-module
+        argv: "{{ ['sudo', '-n', '-l', '-U', 'ex294l3editor', '--'] + item }}"
+      loop:
+        - [/usr/bin/id, -un]
+        - [/usr/bin/true]
+      environment:
+        LC_ALL: C
+      register: p12_l3_denied
+      changed_when: false
+      failed_when: >-
+        p12_l3_denied.rc != 1
+        or (p12_l3_denied.stdout ~ p12_l3_denied.stderr) is not search('not allowed')
       when: "'webservers' in group_names"

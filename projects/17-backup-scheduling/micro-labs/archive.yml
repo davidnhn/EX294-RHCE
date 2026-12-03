@@ -4,6 +4,8 @@
   connection: local
   become: false
   gather_facts: false
+  vars:
+    p17_archive_reader: "{{ playbook_dir }}/../solution/files/read_archive.py"
   pre_tasks:
     - name: Vérifier le périmètre de la source et de la destination
       ansible.builtin.import_tasks: ../../../lab/tasks/assert-local-workdir.yml

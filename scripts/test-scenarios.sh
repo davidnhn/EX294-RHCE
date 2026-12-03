@@ -58,6 +58,37 @@ ansible-playbook -i localhost, "$archive" -e "p17_archive_dir=$work/archive"
 tar -xOzf "$work/archive/catalog.tar.gz" catalog.txt | cmp - "$work/archive/catalog.txt"
 [[ $(stat -c '%a' "$work/archive/catalog.tar.gz") == 600 ]]
 
+# Construire des variantes invalides indépendamment du module de déploiement.
+python3 - "$work/archive" <<'PY'
+from pathlib import Path
+import sys
+import tarfile
+
+root = Path(sys.argv[1])
+original = (root / "catalog.tar.gz").read_bytes()
+(root / "truncated.gz").write_bytes(original[:-4])
+with tarfile.open(root / "extra.gz", "w:gz") as archive:
+    archive.add(root / "catalog.txt", arcname="catalog.txt")
+    archive.add(root / "catalog.txt", arcname="extra.txt")
+with tarfile.open(root / "symlink.gz", "w:gz") as archive:
+    member = tarfile.TarInfo("catalog.txt")
+    member.type = tarfile.SYMTYPE
+    member.linkname = "unrelated.txt"
+    archive.addfile(member)
+PY
+for bad in truncated extra symlink; do
+    cp -- "$work/archive/$bad.gz" "$work/archive/catalog.tar.gz"
+    ansible-playbook -i localhost, "$archive" -e "p17_archive_dir=$work/archive"
+    [[ $(tar -tzf "$work/archive/catalog.tar.gz") == catalog.txt ]]
+    tar -xOzf "$work/archive/catalog.tar.gz" catalog.txt | cmp - "$work/archive/catalog.txt"
+done
+cp -- "$work/archive/catalog.tar.gz" "$work/archive/expected.gz"
+chmod 0644 "$work/archive/catalog.tar.gz"
+ansible-playbook -i localhost, "$archive" -e "p17_archive_dir=$work/archive"
+cmp "$work/archive/expected.gz" "$work/archive/catalog.tar.gz"
+[[ $(stat -c '%a' "$work/archive/catalog.tar.gz") == 600 ]]
+printf '%s\n' 'OK · archive tronquée, surnuméraire et symbolique réparées, mode rétabli'
+
 role_project=projects/20-collections-system-roles
 tar -C "$role_project/solution/content/external" -czf "$work/ex294_local_notice.tar.gz" ex294_local_notice
 cat > "$work/requirements.yml" <<EOF
@@ -75,5 +106,25 @@ ansible-playbook -i localhost, "$role_project/micro-labs/external.yml" \
     | tee "$work/role-replay.log"
 grep -F 'changed=0' "$work/role-replay.log"
 printf 'Notice hors ligne\n' | cmp - "$work/role-out/notice.txt"
+
+for atelier in web network; do
+    (
+        export TMPDIR="$work"
+        project=$(bash projects/24-enterprise-infrastructure/solution/prepare-atelier.sh "$atelier")
+        export ANSIBLE_CONFIG="$project/ansible.cfg"
+        ansible --version | grep -Fx "  config file = $ANSIBLE_CONFIG"
+        ansible-config dump --only-changed > "$project/effective.log"
+        grep -F "DEFAULT_HOST_LIST($ANSIBLE_CONFIG)" "$project/effective.log"
+        grep -F "$project/inventory.yml" "$project/effective.log"
+        grep -F "HOST_KEY_CHECKING($ANSIBLE_CONFIG) = True" "$project/effective.log"
+        for play in solution tests; do
+            ansible-playbook "$project/$play.yml" -e "atelier_repo=$PWD" --syntax-check
+            ansible-playbook "$project/$play.yml" -e "atelier_repo=$PWD" --list-hosts > "$project/$play.log"
+            for host in web01 web02 infra01; do
+                grep -Eq "^[[:space:]]+$host$" "$project/$play.log"
+            done
+        done
+    )
+done
 
 printf '%s\n' 'OK · rapports, fichier hosts, sélection des comptes, archive et rôle externe du lot 3'

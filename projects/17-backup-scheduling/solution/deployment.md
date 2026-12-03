@@ -18,4 +18,11 @@ bash scripts/check-convergence.sh --expect-hosts infra01 "$p/solution/archive.ym
 
 Sur la VM, le [play de correction](archive.yml) utilise `/var/lib/ex294-17-l3` et le [vérificateur](../tests/archive.yml) lit le membre avec tar avant de comparer son empreinte. Pour la comparaison planifiée, appliquez le [scénario de base](site.yml), vérifiez-le avec [son contrôle](../tests/verify.yml), observez la tâche cron sous `/etc/cron.d` et la prochaine échéance avec `systemctl list-timers ex294-backup.timer`. L’archive seule ne prouve pas qu’une échéance a déclenché l’unité, le journal de service en donne la trace.
 
+| État observé | Action |
+| --- | --- |
+| Archive absente, gzip tronqué ou en-tête invalide | Reconstruire depuis le fichier source. Le lecteur va jusqu’à la fin du flux gzip pour détecter un `EOFError`, même si le tar a déjà fourni son membre. |
+| Membre supplémentaire, mauvais nom ou membre symbolique | Reconstruire depuis la source sans extraire les membres non conformes. |
+| Archive valide et lisible, mode `0644` | Appliquer `0600` et conserver les octets. |
+| Source absente ou irrégulière, destination spéciale ou liée, accès refusé | Échouer avant la publication. Diagnostiquer les chemins et les droits. |
+
 [Revenir à l’énoncé](../07-deployment.md)

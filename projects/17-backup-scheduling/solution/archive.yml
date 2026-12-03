@@ -5,6 +5,7 @@
   become: true
   vars:
     p17_archive_dir: /var/lib/ex294-17-l3
+    p17_archive_reader: "{{ playbook_dir }}/files/read_archive.py"
   pre_tasks:
     - name: Vérifier la cible du scénario
       ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
