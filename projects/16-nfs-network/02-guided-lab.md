@@ -1,5 +1,9 @@
 # TP · NFS, réseau et autofs
 
+## Lire le même catalogue par deux chemins
+
+Après déploiement, commencez sur le serveur avec `exportfs -v`, puis relevez route et options du montage fixe sur `web01`. Consultez `findmnt` avant l’accès autofs. Lisez `catalog.txt` par le chemin à la demande du TP puis relisez `findmnt`. Comparez les octets au catalogue vu sur NFS fixe. Sous WSL, les [fixtures](tests/test_verify_exports.py) permettent d’observer le rejet d’un export serveur rw.
+
 Depuis la racine du dépôt sur le contrôleur, préparez le service NFS sur infra01 et le groupe web comme clients. Travaillez avec la trame dans une branche d’exercice.
 
 1. Identifiez le trajet depuis web01 avec `ip route get 192.168.56.13`. Créez l’export à cet endroit, limitez les clients et autorisez le service nfs dans la zone privée.

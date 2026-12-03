@@ -1,5 +1,14 @@
 # Exercices autonomes
 
+## S · Reconstruire la sonde d’un vhost
+
+Depuis un playbook vide, écrivez un contrôle pour un `web01` préparé. Prouvez HTTP `200` avec le nom demandé et l’alias dans le document. Vérifiez que la sonde systemd est active et activée au boot. Attendez `changed=0`, sans modifier la configuration.
+
+1. Le 200 seul peut venir du vhost par défaut.
+2. Lisez l’état et l’activation de l’unité comme deux résultats différents.
+
+[Correction séparée](solution/revision.md#construction-s)
+
 ## E1 · Servir deux alias
 
 Ajoutez un ServerAlias et vérifiez-le avec `curl -H 'Host: ...'`. Comparez à une requête qui vise un nom inconnu.

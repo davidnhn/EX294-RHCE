@@ -1,5 +1,14 @@
 # Exercices autonomes
 
+## S · Construire une preuve serveur/client en deux plays
+
+Écrivez depuis un fichier vide un contrôle en lecture des trois VM. Sur `infra01`, démontrez l’export `/srv/ex294-share16`, ses deux clients, `ro` et `root_squash`. Sur les web, prouvez la source montée, `ro`, le contenu et l’état d’autofs. La réussite exige les deux côtés avec `changed=0`.
+
+1. Relevez d’abord la configuration réellement chargée, côté serveur.
+2. Testez ensuite le montage et le contenu. Déclenchez autofs avant la mesure de la clé.
+
+[Correction séparée](solution/revision.md#construction-s)
+
 ## E1 · Tester IPv4 et IPv6
 
 Sur une séance à part, ajoutez des IPv6 privées statiques par console selon le projet 01. Vérifiez le trajet entre deux clients avec ip -6 et ping -6. Gardez les adresses d’inventaire stables.

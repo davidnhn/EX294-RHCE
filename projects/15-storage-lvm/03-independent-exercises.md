@@ -1,5 +1,14 @@
 # Exercices autonomes
 
+## S · Construire un relevé de vérification du volume réservé
+
+Depuis un playbook d’observation vide pour `infra01`, après le scénario de base, prouvez l’association du disque by-id, le VG dédié, le LV de données, le montage XFS et la somme du témoin. Exigez des lectures seules et zéro changement. Comparez au relevé initial avant de conclure à une extension justifiée.
+
+1. Dessinez la chaîne disque, partition, PV, VG, LV, système de fichiers, montage.
+2. Observez la source montée avant de lire le témoin. Une lecture du fichier seul pourrait viser le répertoire sous-jacent.
+
+[Correction séparée](solution/revision.md#construction-s)
+
 ## E1 · Identifier le disque
 
 Indiquez un chemin hors by-id ou un autre identifiant sans modifier les disques. Vérifiez le refus. Décrivez le lien entre le disque stable et la partition -part1.

@@ -1,5 +1,9 @@
 # TP · Utilisateurs, groupes et privilèges
 
+## Prédire les groupes et les droits observés
+
+Sur une VM préparée, relevez `getent group ex294support` et `id ex294ops` après le TP. Comparez `stat -c '%a %G' /srv/ex294-support` avec le groupe d’un fichier témoin créé par le compte de l’exercice dans ce dossier. Observez le répertoire, le fichier et une session neuve séparément.
+
 Depuis la racine du dépôt sur le contrôleur, préparez une clé publique contrôlée et, pour la variante, un hash chiffré. Travaillez avec la trame dans une branche d’exercice.
 
 1. Vérifiez que l’UID 27312 et les noms d’exercice ne sont pas déjà réservés à d’autres données avec `getent passwd 27312`, `id ex294ops` et `getent group ex294support`.

@@ -1,5 +1,14 @@
 # Exercices autonomes
 
+## S · Construire un contrôle de paquet et de dépôt
+
+Écrivez un play d’observation vide pour `infra01` après le TP. Vérifiez que le RPM `tree` est installé et que le fichier du dépôt déclare `baseurl=file:///var/tmp/ex294-11-repo` et `gpgcheck=1`. Prouvez le NVR et la présence des deux propriétés dans la section du dépôt, puis rejouez à `changed=0`.
+
+1. Séparez l’état RPM de la configuration de la source.
+2. Lisez la section du fichier `.repo` qui correspond à l’identifiant du TP.
+
+[Correction séparée](solution/revision.md#construction-s)
+
 ## E1 · Version déterminée
 
 À partir du dépôt de test, installez un couple VERSION-RELEASE avec `p11_package_version` et contrôlez-le via RPM. Partez d’un snapshot où ce paquet est absent.

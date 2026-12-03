@@ -1,5 +1,9 @@
 # TP · Socle système persistant
 
+## Comparer le fichier persistant et la valeur courante
+
+Sur une VM du TP, lisez `hostnamectl --static`, `sysctl -n vm.swappiness`, le fichier `85-ex294.conf` et le mode de `/etc/ex294-baseline`. Prédisez ce qu’un fichier correct avec un noyau encore à l’ancienne valeur donnerait au contrôle. Vérifiez aussi l’état chronyd et, si une source est prévue, son état de synchronisation.
+
 Depuis la racine du dépôt sur le contrôleur, préparez la valeur de swappiness et la source de temps prévue. Travaillez avec la trame dans une branche d’exercice.
 
 1. Déduisez le nom de l’alias, validez sa forme et comparez `hostnamectl --static` à la valeur de l’inventaire.

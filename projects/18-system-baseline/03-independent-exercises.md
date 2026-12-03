@@ -1,5 +1,14 @@
 # Exercices autonomes
 
+## S · Construire un contrôle de persistance du socle
+
+Au départ d’un play vide sur une VM préparée, mesurez le nom statique, `vm.swappiness=20` côté noyau et dans le fichier, le mode `0640` du relevé et le service chronyd. Exécutez le même contrôle après le reboot autorisé du TP. Le play doit garder `changed=0`.
+
+1. Utilisez deux lectures pour sysctl et deux pour chronyd si la synchronisation est exigée.
+2. Comparez le nom lu à l’alias transformé et le mode avec la même notation.
+
+[Correction séparée](solution/revision.md#construction-s)
+
 ## E1 · Valeur courante et valeur persistante
 
 Appliquez temporairement une valeur différente avec sysctl sur web02. Rejouez le play et confirmez que la bonne valeur est active puis la même après reboot.
