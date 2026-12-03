@@ -27,7 +27,7 @@ python3 scripts/audit-curriculum.py
 
 work=$(mktemp -d)
 trap 'rm -f -- "$work/services.txt" "$work/guard.ini" "$work/"*.err "$work/"*.log
-      rm -rf -- "$work/micro-08" "$work/micro-09"
+      rm -rf -- "$work/micro-08" "$work/micro-09" "$work/micro-17" "$work/micro-19" "$work/micro-21"
       rmdir -- "$work"' EXIT
 
 bash projects/02-ansible-configuration/tests/check-inventory.sh
@@ -74,6 +74,46 @@ ansible-playbook -i localhost, projects/10-playbook-reuse/micro-labs/playbook.ym
 grep -F 'fragment=dynamique' "$work/include.log"
 if grep -Fq 'fragment=statique' "$work/include.log"; then
     printf '%s\n' 'Le tag variante a aussi exécuté le fragment statique.' >&2
+    exit 1
+fi
+
+# Exercer le script d'archive sans démarrer de service ni toucher à la VM.
+mkdir -p -- "$work/micro-17/src" "$work/micro-17/dest"
+backup=projects/17-backup-scheduling/solution/files/backup.sh
+printf 'catalogue initial\n' > "$work/micro-17/src/catalog.txt"
+[[ $(bash "$backup" "$work/micro-17/src" "$work/micro-17/dest") == UPDATED ]]
+[[ $(bash "$backup" "$work/micro-17/src" "$work/micro-17/dest") == UNCHANGED ]]
+printf 'catalogue modifié\n' > "$work/micro-17/src/catalog.txt"
+[[ $(bash "$backup" "$work/micro-17/src" "$work/micro-17/dest") == UPDATED ]]
+tar -xOzf "$work/micro-17/dest/catalog.tar.gz" catalog.txt | cmp - "$work/micro-17/src/catalog.txt"
+printf 'OK · archive créée, rejouée, modifiée et restaurée\n'
+
+mkdir -- "$work/micro-19" "$work/micro-21"
+ansible-playbook -i localhost, projects/19-custom-roles/micro-labs/playbook.yml \
+    -e "p19_micro_dir=$work/micro-19"
+ansible-playbook -i localhost, projects/19-custom-roles/micro-labs/playbook.yml \
+    -e "p19_micro_dir=$work/micro-19" -e p19_micro_profile=campus
+
+# La fixture et les sources de mot de passe n'existent que dans le dossier temporaire.
+vault_sample=valeur-synthetique-de-controle-ex294
+(
+    umask 077
+    printf 'sample: %s\n' "$vault_sample" > "$work/micro-21/exercise.yml"
+    python3 -c 'import secrets; print(secrets.token_hex(24))' > "$work/micro-21/first"
+    python3 -c 'import secrets; print(secrets.token_hex(24))' > "$work/micro-21/next"
+)
+ansible-vault encrypt --vault-id "first@$work/micro-21/first" "$work/micro-21/exercise.yml"
+ansible-playbook -i localhost, projects/21-ansible-vault/micro-labs/playbook.yml \
+    -e "p21_micro_dir=$work/micro-21" --vault-id "first@$work/micro-21/first" --diff \
+    | tee "$work/vault-first.log"
+ansible-vault rekey --vault-id "first@$work/micro-21/first" \
+    --new-vault-id "next@$work/micro-21/next" "$work/micro-21/exercise.yml"
+ansible-playbook -i localhost, projects/21-ansible-vault/micro-labs/playbook.yml \
+    -e "p21_micro_dir=$work/micro-21" --vault-id "next@$work/micro-21/next" --diff \
+    | tee "$work/vault-rekey.log"
+grep -F 'changed=0' "$work/vault-rekey.log"
+if grep -Fq -- "$vault_sample" "$work/vault-first.log" "$work/vault-rekey.log"; then
+    printf '%s\n' 'Une valeur de fixture Vault apparaît dans les résultats.' >&2
     exit 1
 fi
 

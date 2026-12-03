@@ -1,0 +1,39 @@
+---
+- name: Utiliser une valeur synthétique chiffrée
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Exiger les chemins de la fixture temporaire
+      ansible.builtin.assert:
+        that:
+          - p21_micro_dir is defined
+
+    - name: Déchiffrer et isoler la clé dans un dictionnaire
+      ansible.builtin.include_vars:
+        file: "{{ p21_micro_dir }}/exercise.yml"
+        name: p21_micro_payload
+      no_log: true
+
+    - name: Livrer le texte seulement au consommateur temporaire
+      ansible.builtin.copy:
+        content: "{{ p21_micro_payload.sample }}\n"
+        dest: "{{ p21_micro_dir }}/consumed.txt"
+        mode: '0600'
+      no_log: true
+      diff: false
+
+    - name: Vérifier mode et empreinte sans publier de valeur
+      ansible.builtin.stat:
+        path: "{{ p21_micro_dir }}/consumed.txt"
+        checksum_algorithm: sha256
+      register: p21_micro_file
+      no_log: true
+
+    - name: Confirmer le contrat de lecture
+      ansible.builtin.assert:
+        that:
+          - p21_micro_file.stat.mode == '0600'
+          - p21_micro_file.stat.checksum == ((p21_micro_payload.sample ~ '\n') | hash('sha256'))
+      no_log: true

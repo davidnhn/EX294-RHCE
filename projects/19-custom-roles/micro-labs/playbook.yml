@@ -1,0 +1,28 @@
+---
+- name: Construire un catalogue avec un rôle local
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Exiger le chemin de sortie de l'exercice
+      ansible.builtin.assert:
+        that:
+          - p19_micro_dir is defined
+
+    - name: Appeler le rôle avec les valeurs résolues
+      ansible.builtin.include_role:
+        name: mini_catalog
+
+    - name: Examiner le document publié
+      ansible.builtin.slurp:
+        src: "{{ p19_micro_dir }}/catalog.json"
+      register: p19_micro_file
+
+    - name: Vérifier structure et valeur
+      vars:
+        p19_observed: "{{ p19_micro_file.content | b64decode | from_json }}"
+      ansible.builtin.assert:
+        that:
+          - p19_observed.schema == 1
+          - p19_observed.profile == (p19_micro_profile | default('training'))

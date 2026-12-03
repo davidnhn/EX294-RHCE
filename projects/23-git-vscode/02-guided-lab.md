@@ -1,5 +1,11 @@
 # TP · Git, VS Code et conteneur de développement
 
+## Distinguer récupéré, indexé et publié
+
+Dans le clone temporaire du TP, indexez le play valide. Ajoutez ensuite un commentaire au fichier, sans réindexer, et comparez `git diff` et `git diff --cached`. Prédisez le contenu que le deuxième clone verra après le push. Vérifiez avec `git show HEAD:CHEMIN` et le SHA retourné par `git ls-remote`.
+
+## Publier depuis l’éditeur et utiliser Dev Containers
+
 Depuis la racine du dépôt sur le contrôleur, préparez un remote bare local et un clone d’exercice ouvert dans VS Code. Travaillez avec la trame dans une branche d’exercice.
 
 1. Sur control, créez un remote bare et clonez-le comme au projet 02. Ouvrez le clone dans VS Code via Remote SSH. Créez une branche `practice/vscode` et un playbook à partir de la trame du projet 23.

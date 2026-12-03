@@ -1,5 +1,11 @@
 # TP · Ansible Vault et protection des traces
 
+## Faire tourner le consommateur après un rekey
+
+Créez `work=$(mktemp -d)`. Lancez `ansible-vault create --vault-id train@prompt "$work/exercise.yml"` et saisissez une clé `sample` avec une valeur synthétique. Lancez `ansible-playbook -i localhost, projects/21-ansible-vault/micro-labs/playbook.yml -e "p21_micro_dir=$work" --vault-id train@prompt --diff`. Faites un `rekey` du fichier d’exercice avec une nouvelle identité et réexécutez le play avec celle-ci. Attendez la même empreinte (sans affichage), le mode `0600` et `changed=0`.
+
+## Vault sur la VM préparée
+
 Depuis la racine du dépôt sur le contrôleur, préparez `.lab/21` avec des permissions privées et un fichier Vault créé localement. Travaillez avec la trame dans une branche d’exercice.
 
 1. Créez le dossier `install -d -m 0700 .lab/21`. Lancez `ansible-vault create --vault-id train@prompt .lab/21/secret.yml` et entrez dans l’éditeur une clé YAML `p21_secret` contenant une valeur synthétique d’au moins 20 caractères. Ne passez cette valeur ni mot de passe sur la ligne de commande.

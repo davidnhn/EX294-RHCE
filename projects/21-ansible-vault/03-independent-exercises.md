@@ -1,5 +1,14 @@
 # Exercices autonomes
 
+## S · Écrire un consommateur de données Vault depuis un play vide
+
+Travaillez dans un dossier temporaire fermé. Chiffrez un YAML contenant une donnée synthétique. Sur localhost sans élévation, créez un fichier consommé en mode `0600` et prouvez l’identité du texte sans l’imprimer. La trace en `--diff` doit rester exempte de la valeur. Exigez `changed=0` après une rotation du mot de passe du Vault.
+
+1. Tracez la source YAML, le résultat de la tâche et le texte du consommateur comme trois surfaces séparées.
+2. Comparez des propriétés lisibles et une empreinte calculée à partir des octets exacts.
+
+[Correction séparée](solution/revision.md#construction-s)
+
 ## E1 · Chiffrer une valeur
 
 Utilisez `ansible-vault encrypt_string --vault-id train@prompt --stdin-name p21_secret` pour une valeur synthétique saisie sur stdin. Remplacez le fichier de test par le YAML obtenu et rejouez.

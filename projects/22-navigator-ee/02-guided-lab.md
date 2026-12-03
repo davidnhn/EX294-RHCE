@@ -1,5 +1,11 @@
 # TP · Navigator et Execution Environments
 
+## Identifier le runtime sans dépendre d’un moteur OCI
+
+Avec la configuration native de la racine, prédisez le Python affiché. Lancez `ansible-navigator settings --effective -m stdout` puis `ansible-navigator run projects/22-navigator-ee/solution/site.yml -m stdout -i localhost,`. Lisez aussi `ansible-navigator doc ansible.builtin.copy -m stdout`. Quand l’image du TP est disponible, répétez les mêmes observations avec l’EE activé et relevez le chemin et l’identifiant d’image.
+
+## Exécuter dans l’image du parcours
+
 Depuis la racine du dépôt sur le contrôleur, préparez l’image d’exercice construite à partir d’UBI 9 et la configuration dédiée. Travaillez avec la trame dans une branche d’exercice.
 
 1. Installez Podman avec les paquets du système sur control. Exécutez `bash projects/22-navigator-ee/solution/build-ee.sh`. Relevez les identifiants sous `.lab/22/` et ajoutez `podman save` à votre préparation hors ligne si nécessaire.

@@ -1,5 +1,11 @@
 # TP · Infrastructure multi-serveurs
 
+## Prédire les dépendances avant les écritures
+
+Depuis `03-ready`, tracez trois preuves et l’hôte qui les produit. Par exemple une requête du contrôleur vers le portail, une lecture NFS côté web et un état du timer sur infrastructure. Comparez votre ordre au résultat de `ansible-playbook projects/24-enterprise-infrastructure/solution/site.yml --list-hosts`, puis `--list-tasks`. Reconstituez quelle preuve manquerait si l’on sautait le play serveur NFS.
+
+## Reconstruction sur les VM
+
 Depuis la racine du dépôt sur le contrôleur, préparez un clone propre sur control, la clé de pratique et un snapshot des nœuds gérés. Travaillez avec la trame dans une branche d’exercice.
 
 1. Partez de 03-ready. Lancez `ansible-playbook --list-hosts` puis `--list-tasks` sur le point d’entrée. Identifiez l’ordre des prérequis, de NFS serveur vers clients et de configuration avant validation.
