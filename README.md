@@ -12,7 +12,7 @@ La réussite d’EX294 confère le titre **Red Hat Certified Advanced System Adm
 4. Préparez l’accès aux nœuds avec le [projet 03](projects/03-ssh-bootstrap/README.md).
 5. Déployez et vérifiez votre premier service avec le [projet 04](projects/04-yaml-first-playbooks/README.md).
 
-Les projets 04 à 06 proposent un micro-TP local avant le TP sur VM, puis des exercices avec indices et corrections séparées. Suivez le [modèle de cours](docs/pedagogy.md) pour passer du premier playbook aux variables, aux boucles et aux conditions.
+Chaque projet propose des objectifs mesurables, une construction autonome avec indices et une fiche de révision dont les réponses sont séparées. Consultez le [modèle de cours et la couverture des 25 projets](docs/pedagogy.md) pour choisir une séance locale ou un TP sur VM.
 
 Les 25 projets sont accessibles depuis la [feuille de route](ROADMAP.md). Les [cinq examens blancs](exams/README.md) comprennent des énoncés séparés, un correcteur par état observable et un barème de 300 points. La [matrice](EXAM-OBJECTIVES.md) relie les objectifs publics aux exercices et aux vérifications. Le [suivi personnel](PROGRESS.md) permet de noter les acquis et les points à retravailler.
 

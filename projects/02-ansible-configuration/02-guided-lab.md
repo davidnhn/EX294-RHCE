@@ -4,6 +4,8 @@
 
 Prédisez le résultat des motifs `managed`, `managed:&webservers` puis `managed:&webservers:!web02`. Depuis la racine, ajoutez chaque motif entre guillemets à `ansible -i inventories/lab/hosts.yml MOTIF --list-hosts`. Exécutez le même contrôle avec l’inventaire INI, puis trouvez la source de configuration avec `ansible --version`.
 
+## Configurer le clone et Navigator
+
 1. Dans VS Code connecté à `control`, ouvrez la racine du clone et installez l’extension Ansible côté distant. Activez le venv dans le terminal intégré. Ouvrez `ansible.cfg`, `ansible-navigator.yml` et `inventories/lab/hosts.yml`.
 
    ```bash

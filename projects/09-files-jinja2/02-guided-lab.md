@@ -4,6 +4,8 @@
 
 Créez `work=$(mktemp -d)` et lancez `ansible-playbook -i localhost, projects/09-files-jinja2/micro-labs/playbook.yml -e "p09_micro_dir=$work"`. Lisez le catalogue et le fichier hérité. Seul `alpha` figure dans le catalogue. Le fichier hérité conserve `preserve=operator`, change `feature` et reçoit un bloc marqué. Rejouez avec le même dossier puis, dans une copie, rendez `beta` actif et prédisez quel fichier change.
 
+## TP sur VM
+
 Depuis la racine du dépôt sur le contrôleur, préparez le modèle, le fichier hérité et un répertoire local pour les collectes. Travaillez avec la trame dans une branche d’exercice.
 
 1. Créez un template qui inscrit `node` et un enregistrement par hôte web. Faites apparaître une ligne de rôle conditionnelle.

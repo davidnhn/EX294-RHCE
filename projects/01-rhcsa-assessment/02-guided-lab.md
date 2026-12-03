@@ -4,6 +4,8 @@
 
 Sous Linux ou WSL, créez un fichier temporaire avec les deux lignes du TP ci-dessous. Prédisez le comportement d’une recherche de `active` sans ancre et d’un test de colonne exacte. Lancez `bash projects/01-rhcsa-assessment/tests/check-report.sh projects/01-rhcsa-assessment/solution/report.sh /chemin/du/fichier`. Lisez aussi le résultat du script sans argument et son code. Les stations à privilèges continuent sur `infra01`.
 
+## Stations sur VM
+
 1. Sur `infra01`, confirmez avec `cat /etc/ex294-lab-id` que vous disposez de la bonne VM. Installez avant la séance les outils de diagnostic disponibles via les dépôts de la distribution. Relevez les NVR des paquets utilisés et séparez l’installation de la séance notée.
 
    ```bash

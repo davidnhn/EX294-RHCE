@@ -4,6 +4,8 @@
 
 Sous WSL, lancez `python3 projects/15-storage-lvm/tests/check-preflight.py` dans le venv du parcours. Prédisez le traitement de `2g` et `2gb` avant de lire les assertions. Les autres cas portent sur les données simulées du script `inspect_disk.py`. Sur la VM, tracez le disque réservé jusqu’au montage avec le protocole ci-dessous et gardez le relevé de référence.
 
+## TP sur VM
+
 Depuis la racine du dépôt sur le contrôleur, préparez le lien stable du disque dédié, son relevé de console et un snapshot de retour. Travaillez avec la trame dans une branche d’exercice.
 
 1. Sur la console, recoupez `lsblk -o NAME,PATH,SIZE,TYPE,FSTYPE,MOUNTPOINTS,SERIAL`, `findmnt -no SOURCE /`, le port SATA et `ls -l /dev/disk/by-id`. Examinez `wipefs --no-act` et les PV présents. Gardez une copie du relevé. Remplacez `LIEN_DU_DISQUE` par le lien vérifié.

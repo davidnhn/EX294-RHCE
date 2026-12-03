@@ -4,6 +4,8 @@
 
 Créez un dossier avec `work=$(mktemp -d)`. Exécutez deux fois `ansible-playbook -i localhost, projects/08-handlers-services/micro-labs/playbook.yml -e "p08_micro_dir=$work"`. Prédisez le nombre de lignes `RUNNING HANDLER`. Lisez `"$work/applied.txt"`, puis relancez avec `-e p08_micro_header=maintenance`. Attendez un seul traitement pour la transition et `maintenance` dans le fichier.
 
+## TP sur VM
+
 Depuis la racine du dépôt sur le contrôleur, préparez Apache et une page qui retourne HTTP 200. Travaillez avec la trame dans une branche d’exercice.
 
 1. Depuis web01, vérifiez `httpd -M` et la présence de `headers_module`. Relevez les en-têtes existants avec `curl -I`.

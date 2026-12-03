@@ -4,6 +4,8 @@
 
 Sur la VM préparée, relevez `ss -ltn`, la zone de l’interface privée, puis la réponse des deux requêtes `--query-port`. Comparez `getenforce` et `matchpathcon -V /srv/ex294-14/index.html`. Depuis `control`, lisez `http://192.168.56.11:18094/`. Sur papier, expliquez le résultat attendu si la règle n’existe qu’en permanent avant rechargement.
 
+## TP sur VM
+
 Depuis la racine du dépôt sur le contrôleur, préparez le port libre 18094, la zone internal et le chemin /srv/ex294-14. Travaillez avec la trame dans une branche d’exercice.
 
 1. Vérifiez `getenforce`, la zone de l’interface privée et les ports écoutés. Déclarez le contenu du site sous `/srv` avec une règle `sefcontext`, puis appliquez le contexte.

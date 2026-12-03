@@ -2,7 +2,7 @@
 
 ## Construction S
 
-Après le garde du laboratoire, utilisez `ansible.builtin.uri` avec `url: http://127.0.0.1/`, `headers: {Host: app.ex294.test}`, `status_code: 200`, `use_proxy: false` et `return_content: true`. Enregistrez le retour et exigez l’alias dans `content`. Lisez `systemctl is-active ex294-http-check.service` et `systemctl is-enabled ex294-http-check.service` dans deux tâches `command` à `changed_when: false`. Comparez avec curl dans la console et le [vérificateur](../tests/verify.yml).
+Après le garde du laboratoire, utilisez `ansible.builtin.uri` avec `url: http://127.0.0.1/`, `headers: {Host: app.ex294.test}`, `status_code: 200`, `use_proxy: false` et `return_content: true`. Enregistrez le retour et exigez `('Projet 13 ' ~ inventory_hostname) in result.content` si le résultat est enregistré sous `result`. Lisez `systemctl is-active ex294-http-check.service` et `systemctl is-enabled ex294-http-check.service` dans deux tâches `command` à `changed_when: false`. Comparez avec curl dans la console et le [vérificateur](../tests/verify.yml).
 
 [Revenir aux exercices](../03-independent-exercises.md)
 

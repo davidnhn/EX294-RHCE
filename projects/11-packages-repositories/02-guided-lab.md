@@ -4,6 +4,8 @@
 
 Sur `infra01` préparée, relevez `dnf repolist --enabled` et `rpm -q tree` avant le TP. Après le déploiement, retrouvez `ex294-lab` et le NVR installé avec `rpm -q --qf '%{NAME}-%{VERSION}-%{RELEASE}\n' tree`. Expliquez un cas où une version est disponible mais la demande ne change aucun paquet.
 
+## TP sur VM
+
 Depuis la racine du dépôt sur le contrôleur, préparez `.lab/rpmrepo/` avec repodata, les RPM et key.asc. Travaillez avec la trame dans une branche d’exercice.
 
 1. Créez `.lab/rpmrepo/`. Téléchargez `tree` (ou un RPM de test signé) et les dépendances nécessaires du dépôt natif. Par exemple, utilisez `dnf download --resolve --alldeps --destdir .lab/rpmrepo tree` avec le plugin download. Préparez `repodata` avec `createrepo_c .lab/rpmrepo`.
