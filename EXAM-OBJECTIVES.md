@@ -8,6 +8,8 @@ Les [scénarios D du lot 3](docs/scenarios.md) ajoutent des déploiements autono
 
 Les exercices R des projets 22 et 23 ajoutent des preuves par runtime. Le statut `Fourni` concerne l’exercice. La construction OCI, l’ouverture du Dev Container et le déploiement sur VM ont chacun leur niveau de preuve dans le [journal](docs/validation.md).
 
+Les [rubriques des cinq examens](exams/README.md) relient les sous-critères pondérés aux objectifs et aux projets de révision. L’[audit de correction](docs/grader-audit.md) distingue l’état observable, le reboot attesté et la reconstruction par les livrables.
+
 Le [guide hors ligne](docs/offline.md) fournit dix recherches chronométrées, des corrections séparées et les conditions de pratique pour une simulation. Les ressources autorisées lors d’une session EX294 sont déterminées par les consignes officielles.
 
 ## EX294
@@ -72,8 +74,8 @@ Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX
 | EX294-ADM-USERS | Automatiser utilisateurs et groupes | HIGH | 00 | 03 TP; 12 D | ansible.builtin.user, group | getent, id et sudo | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CONTENT-TEMPLATE | Produire une configuration à partir d’un template | HIGH | 00, 02–03 | 09 E2 et D; 13 D | ansible.builtin.template | configuration variable, syntaxe native valide | Seul, documentation locale | [EX294] | Fourni |
 | EX294-CONTENT-VAULT | Protéger les données utilisées par un playbook | HIGH | 00, 02–03 | 21 E1–E3; 12 D | ansible-vault, --vault-id, no_log | exécution avec secret chiffré et logs propres | Seul, documentation locale | [EX294] | Fourni |
-| EX294-REBOOT | Faire persister l’état demandé | HIGH | 00, 02–03 | 04 Défi; 13–18 D; 24 D | reboot, systemctl, findmnt | nouvel ID de boot et mêmes preuves | Seul, documentation locale | [EX294] | Fourni |
-| EX294-REPLAY | Reconstruire sur une base fraîche | HIGH | 00, 02–03 | 04 Défi; 24 D; examens | snapshot et playbooks | restauration, rejeu intégral et récapitulatifs complets par hôte | Seul, documentation locale | [EX294] | Fourni |
+| EX294-REBOOT | Faire persister l’état demandé | HIGH | 00, 02–03 | 04 Défi, 13–18 D, 24 D et examens | reboot, boot_id, systemctl, findmnt | nouvel ID de boot pour chaque VM et contrôle après reboot | Seul, documentation locale | [EX294] | Fourni |
+| EX294-REPLAY | Reconstruire sur une base fraîche | HIGH | 00, 02–03 | 04 Défi, 24 D et examens | relevé opérateur, snapshot, playbooks | base attestée et comparaison des résultats de la soumission scellée | Seul, documentation locale | [EX294] | Fourni |
 
 ## EX200 RHEL 10
 

@@ -14,7 +14,7 @@ Remettez en service HTTP sur 18094 et les deux web. La page affiche `Projet 14 A
 
 ### 2 · NFS intermittent
 
-Les deux clients doivent résoudre `nfs.ex294.test` et lire `catalog.txt` via `/mnt/ex294-nfs` et `/srv/ex294-automount/catalog`. Le montage fixe est déclaré et persiste après reboot.
+Les deux clients doivent résoudre `nfs.ex294.test` vers l’adresse privée d’infra01 et lire `catalog.txt` via `/mnt/ex294-nfs` et `/srv/ex294-automount/catalog`. Le montage fixe est déclaré et persiste après reboot. Conservez l’export limité en lecture seule avec `root_squash` et autofs actif et activé.
 
 ### 3 · Archive désynchronisée
 
@@ -32,11 +32,12 @@ Sur tous les nœuds, réappliquez `vm.swappiness=20` et assurez l’état actif 
 
 | Compétence | Critère | Points |
 | --- | --- | ---: |
-| 05-A | Accès HTTP restauré sur le port dédié | 55 |
-| 05-B | Règles et étiquettes persistantes | 55 |
-| 05-C | Résolution et accès NFS restaurés | 60 |
+| 05-A | Accès HTTP restauré sur le port dédié | 45 |
+| 05-B | Règles et étiquettes persistantes | 50 |
+| 05-C | Résolution et accès NFS restaurés | 55 |
 | 05-D | Sauvegarde restaurable et planifiée | 55 |
-| 05-E | Délégation ciblée rétablie | 45 |
+| 05-E | Délégation ciblée rétablie | 40 |
 | 05-F | Socle cohérent après redémarrage | 30 |
+| 05-G | Convergence et reconstruction | 25 |
 
-Vérifiez depuis control avec `python3 exams/grade.py 05`. Conservez les preuves avant et après redémarrage puis après rejeu sur une base restaurée. [Protocole](../README.md) · [Restauration](reset/README.md).
+Rendez le point d’entrée et la trace des symptômes, observations, causes et réparations. Le contrôle sudo comprend une opération positive et une interrogation d’autorisation qui doit échouer. La reconstruction repart du snapshot dégradé. [Protocole](../../docs/grader.md) · [Restauration](reset/README.md)

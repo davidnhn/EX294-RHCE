@@ -10,9 +10,11 @@
       # Chaque liste argv est passée directement, sans shell ni expansion de variables.
       # Un retour non nul est une observation. Le correcteur décide s'il est attendu.
       ansible.builtin.command:
-        argv: "{{ item.argv }}"
+        argv: "{{ ['/usr/bin/timeout', '--kill-after=2s', '12s'] + item.argv }}"
         expand_argument_vars: false
-      loop: "{{ grader_probes | selectattr('hosts', 'contains', inventory_hostname) | list }}"
+      loop: >-
+        {{ grader_probes | selectattr('hosts', 'contains', inventory_hostname)
+        | rejectattr('script', 'defined') | list }}
       become: "{{ item.privileged | default(false) | bool }}"
       register: grader_observations
       changed_when: false
@@ -21,10 +23,27 @@
       environment:
         LC_ALL: C
 
+    - name: Mesurer les états qui demandent un contrôle natif composé
+      # Ces chemins viennent exclusivement du catalogue du correcteur.
+      ansible.builtin.script:
+        cmd: "{{ ([item.script] + item.argv) | map('quote') | join(' ') }}"
+        executable: /usr/bin/python3
+      loop: >-
+        {{ grader_probes | selectattr('hosts', 'contains', inventory_hostname)
+        | selectattr('script', 'defined') | list }}
+      become: "{{ item.privileged | bool }}"
+      register: grader_scripts
+      changed_when: false
+      failed_when: false
+      no_log: true
+      timeout: 20
+      environment:
+        LC_ALL: C
+
     - name: Conserver les preuves dans un dossier temporaire du contrôleur
       ansible.builtin.template:
         src: observations.json.j2
-        dest: "{{ grader_directory }}/{{ inventory_hostname }}.json"
+        dest: "{{ grader_directory }}/{{ inventory_hostname }}.observation.json"
         mode: '0600'
       delegate_to: localhost
       become: false

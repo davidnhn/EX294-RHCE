@@ -9,4 +9,6 @@ ansible-playbook exams/exam-02/solution/site.yml
 python3 exams/grade.py 02
 ```
 
-Utilisez un deuxième passage et comparez changed. Vérifiez le score après redémarrage, puis à nouveau après reconstruction à partir du snapshot de départ.
+Séparez l’observation des deux propriétés systemd, la réponse depuis le pair privé et la preuve d’une archive produite au déclenchement du timer. La forme de la commande cron peut varier tout en conservant la périodicité et l’action.
+
+La commande `grade.py` ci-dessus mesure la phase initiale. La note finale se calcule après convergence, reboot attesté et reconstruction. Suivez le [guide du correcteur](../../../docs/grader.md) et comparez les sous-critères après soumission.

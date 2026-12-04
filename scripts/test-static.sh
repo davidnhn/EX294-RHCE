@@ -20,6 +20,7 @@ while IFS= read -r -d '' script; do
     bash -n "$script"
 done < <(find projects scripts exams -type f -name '*.sh' -print0)
 python3 -m unittest discover -s exams/tests
+python3 exams/tests/check-probe.py
 python3 -m unittest discover -s scripts/tests
 python3 -m unittest discover -s projects/15-storage-lvm/tests
 python3 projects/15-storage-lvm/tests/check-preflight.py

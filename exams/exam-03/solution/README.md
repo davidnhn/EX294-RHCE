@@ -9,4 +9,6 @@ ansible-playbook exams/exam-03/solution/site.yml -e p15_confirm=true -e p15_disk
 python3 exams/grade.py 03
 ```
 
-Utilisez un deuxième passage et comparez changed. Vérifiez le score après redémarrage, puis à nouveau après reconstruction à partir du snapshot de départ.
+Fournissez au correcteur le lien stable du disque réservé dans un fichier de preuve séparé. Contrôlez le montage XFS avant de conclure sur le témoin. Relevez l’export côté serveur en plus des deux lectures côté client.
+
+La commande `grade.py` ci-dessus mesure la phase initiale. La note finale se calcule après convergence, reboot attesté et reconstruction. Suivez le [guide du correcteur](../../../docs/grader.md) et comparez les sous-critères après soumission.

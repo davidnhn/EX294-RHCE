@@ -164,3 +164,16 @@ Docker `inspect` a relevé les six montages de chacune des six invocations du [c
 | Sous-dossier d’artefacts Navigator | `/runner/artifacts` | Écriture |
 
 La liste des sources inspectées excluait le checkout original et ses parents, les dossiers `.ssh` et le fichier de clé synthétique. Le socket permet à l’EE de demander des signatures à l’agent. Le test [SSH synthétique](../projects/22-navigator-ee/solution/check-ee-ssh.sh) a démarré OpenSSH sur `127.0.0.1:2222` dans un espace réseau Docker sans interface externe, partagé avec le client. Il a constaté `ex294` avec la clé chargée, `Host key verification failed` avec une mauvaise clé d’hôte et `Permission denied (publickey)` sans agent.
+
+## Lot 6 · Fiabilité du correcteur
+
+Essais du 4 décembre 2026 sous WSL Ubuntu 24.04, Python 3.12 et Ansible Core 2.16.15. Le [guide](grader.md) décrit le protocole et l’[audit](grader-audit.md) précise les preuves de chaque exigence.
+
+| État | Périmètre effectivement exercé |
+| --- | --- |
+| **STATIC_VALIDATED** | Validation stricte des cinq rubriques sur 300 points et des références aux 120 objectifs. La suite comprend le lint, les contrôles Ansible existants, les régressions LVM/NFS et les trois commandes Navigator natives. |
+| **LOCAL_VALIDATED** | Les cinq rubriques donnent 300/300 sur observations synthétiques complètes et 0/300 si tous les critères évaluables échouent. Tests de mutations par composant, de cycles, d’incompatibilité de preuves et de revue des livrables. Ansible a exécuté les véritables tâches de collecte sur une fixture temporaire avec une commande réussie, un échec natif, un délai et un script local. Le secret synthétique est absent des traces. Un inventaire partiel a produit `BLOCKED` et `score: null` sans connexion aux VM. |
+| **OFFLINE_VALIDATED** | Le bundle du lot 5 reste vérifiable. Nouveau manifeste de schéma 2 préparé avec SHA Git et état `dirty`. Dans un espace WSL isolé sans interface externe, le lot relocalisé s’installe et l’ensemble des distributions est comparé au verrou. Sans Jinja2, le bundle et ses empreintes cohérentes passent la vérification d’intégrité, puis `pip check` refuse l’installation. Une modification de métadonnée Galaxy avec archive et manifeste cohérents exige `ansible.posix >=2.0.0,<3.0.0` malgré la présence de `1.6.2`. La vérification refuse cette contrainte avant création de la destination. |
+| **BLOCKED** | `VM_VALIDATED` attend les cibles RHEL 10 et les snapshots du laboratoire. Le reboot par alias, la convergence des livrables, les diagnostics réels SSH/sudo, les sources et dimensions LVM, NFS, les services, le pare-feu, SELinux, le dépôt RPM et les opérations de reconstruction restent à exécuter sur ces VM. La recette OpenSSH synthétique reprend le NEVRA mesuré au lot 5. |
+
+Parmi les mutations, le témoin correct sur un mauvais XFS aboutit à 276/300 et ses points dépendants sont explicitement écartés. Le swap actif absent de fstab donne 292/300, le sudo trop permissif 287/300 et le sysctl actif sans configuration persistante 294/300. Une preuve de reboot absente ou identique, un hôte inaccessible et une sonde manquante laissent la note indéfinie. Le rejeu sur des observations de reconstruction divergentes retire les points de reconstruction.

@@ -9,4 +9,6 @@ ansible-playbook exams/exam-01/solution/site.yml
 python3 exams/grade.py 01
 ```
 
-Utilisez un deuxième passage et comparez changed. Vérifiez le score après redémarrage, puis à nouveau après reconstruction à partir du snapshot de départ.
+Démontrer aussi le lancement du même point d’entrée avec Navigator et la provenance du paquet. Sur une copie jetable, variez un groupe de l’inventaire et vérifiez que le catalogue reflète cette variation.
+
+La commande `grade.py` ci-dessus mesure la phase initiale. La note finale se calcule après convergence, reboot attesté et reconstruction. Suivez le [guide du correcteur](../../../docs/grader.md) et comparez les sous-critères après soumission.

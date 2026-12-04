@@ -18,11 +18,11 @@
     - name: Vérifier l’identité de laboratoire
       ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
   tasks:
-    - name: Exiger que la donnée aboutisse au montage XFS
-      ansible.builtin.command: findmnt -rn -o FSTYPE --mountpoint /srv/ex294-data
-      register: exam03_mount
+    - name: Exiger la source et la géométrie XFS avant de publier le témoin
+      ansible.builtin.script:
+        cmd: ../../../projects/15-storage-lvm/solution/files/inspect_disk.py verify-filesystem lv_data 3g
+        executable: /usr/bin/python3
       changed_when: false
-      failed_when: exam03_mount.rc != 0 or exam03_mount.stdout != 'xfs'
     - name: Publier un fichier d’exercice
       ansible.builtin.copy:
         dest: /srv/ex294-data/mediatheque.txt

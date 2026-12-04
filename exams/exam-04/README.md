@@ -37,10 +37,11 @@ Autorisez `http` dans internal au runtime et en permanent, et maintenez SELinux 
 | Compétence | Critère | Points |
 | --- | --- | ---: |
 | 04-A | Identité et socle du portail | 40 |
-| 04-B | Rôles et inventaire de services | 45 |
+| 04-B | Rôles et inventaire de services | 40 |
 | 04-C | Collection locale et réglage livré | 40 |
-| 04-D | Secret protégé et livré | 65 |
-| 04-E | Vhost et unité de contrôle | 65 |
-| 04-F | Filtrage réseau et contrôle d’accès | 45 |
+| 04-D | Secret protégé et livré | 60 |
+| 04-E | Vhost et unité de contrôle | 55 |
+| 04-F | Filtrage réseau et contrôle d’accès | 40 |
+| 04-G | Convergence et reconstruction | 25 |
 
-Vérifiez depuis control avec `python3 exams/grade.py 04 --proof .lab/exam04-proof.json`. Conservez les preuves avant et après redémarrage puis après rejeu sur une base restaurée. [Protocole](../README.md) · [Restauration](reset/README.md).
+Rendez le point d’entrée, le rôle, l’invocation de la collection fournie et l’entrée Vault chiffrée requise pour le rejeu. L’opérateur garde l’empreinte et le moyen d’ouverture séparés. Il vérifie la consommation de l’entrée Vault et la confidentialité du rapport et des sorties avec `--diff`. [Protocole](../../docs/grader.md) · [Restauration](reset/README.md)

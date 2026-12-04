@@ -1,281 +1,105 @@
 {
+  "schema": 2,
+  "exam": "01",
   "title": "Examen 01 · Fondamentaux d’un atelier",
   "minutes": 90,
+  "hosts": ["web01","web02","infra01"],
+  "probes": {
+    "id-web01": {"label":"Identité rendue","hosts":["web01"],"argv":["cat","/var/tmp/ex294-exam01/inventory-id"],"expect":{"stdout":"web01"}},
+    "id-web02": {"label":"Identité rendue","hosts":["web02"],"argv":["cat","/var/tmp/ex294-exam01/inventory-id"],"expect":{"stdout":"web02"}},
+    "id-infra01": {"label":"Identité rendue","hosts":["infra01"],"argv":["cat","/var/tmp/ex294-exam01/inventory-id"],"expect":{"stdout":"infra01"}},
+    "front": {"label":"Profil front","hosts":["web01","web02"],"argv":["cat","/var/tmp/ex294-exam01/profile"],"expect":{"stdout":"profile=front"}},
+    "infra": {"label":"Profil infra","hosts":["infra01"],"argv":["cat","/var/tmp/ex294-exam01/profile"],"expect":{"stdout":"profile=infra"}},
+    "launch-web01": {"label":"Lanceur web","hosts":["web01"],"argv":["cat","/var/tmp/ex294-exam01/launch.txt"],"expect":{"stdout":"Atelier EX294 web01"}},
+    "launch-web02": {"label":"Lanceur web","hosts":["web02"],"argv":["cat","/var/tmp/ex294-exam01/launch.txt"],"expect":{"stdout":"Atelier EX294 web02"}},
+    "launch-attr": {"label":"Fichier régulier root:root 0644","hosts":["web01","web02"],"argv":["stat","-c","%U:%G %a %F","/var/tmp/ex294-exam01/launch.txt"],"expect":{"regex":"root:root 644 regular(?: empty)? file"}},
+    "launch-absent": {"label":"Aucun lanceur sur infra01","hosts":["infra01"],"argv":["test","!","-e","/var/tmp/ex294-exam01/launch.txt"],"expect":{}},
+    "launch-no-link": {"label":"Aucun lien résiduel sur infra01","hosts":["infra01"],"argv":["test","!","-L","/var/tmp/ex294-exam01/launch.txt"],"expect":{}},
+    "targets": {"label":"Catalogue exact dans l’ordre","hosts":["infra01"],"argv":["cat","/var/tmp/ex294-exam01/targets"],"expect":{"stdout":"web01\nweb02"}},
+    "tree-rpm": {"label":"tree installé, version et architecture présentes","hosts":["infra01"],"argv":["rpm","-q","--qf","%{NAME} %{EVR} %{ARCH}","tree"],"expect":{"regex":"tree [^\\s]+ [a-z0-9_]+"}},
+    "httpd-rpm": {"label":"httpd installé, version et architecture présentes","hosts":["web01","web02"],"argv":["rpm","-q","--qf","%{NAME} %{EVR} %{ARCH}","httpd"],"expect":{"regex":"httpd [^\\s]+ [a-z0-9_]+"}},
+    "httpd-active": {"label":"httpd actif","hosts":["web01","web02"],"argv":["systemctl","is-active","httpd"],"expect":{"stdout":"active"}},
+    "httpd-enabled": {"label":"httpd activé au démarrage","hosts":["web01","web02"],"argv":["systemctl","is-enabled","httpd"],"expect":{"stdout":"enabled"}},
+    "http-listener": {"label":"L’écoute appartient à httpd","hosts":["web01","web02"],"argv":["listener","80"],"expect":{},"script":"native","privileged":true},
+    "http-config": {"label":"Configuration Apache syntaxiquement valide","hosts":["web01","web02"],"argv":["httpd","-t"],"expect":{},"privileged":true},
+    "http-web01": {"label":"Réponse locale attendue","hosts":["web01"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://127.0.0.1:80/ex294-exam01.txt"],"expect":{"stdout":"Atelier EX294 web01"}},
+    "http-web02": {"label":"Réponse locale attendue","hosts":["web02"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://127.0.0.1:80/ex294-exam01.txt"],"expect":{"stdout":"Atelier EX294 web02"}}
+  },
   "criteria": [
     {
       "id": "01-A",
       "title": "Inventaire et identité des trois nœuds",
-      "points": 50,
-      "objectives": [
-        "EX294-CORE-INV",
-        "EX294-CONF-GROUP"
-      ],
-      "probes": [
-        {
-          "label": "Identité rendue",
-          "hosts": [
-            "web01"
-          ],
-          "argv": [
-            "cat",
-            "/var/tmp/ex294-exam01/inventory-id"
-          ],
-          "expect": {
-            "stdout": "web01"
-          }
-        },
-        {
-          "label": "Identité rendue",
-          "hosts": [
-            "web02"
-          ],
-          "argv": [
-            "cat",
-            "/var/tmp/ex294-exam01/inventory-id"
-          ],
-          "expect": {
-            "stdout": "web02"
-          }
-        },
-        {
-          "label": "Identité rendue",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "cat",
-            "/var/tmp/ex294-exam01/inventory-id"
-          ],
-          "expect": {
-            "stdout": "infra01"
-          }
-        }
+      "objectives": ["EX294-CORE-INV","EX294-CONF-GROUP"],
+      "projects": ["02-ansible-configuration","05-variables-facts"],
+      "components": [
+        {"id":"id-web01","title":"Marqueur de web01","points":10,"checks":["id-web01"]},
+        {"id":"id-web02","title":"Marqueur de web02","points":10,"checks":["id-web02"]},
+        {"id":"id-infra01","title":"Marqueur de infra01","points":10,"checks":["id-infra01"]},
+        {"id":"inventory","title":"Inventaire statique testé dans le laboratoire","points":20,"review":"inventory"}
       ]
     },
     {
       "id": "01-B",
       "title": "Variables et conditions de groupe",
-      "points": 50,
-      "objectives": [
-        "EX294-CORE-VARS",
-        "EX294-CORE-COND"
-      ],
-      "probes": [
-        {
-          "label": "Profil web",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "cat",
-            "/var/tmp/ex294-exam01/profile"
-          ],
-          "expect": {
-            "stdout": "profile=front"
-          }
-        },
-        {
-          "label": "Profil infrastructure",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "cat",
-            "/var/tmp/ex294-exam01/profile"
-          ],
-          "expect": {
-            "stdout": "profile=infra"
-          }
-        }
+      "objectives": ["EX294-CORE-VARS","EX294-CORE-COND"],
+      "projects": ["05-variables-facts","06-loops-conditionals"],
+      "components": [
+        {"id":"front","title":"Sélection web","points":25,"checks":["front"]},
+        {"id":"infra","title":"Sélection infrastructure","points":25,"checks":["infra"]}
       ]
     },
     {
       "id": "01-C",
       "title": "Diffusion de fichier avec attributs",
-      "points": 50,
-      "objectives": [
-        "EX294-NODE-FILE",
-        "EX294-ADM-FILES"
-      ],
-      "probes": [
-        {
-          "label": "Lanceur web",
-          "hosts": [
-            "web01"
-          ],
-          "argv": [
-            "cat",
-            "/var/tmp/ex294-exam01/launch.txt"
-          ],
-          "expect": {
-            "stdout": "Atelier EX294 web01"
-          }
-        },
-        {
-          "label": "Lanceur web",
-          "hosts": [
-            "web02"
-          ],
-          "argv": [
-            "cat",
-            "/var/tmp/ex294-exam01/launch.txt"
-          ],
-          "expect": {
-            "stdout": "Atelier EX294 web02"
-          }
-        },
-        {
-          "label": "Propriétaire et mode",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "stat",
-            "-c",
-            "%U:%G %a",
-            "/var/tmp/ex294-exam01/launch.txt"
-          ],
-          "expect": {
-            "stdout": "root:root 644"
-          }
-        },
-        {
-          "label": "Exclusion d’infra01",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "test",
-            "!",
-            "-e",
-            "/var/tmp/ex294-exam01/launch.txt"
-          ],
-          "expect": {}
-        }
+      "objectives": ["EX294-NODE-FILE","EX294-ADM-FILES"],
+      "projects": ["04-yaml-first-playbooks","09-files-jinja2"],
+      "components": [
+        {"id":"launch-text","title":"Textes par cible","points":22,"checks":["launch-web01","launch-web02"]},
+        {"id":"launch-attr","title":"Type, mode et propriétaire","points":18,"checks":["launch-attr"]},
+        {"id":"launch-scope","title":"Exclusion du serveur infra","points":10,"checks":["launch-absent","launch-no-link"]}
       ]
     },
     {
       "id": "01-D",
       "title": "Catalogue des cibles et template",
-      "points": 50,
-      "objectives": [
-        "EX294-CORE-LOOP",
-        "EX294-CONTENT-TEMPLATE"
-      ],
-      "probes": [
-        {
-          "label": "Ordre des alias",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "cat",
-            "/var/tmp/ex294-exam01/targets"
-          ],
-          "expect": {
-            "stdout": "web01\nweb02"
-          }
-        }
+      "objectives": ["EX294-CORE-LOOP","EX294-CONTENT-TEMPLATE"],
+      "projects": ["06-loops-conditionals","09-files-jinja2"],
+      "components": [
+        {"id":"target-file","title":"Ordre et contenu","points":25,"checks":["targets"]},
+        {"id":"group-catalog","title":"Rendu dérivé des groupes","points":15,"review":"group-catalog"}
       ]
     },
     {
       "id": "01-E",
       "title": "Paquet distribué et vérifiable",
-      "points": 50,
-      "objectives": [
-        "EX294-ADM-PKG"
-      ],
-      "probes": [
-        {
-          "label": "Paquet tree installé",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "rpm",
-            "-q",
-            "tree"
-          ],
-          "expect": {
-            "regex": "^tree-"
-          }
-        }
+      "objectives": ["EX294-ADM-PKG"],
+      "projects": ["11-packages-repositories"],
+      "components": [
+        {"id":"tree","title":"Paquet tree identifié","points":25,"checks":["tree-rpm"]},
+        {"id":"rpm-source","title":"Dépôt approuvé et provenance de tree","points":10,"review":"rpm-source"}
       ]
     },
     {
       "id": "01-F",
       "title": "Service web actif, persistant et accessible",
-      "points": 50,
-      "objectives": [
-        "EX294-ADM-SERVICE",
-        "EX294-PLAY-STATE",
-        "EX294-REBOOT"
-      ],
-      "probes": [
-        {
-          "label": "httpd active",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "systemctl",
-            "is-active",
-            "httpd"
-          ],
-          "expect": {
-            "stdout": "active"
-          }
-        },
-        {
-          "label": "httpd enabled",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "systemctl",
-            "is-enabled",
-            "httpd"
-          ],
-          "expect": {
-            "stdout": "enabled"
-          }
-        },
-        {
-          "label": "Page d’atelier",
-          "hosts": [
-            "web01"
-          ],
-          "argv": [
-            "curl",
-            "--max-time",
-            "5",
-            "-fsS",
-            "http://127.0.0.1/ex294-exam01.txt"
-          ],
-          "expect": {
-            "stdout": "Atelier EX294 web01"
-          }
-        },
-        {
-          "label": "Page d’atelier",
-          "hosts": [
-            "web02"
-          ],
-          "argv": [
-            "curl",
-            "--max-time",
-            "5",
-            "-fsS",
-            "http://127.0.0.1/ex294-exam01.txt"
-          ],
-          "expect": {
-            "stdout": "Atelier EX294 web02"
-          }
-        }
+      "objectives": ["EX294-ADM-SERVICE","EX294-PLAY-STATE","EX294-REBOOT","EX294-RUN-TOOLS"],
+      "projects": ["13-web-systemd","22-navigator-ee"],
+      "components": [
+        {"id":"http-active","title":"Configuration Apache et écoute active","points":12,"checks":["httpd-rpm","httpd-active","http-listener","http-config"]},
+        {"id":"http-enabled","title":"Service activé au démarrage","points":10,"checks":["httpd-enabled"]},
+        {"id":"http-body","title":"Réponse de chaque serveur","points":13,"checks":["http-web01","http-web02"]},
+        {"id":"http-reboot","title":"HTTP observé après redémarrage","points":7,"checks":["httpd-active","http-web01","http-web02"],"phase":"reboot","after":["http-body"]},
+        {"id":"navigator","title":"Point d’entrée exécuté avec Navigator","points":8,"review":"navigator"}
+      ]
+    },
+    {
+      "id": "01-G",
+      "title": "Convergence et reconstruction",
+      "objectives": ["EX294-PLAY-STATE","EX294-REPLAY"],
+      "projects": ["24-enterprise-infrastructure"],
+      "components": [
+        {"id":"convergence","title":"Rejeu complet sans modification","points":10,"review":"convergence"},
+        {"id":"reconstruction","title":"Reconstruction depuis la base propre","points":15,"review":"reconstruction"}
       ]
     }
   ]

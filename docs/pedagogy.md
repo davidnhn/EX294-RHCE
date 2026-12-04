@@ -73,7 +73,7 @@ Le lot 5 propose deux séances de [pratique hors ligne](offline.md). En formatio
 
 | Lot | Travail restant selon le programme V2 |
 | --- | --- |
-| 6 et 7 | Renforcer le correcteur et produire les examens supplémentaires prévus. |
+| 7 | Produire les examens supplémentaires et les intégrer aux rubriques du correcteur. |
 | 8 | Étendre les fonctionnalités de la synthèse 24. |
 | 9 | Valider les scénarios sur RHEL 10, harmoniser le dépôt RPM avec le projet 11 et vérifier le verrouillage de la version mineure des VM et des dépôts. |
 

@@ -39,8 +39,9 @@ Installez et activez Apache sur les deux web. La ressource `/ex294-exam01.txt` r
 | 01-A | Inventaire et identité des trois nœuds | 50 |
 | 01-B | Variables et conditions de groupe | 50 |
 | 01-C | Diffusion de fichier avec attributs | 50 |
-| 01-D | Catalogue des cibles et template | 50 |
-| 01-E | Paquet distribué et vérifiable | 50 |
+| 01-D | Catalogue des cibles et rendu dérivé des groupes | 40 |
+| 01-E | Paquet distribué et dépôt approuvé | 35 |
 | 01-F | Service web actif, persistant et accessible | 50 |
+| 01-G | Convergence et reconstruction | 25 |
 
-Vérifiez depuis control avec `python3 exams/grade.py 01`. Conservez les preuves avant et après redémarrage puis après rejeu sur une base restaurée. [Protocole](../README.md) · [Restauration](reset/README.md).
+Rendez le point d’entrée, son inventaire statique et les ressources de rendu nécessaires au rejeu. Le correcteur observe l’état des trois VM. L’opérateur vérifie aussi l’inventaire rendu, l’utilisation de Navigator, le dépôt et l’origine des alias du catalogue. [Protocole](../../docs/grader.md) · [Restauration](reset/README.md)

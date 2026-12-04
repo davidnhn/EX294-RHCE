@@ -204,12 +204,31 @@ def filesystem_bytes(filesystem, target, device):
     return int(count[1]) * int(size[1])
 
 
-def verify(alias, data_size):
+def verify_layout(alias, data_size):
     expected = desired_sizes(data_size)
     reserve(alias, create=False)
     require_pv(alias)
     actual = vg_volumes()
     need(actual == expected, f"tailles LV attendues {expected}, relevées {actual}")
+    return expected
+
+
+def verify_filesystem(name, data_size):
+    target, filesystem = VOLUMES[name]
+    need(filesystem in {"xfs", "ext4"}, "système de fichiers de données inconnu")
+    device = f"/dev/{VG}/{name}"
+    mounts = command("findmnt", "--kernel", "--json", "--list", "--mountpoint", target,
+                     "--output", "SOURCE,FSTYPE,OPTIONS")["filesystems"]
+    need(len(mounts) == 1 and resolved(mounts[0]["source"]) == resolved(device)
+         and mounts[0]["fstype"] == filesystem and "rw" in mounts[0]["options"].split(","),
+         f"source, type ou options du montage actif incorrects pour {target}")
+    expected = desired_sizes(data_size)[name]
+    measured = filesystem_bytes(filesystem, target, device)
+    need(measured == expected, f"taille du FS {target} : {measured} octets au lieu de {expected}")
+
+
+def verify(alias, data_size):
+    verify_layout(alias, data_size)
     fstab = command("findmnt", "--fstab", "--evaluate", "--json", "--list",
                     "--output", "SOURCE,TARGET,FSTYPE,OPTIONS")["filesystems"]
     for name, (target, filesystem) in VOLUMES.items():
@@ -227,13 +246,7 @@ def verify(alias, data_size):
         need(len(entries) == 1 and entries[0] in same_source and entries[0]["fstype"] == filesystem
              and not {"noauto", "ro"}.intersection((entries[0]["options"] or "").split(",")),
              f"entrée fstab incorrecte pour {target}")
-        mounts = command("findmnt", "--kernel", "--json", "--list", "--mountpoint", target,
-                         "--output", "SOURCE,FSTYPE,OPTIONS")["filesystems"]
-        need(len(mounts) == 1 and resolved(mounts[0]["source"]) == resolved(device)
-             and mounts[0]["fstype"] == filesystem and "rw" in mounts[0]["options"].split(","),
-             f"source, type ou options du montage actif incorrects pour {target}")
-        measured = filesystem_bytes(filesystem, target, device)
-        need(measured == expected[name], f"taille du FS {target} : {measured} octets au lieu de {expected[name]}")
+        verify_filesystem(name, data_size)
     return "PV, VG, tailles LV et FS, origines des montages, fstab et swap vérifiés."
 
 
@@ -270,9 +283,12 @@ if __name__ == "__main__":
             print(reserve(args[0]))
         elif len(args) == 2 and args[0] == "other-disks":
             print(other_disks(args[1]))
-        elif len(args) == 3 and args[0] in {"plan", "verify"}:
+        elif len(args) == 3 and args[0] in {"plan", "verify", "verify-layout", "verify-filesystem"}:
             action, alias, data_size = args
-            print((plan if action == "plan" else verify)(alias, data_size))
+            check = {"plan": plan, "verify": verify, "verify-layout": verify_layout, "verify-filesystem": verify_filesystem}[action]
+            result = check(alias, data_size)
+            if result is not None:
+                print(result)
         else:
             raise ValueError("usage : LIEN, other-disks LIEN, plan LIEN TAILLE ou verify LIEN TAILLE")
     except (ValueError, ArithmeticError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:

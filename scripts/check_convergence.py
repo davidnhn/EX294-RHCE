@@ -37,7 +37,7 @@ def same_hosts(expected, actual, phase):
         raise ValueError(f"{phase} — hôtes manquants : {missing}. Hôtes inattendus : {extra}.")
 
 
-def check_recap(stdout, expected, phase, allow_changes=False):
+def recap_rows(stdout, phase):
     _, separator, recap = stdout.rpartition("PLAY RECAP")
     if not separator:
         raise ValueError(f"{phase} — récapitulatif Ansible absent.")
@@ -49,6 +49,11 @@ def check_recap(stdout, expected, phase, allow_changes=False):
         if not match or match[1] in rows:
             raise ValueError(f"{phase} — ligne de récapitulatif invalide ou dupliquée : {line}")
         rows[match[1]] = tuple(map(int, match.groups()[1:]))
+    return rows
+
+
+def check_recap(stdout, expected, phase, allow_changes=False):
+    rows = recap_rows(stdout, phase)
     same_hosts(expected, rows.keys(), phase)
     for host, (ok, changed, unreachable, failed, _, rescued, ignored) in rows.items():
         if unreachable or failed or rescued or ignored or not ok or (changed and not allow_changes):

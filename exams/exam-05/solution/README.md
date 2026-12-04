@@ -9,4 +9,6 @@ ansible-playbook exams/exam-05/solution/site.yml
 python3 exams/grade.py 05
 ```
 
-Utilisez un deuxième passage et comparez changed. Vérifiez le score après redémarrage, puis à nouveau après reconstruction à partir du snapshot de départ.
+Le rejeu part du snapshot dégradé et conserve le diagnostic. Confirmez le port et la racine servis, l’export côté serveur, la délégation restrictive et la valeur sysctl après un véritable redémarrage.
+
+La commande `grade.py` ci-dessus mesure la phase initiale. La note finale se calcule après convergence, reboot attesté et reconstruction. Suivez le [guide du correcteur](../../../docs/grader.md) et comparez les sous-critères après soumission.

@@ -2,12 +2,15 @@
 """Vérifier les ressources, les références aux objectifs et les barèmes."""
 
 from collections import Counter
-import json
 from pathlib import Path
 import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "exams"))
+from grading import read_json, validate
+
+
 PROJECT_PAGES = {
     "README.md", "01-theory.md", "02-guided-lab.md",
     "03-independent-exercises.md", "04-troubleshooting.md",
@@ -35,17 +38,24 @@ def audit():
         errors.append(f"Matrice incomplète ou objectifs dupliqués : {dict(counts)}")
 
     expected = {"01": 90, "02": 150, "03": 240, "04": 240, "05": 240}
-    for number, minutes in expected.items():
-        path = ROOT / "exams" / f"exam-{number}"
+    exams = {path.name[5:]: path for path in (ROOT / "exams").glob("exam-*") if path.is_dir()}
+    if expected.keys() - exams.keys():
+        errors.append("Il manque au moins un examen de la série initiale.")
+    for number, path in sorted(exams.items()):
         for page in ("README.md", "rubric.json", "solution/README.md", "solution/site.yml", "reset/README.md"):
             if not (path / page).is_file():
                 errors.append(f"{path.relative_to(ROOT)}/{page} absent")
         rubric_path = path / "rubric.json"
         if not rubric_path.is_file():
             continue
-        rubric = json.loads(rubric_path.read_text(encoding="utf-8"))
-        if rubric["minutes"] != minutes or sum(row["points"] for row in rubric["criteria"]) != 300:
-            errors.append(f"Durée ou barème incorrect pour l’examen {number}.")
+        try:
+            rubric = read_json(rubric_path)
+            validate(rubric, number)
+        except (ValueError, KeyError, TypeError) as error:
+            errors.append(f"Barème de l’examen {number} : {error}")
+            continue
+        if number in expected and rubric["minutes"] != expected[number]:
+            errors.append(f"Durée incorrecte pour l’examen {number}.")
         used = {objective for row in rubric["criteria"] for objective in row["objectives"]}
         if used - set(objectives):
             errors.append(f"Références inconnues dans l’examen {number} : {sorted(used - set(objectives))}.")
@@ -68,7 +78,7 @@ def audit():
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
-    print(f"OK · {len(projects)} projets, {len(objectives)} objectifs, {len(expected)} examens, "
+    print(f"OK · {len(projects)} projets, {len(objectives)} objectifs, {len(exams)} examens, "
           f"{checked_links} liens relatifs")
     return 0
 

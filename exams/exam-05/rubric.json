@@ -1,388 +1,141 @@
 {
+  "schema": 2,
+  "exam": "05",
   "title": "Examen 05 · Dépannage d’un parc installé",
   "minutes": 240,
+  "hosts": ["web01","web02","infra01"],
+  "probes": {
+    "httpd-active": {"label":"httpd actif","hosts":["web01","web02"],"argv":["systemctl","is-active","httpd"],"expect":{"stdout":"active"}},
+    "httpd-enabled": {"label":"httpd activé au démarrage","hosts":["web01","web02"],"argv":["systemctl","is-enabled","httpd"],"expect":{"stdout":"enabled"}},
+    "http-listener": {"label":"L’écoute appartient à httpd","hosts":["web01","web02"],"argv":["listener","18094"],"expect":{},"script":"native","privileged":true},
+    "http-config": {"label":"Configuration Apache syntaxiquement valide","hosts":["web01","web02"],"argv":["httpd","-t"],"expect":{},"privileged":true},
+    "http-web01": {"label":"Réponse locale attendue","hosts":["web01"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://127.0.0.1:18094/"],"expect":{"stdout":"Projet 14 web01"}},
+    "network-web01": {"label":"Réponse depuis le pair privé","hosts":["infra01"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://@web01@:18094/"],"expect":{"stdout":"Projet 14 web01"}},
+    "http-web02": {"label":"Réponse locale attendue","hosts":["web02"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://127.0.0.1:18094/"],"expect":{"stdout":"Projet 14 web02"}},
+    "network-web02": {"label":"Réponse depuis le pair privé","hosts":["infra01"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://@web02@:18094/"],"expect":{"stdout":"Projet 14 web02"}},
+    "zone-interface": {"label":"Zone réellement utilisée vers le pair privé","hosts":["web01","web02"],"argv":["zone","@infra01@"],"expect":{},"script":"native","privileged":true},
+    "firewall-live": {"label":"Règle active dans internal","hosts":["web01","web02"],"argv":["firewall-cmd","--zone=internal","--query-port=18094/tcp"],"expect":{"stdout":"yes"},"privileged":true},
+    "firewall-permanent": {"label":"Règle permanente dans internal","hosts":["web01","web02"],"argv":["firewall-cmd","--permanent","--zone=internal","--query-port=18094/tcp"],"expect":{"stdout":"yes"},"privileged":true},
+    "enforcing": {"label":"SELinux enforcing","hosts":["web01","web02"],"argv":["getenforce"],"expect":{"stdout":"Enforcing"}},
+    "nfs-dns": {"label":"Résolution vers l’adresse privée d’infra01","hosts":["web01","web02"],"argv":["getent","ahostsv4","nfs.ex294.test"],"expect":{"addresses":["@infra01@"]}},
+    "nfs-fixed-read": {"label":"Catalogue via le montage fixe","hosts":["web01","web02"],"argv":["cat","/mnt/ex294-nfs/catalog.txt"],"expect":{"stdout":"Catalogue NFS EX294"}},
+    "nfs-auto-read": {"label":"Catalogue via le montage à la demande","hosts":["web01","web02"],"argv":["cat","/srv/ex294-automount/catalog/catalog.txt"],"expect":{"stdout":"Catalogue NFS EX294"}},
+    "nfs-fixed": {"label":"Source NFS, type et lecture seule","hosts":["web01","web02"],"argv":["findmnt","-rn","-o","SOURCE,FSTYPE,OPTIONS","--mountpoint","/mnt/ex294-nfs"],"expect":{"nfs":["nfs.ex294.test:/srv/ex294-share16","@infra01@:/srv/ex294-share16"]}},
+    "nfs-fstab": {"label":"Source NFS, type et lecture seule","hosts":["web01","web02"],"argv":["findmnt","--fstab","-rn","-o","SOURCE,FSTYPE,OPTIONS","--mountpoint","/mnt/ex294-nfs"],"expect":{"nfs":["nfs.ex294.test:/srv/ex294-share16","@infra01@:/srv/ex294-share16"]}},
+    "nfs-auto": {"label":"Source NFS, type et lecture seule","hosts":["web01","web02"],"argv":["findmnt","-rn","-o","SOURCE,FSTYPE,OPTIONS","--mountpoint","/srv/ex294-automount/catalog"],"expect":{"nfs":["nfs.ex294.test:/srv/ex294-share16","@infra01@:/srv/ex294-share16"]}},
+    "nfs-exports": {"label":"Export ro et root_squash pour les deux clients exacts","hosts":["infra01"],"argv":["/srv/ex294-share16","@web01@","@web02@"],"expect":{},"script":"exports","privileged":true},
+    "autofs-active": {"label":"autofs actif","hosts":["web01","web02"],"argv":["systemctl","is-active","autofs"],"expect":{"stdout":"active"}},
+    "autofs-enabled": {"label":"autofs activé au démarrage","hosts":["web01","web02"],"argv":["systemctl","is-enabled","autofs"],"expect":{"stdout":"enabled"}},
+    "nfs-server-active": {"label":"nfs-server actif","hosts":["infra01"],"argv":["systemctl","is-active","nfs-server"],"expect":{"stdout":"active"}},
+    "nfs-server-enabled": {"label":"nfs-server activé au démarrage","hosts":["infra01"],"argv":["systemctl","is-enabled","nfs-server"],"expect":{"stdout":"enabled"}},
+    "archive": {"label":"Archive intègre avec un unique fichier régulier et le contenu attendu","hosts":["infra01"],"argv":["archive","/var/lib/ex294-17/archive/catalog.tar.gz","Catalogue incident corrigé"],"expect":{},"script":"native","privileged":true},
+    "timer-active": {"label":"ex294-backup.timer actif","hosts":["infra01"],"argv":["systemctl","is-active","ex294-backup.timer"],"expect":{"stdout":"active"}},
+    "timer-enabled": {"label":"ex294-backup.timer activé au démarrage","hosts":["infra01"],"argv":["systemctl","is-enabled","ex294-backup.timer"],"expect":{"stdout":"enabled"}},
+    "timer-target": {"label":"Le timer déclenche une unité chargée","hosts":["infra01"],"argv":["timer","ex294-backup.timer"],"expect":{},"script":"native","privileged":true},
+    "crond-active": {"label":"crond actif","hosts":["infra01"],"argv":["systemctl","is-active","crond"],"expect":{"stdout":"active"}},
+    "crond-enabled": {"label":"crond activé au démarrage","hosts":["infra01"],"argv":["systemctl","is-enabled","crond"],"expect":{"stdout":"enabled"}},
+    "cron": {"label":"Planification effective du fichier cron","hosts":["infra01"],"argv":["cat","/etc/cron.d/ex294-17-catalog"],"expect":{"cron":["root","/usr/local/bin/ex294-backup","/var/lib/ex294-17/data","/var/lib/ex294-17/archive"]},"privileged":true},
+    "chronyd-active": {"label":"chronyd actif","hosts":["web01","web02","infra01"],"argv":["systemctl","is-active","chronyd"],"expect":{"stdout":"active"}},
+    "chronyd-enabled": {"label":"chronyd activé au démarrage","hosts":["web01","web02","infra01"],"argv":["systemctl","is-enabled","chronyd"],"expect":{"stdout":"enabled"}},
+    "swappiness-live": {"label":"Valeur noyau effective","hosts":["web01","web02","infra01"],"argv":["sysctl","-n","vm.swappiness"],"expect":{"stdout":"20"}},
+    "swappiness-persistent": {"label":"Dernière déclaration sysctl persistante","hosts":["web01","web02","infra01"],"argv":["sysctl","vm.swappiness","20"],"expect":{},"script":"native","privileged":false},
+    "context": {"label":"Type effectif conforme à la déclaration persistante","hosts":["web01","web02"],"argv":["context","/srv/ex294-14/index.html","httpd_sys_content_t"],"expect":{},"script":"native","privileged":true},
+    "http-port-type": {"label":"Port 18094 effectivement autorisé par le type http_port_t","hosts":["web01","web02"],"argv":["semanage","port","-l"],"expect":{"selinux-port":18094},"privileged":true},
+    "sudo-allow": {"label":"Commande autorisée avec identité root","hosts":["infra01"],"argv":["runuser","-u","ex294ops","--","sudo","-n","/usr/bin/id","-u"],"expect":{"stdout":"0"},"privileged":true},
+    "sudo-deny": {"label":"Aucun droit sur l’autre commande","hosts":["infra01"],"argv":["sudo","-n","-l","-U","ex294ops","-u","root","--","/usr/bin/true"],"expect":{"rc":1},"privileged":true},
+    "sudo-policy": {"label":"Politique Sudo ciblée effectivement résolue","hosts":["infra01"],"argv":["sudo","-n","-l","-l","-U","ex294ops"],"expect":{"sudo":"/usr/bin/id"},"privileged":true},
+    "sudo-visudo": {"label":"Syntaxe sudo valide","hosts":["infra01"],"argv":["visudo","-c","-q"],"expect":{},"privileged":true},
+    "sudo-membership": {"label":"Opérateur membre du groupe requis","hosts":["infra01"],"argv":["id","-nG","ex294ops"],"expect":{"tokens":["ex294support"]}},
+    "support-dir": {"label":"Répertoire partagé et attributs","hosts":["infra01"],"argv":["stat","-c","%U:%G %a %F","/srv/ex294-support"],"expect":{"stdout":"root:ex294support 2770 directory"}}
+  },
   "criteria": [
     {
       "id": "05-A",
       "title": "Accès HTTP restauré sur le port dédié",
-      "points": 55,
-      "objectives": [
-        "EX294-CORE-FAIL",
-        "EX294-ADM-SERVICE"
-      ],
-      "probes": [
-        {
-          "label": "Page HTTP vérifiée",
-          "hosts": [
-            "web01"
-          ],
-          "argv": [
-            "curl",
-            "--max-time",
-            "5",
-            "-fsS",
-            "http://127.0.0.1:18094/"
-          ],
-          "expect": {
-            "stdout": "Projet 14 web01"
-          }
-        },
-        {
-          "label": "Page HTTP vérifiée",
-          "hosts": [
-            "web02"
-          ],
-          "argv": [
-            "curl",
-            "--max-time",
-            "5",
-            "-fsS",
-            "http://127.0.0.1:18094/"
-          ],
-          "expect": {
-            "stdout": "Projet 14 web02"
-          }
-        },
-        {
-          "label": "httpd enabled",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "systemctl",
-            "is-enabled",
-            "httpd"
-          ],
-          "expect": {
-            "stdout": "enabled"
-          }
-        }
+      "objectives": ["EX294-CORE-FAIL","EX294-ADM-SERVICE"],
+      "projects": ["13-web-systemd","14-firewalld-selinux"],
+      "components": [
+        {"id":"http-active","title":"Apache configuré, actif et à l’écoute sur 18094","points":12,"checks":["httpd-active","http-listener","http-config"]},
+        {"id":"http-enabled","title":"Apache activé","points":8,"checks":["httpd-enabled"]},
+        {"id":"http-local","title":"Réponse locale exacte","points":8,"checks":["http-web01","http-web02"]},
+        {"id":"http-network","title":"Réponse depuis le réseau privé","points":13,"checks":["network-web01","network-web02"],"after":["http-local"]},
+        {"id":"http-origin","title":"Le site est servi depuis la source imposée","points":4,"review":"http-origin"}
       ]
     },
     {
       "id": "05-B",
       "title": "Règles et étiquettes persistantes",
-      "points": 55,
-      "objectives": [
-        "EX294-ADM-FIREWALL",
-        "EX294-ADM-SECURITY"
-      ],
-      "probes": [
-        {
-          "label": "Zone active",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "firewall-cmd",
-            "--zone=internal",
-            "--query-port=18094/tcp"
-          ],
-          "expect": {
-            "stdout": "yes"
-          },
-          "privileged": true
-        },
-        {
-          "label": "Zone permanente",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "firewall-cmd",
-            "--permanent",
-            "--zone=internal",
-            "--query-port=18094/tcp"
-          ],
-          "expect": {
-            "stdout": "yes"
-          },
-          "privileged": true
-        },
-        {
-          "label": "Type HTTP du fichier",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "ls",
-            "-Zd",
-            "/srv/ex294-14/index.html"
-          ],
-          "expect": {
-            "contains": [
-              "httpd_sys_content_t"
-            ]
-          }
-        },
-        {
-          "label": "Mode SELinux",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "getenforce"
-          ],
-          "expect": {
-            "stdout": "Enforcing"
-          }
-        }
+      "objectives": ["EX294-ADM-FIREWALL","EX294-ADM-SECURITY"],
+      "projects": ["14-firewalld-selinux"],
+      "components": [
+        {"id":"zone","title":"Zone réellement utilisée","points":10,"checks":["zone-interface"]},
+        {"id":"firewall-live","title":"Port en runtime","points":8,"checks":["firewall-live"]},
+        {"id":"firewall-permanent","title":"Port en permanent","points":8,"checks":["firewall-permanent"]},
+        {"id":"selinux-context","title":"Étiquette effective et persistante","points":10,"checks":["context"]},
+        {"id":"selinux-port","title":"Type SELinux du port","points":8,"checks":["http-port-type"]},
+        {"id":"enforcing","title":"SELinux enforcing","points":6,"checks":["enforcing"]}
       ]
     },
     {
       "id": "05-C",
       "title": "Résolution et accès NFS restaurés",
-      "points": 60,
-      "objectives": [
-        "EX294-RHCSA-FS",
-        "EX294-ADM-FS"
-      ],
-      "probes": [
-        {
-          "label": "Le nom est résolu",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "getent",
-            "ahostsv4",
-            "nfs.ex294.test"
-          ],
-          "expect": {
-            "regex": "^(?!192\\.0\\.2\\.10\\b)[0-9.]+\\s+"
-          }
-        },
-        {
-          "label": "Lecture de la source fixe",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "cat",
-            "/mnt/ex294-nfs/catalog.txt"
-          ],
-          "expect": {
-            "stdout": "Catalogue NFS EX294"
-          }
-        },
-        {
-          "label": "Lecture via autofs",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "cat",
-            "/srv/ex294-automount/catalog/catalog.txt"
-          ],
-          "expect": {
-            "stdout": "Catalogue NFS EX294"
-          }
-        },
-        {
-          "label": "Entrée persistante",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "findmnt",
-            "--fstab",
-            "-n",
-            "-o",
-            "SOURCE",
-            "--mountpoint",
-            "/mnt/ex294-nfs"
-          ],
-          "expect": {
-            "contains": [
-              "nfs.ex294.test:/srv/ex294-share16"
-            ]
-          }
-        }
+      "objectives": ["EX294-RHCSA-FS","EX294-ADM-FS"],
+      "projects": ["16-nfs-network"],
+      "components": [
+        {"id":"nfs-dns","title":"Adresse exacte du serveur","points":8,"checks":["nfs-dns"]},
+        {"id":"nfs-exports","title":"Exports serveur sûrs et service disponible","points":10,"checks":["nfs-exports","nfs-server-active","nfs-server-enabled"]},
+        {"id":"nfs-fixed","title":"Montage fixe et contenu","points":10,"checks":["nfs-fixed","nfs-fixed-read"]},
+        {"id":"nfs-fstab","title":"Fstab et source persistante","points":9,"checks":["nfs-fstab"]},
+        {"id":"nfs-auto","title":"Montage via autofs et service pérenne","points":10,"checks":["autofs-active","autofs-enabled","nfs-auto","nfs-auto-read"]},
+        {"id":"nfs-reboot","title":"Montage fixe confirmé après reboot","points":8,"checks":["nfs-fixed","nfs-fixed-read"],"phase":"reboot","after":["nfs-fixed"]}
       ]
     },
     {
       "id": "05-D",
       "title": "Sauvegarde restaurable et planifiée",
-      "points": 55,
-      "objectives": [
-        "EX294-ADM-ARCHIVE",
-        "EX294-ADM-SCHEDULE"
-      ],
-      "probes": [
-        {
-          "label": "Extraction de l’archive à jour",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "tar",
-            "-xOzf",
-            "/var/lib/ex294-17/archive/catalog.tar.gz",
-            "catalog.txt"
-          ],
-          "expect": {
-            "stdout": "Catalogue incident corrigé"
-          },
-          "privileged": true
-        },
-        {
-          "label": "ex294-backup.timer active",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "systemctl",
-            "is-active",
-            "ex294-backup.timer"
-          ],
-          "expect": {
-            "stdout": "active"
-          }
-        },
-        {
-          "label": "ex294-backup.timer enabled",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "systemctl",
-            "is-enabled",
-            "ex294-backup.timer"
-          ],
-          "expect": {
-            "stdout": "enabled"
-          }
-        },
-        {
-          "label": "Tâche cron réparée",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "cat",
-            "/etc/cron.d/ex294-17-catalog"
-          ],
-          "expect": {
-            "contains": [
-              "*/5 * * * * root /usr/local/bin/ex294-backup"
-            ]
-          },
-          "privileged": true
-        }
+      "objectives": ["EX294-ADM-ARCHIVE","EX294-ADM-SCHEDULE"],
+      "projects": ["17-backup-scheduling"],
+      "components": [
+        {"id":"archive","title":"Archive exacte et restaurable","points":20,"checks":["archive"]},
+        {"id":"timer-active","title":"Timer actif et relié à un service","points":8,"checks":["timer-active","timer-target"]},
+        {"id":"timer-enabled","title":"Timer activé","points":7,"checks":["timer-enabled"]},
+        {"id":"cron","title":"Cron opérationnel et persistant","points":12,"checks":["cron","crond-active","crond-enabled"]},
+        {"id":"backup-trigger","title":"Sauvegarde observée après le déclenchement du timer","points":8,"review":"backup-trigger"}
       ]
     },
     {
       "id": "05-E",
       "title": "Délégation ciblée rétablie",
-      "points": 45,
-      "objectives": [
-        "EX294-NODE-BECOME",
-        "EX294-ADM-USERS"
-      ],
-      "probes": [
-        {
-          "label": "Délégation utilisée en tant que compte",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "runuser",
-            "-u",
-            "ex294ops",
-            "--",
-            "sudo",
-            "-n",
-            "/usr/bin/id",
-            "-u"
-          ],
-          "expect": {
-            "stdout": "0"
-          },
-          "privileged": true
-        },
-        {
-          "label": "Propriétaire et mode",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "stat",
-            "-c",
-            "%U:%G %a",
-            "/srv/ex294-support"
-          ],
-          "expect": {
-            "stdout": "root:ex294support 2770"
-          }
-        }
+      "objectives": ["EX294-NODE-BECOME","EX294-ADM-USERS"],
+      "projects": ["12-users-groups"],
+      "components": [
+        {"id":"sudo-success","title":"Commande positive et groupe d’exercice","points":10,"checks":["sudo-allow","sudo-membership"]},
+        {"id":"sudo-restriction","title":"Politique active limitée, syntaxe et refus sûr","points":13,"checks":["sudo-deny","sudo-policy","sudo-visudo"]},
+        {"id":"sudo-group","title":"Origine de la délégation liée au groupe","points":7,"review":"sudo-group"},
+        {"id":"support-dir","title":"Attributs du répertoire d’exploitation","points":10,"checks":["support-dir"]}
       ]
     },
     {
       "id": "05-F",
       "title": "Socle cohérent après redémarrage",
-      "points": 30,
-      "objectives": [
-        "EX294-REBOOT",
-        "EX294-RHCSA-DEPLOY"
-      ],
-      "probes": [
-        {
-          "label": "Réglage CPU mémoire prévu",
-          "hosts": [
-            "web01",
-            "web02",
-            "infra01"
-          ],
-          "argv": [
-            "sysctl",
-            "-n",
-            "vm.swappiness"
-          ],
-          "expect": {
-            "stdout": "20"
-          }
-        },
-        {
-          "label": "chronyd active",
-          "hosts": [
-            "web01",
-            "web02",
-            "infra01"
-          ],
-          "argv": [
-            "systemctl",
-            "is-active",
-            "chronyd"
-          ],
-          "expect": {
-            "stdout": "active"
-          }
-        },
-        {
-          "label": "chronyd enabled",
-          "hosts": [
-            "web01",
-            "web02",
-            "infra01"
-          ],
-          "argv": [
-            "systemctl",
-            "is-enabled",
-            "chronyd"
-          ],
-          "expect": {
-            "stdout": "enabled"
-          }
-        }
+      "objectives": ["EX294-REBOOT","EX294-RHCSA-DEPLOY"],
+      "projects": ["07-error-handling","18-system-baseline"],
+      "components": [
+        {"id":"sysctl-live","title":"Swappiness effectif","points":6,"checks":["swappiness-live"]},
+        {"id":"sysctl-persistent","title":"Swappiness persistant","points":6,"checks":["swappiness-persistent"]},
+        {"id":"chronyd","title":"Chronyd actif et activé","points":6,"checks":["chronyd-active","chronyd-enabled"]},
+        {"id":"baseline-reboot","title":"Socle observé après vrai reboot","points":6,"checks":["swappiness-live","chronyd-active"],"phase":"reboot","after":["sysctl-live","chronyd"]},
+        {"id":"diagnosis","title":"Explication des symptômes, causes et réparations","points":6,"review":"diagnosis"}
+      ]
+    },
+    {
+      "id": "05-G",
+      "title": "Convergence et reconstruction",
+      "objectives": ["EX294-PLAY-STATE","EX294-REPLAY"],
+      "projects": ["24-enterprise-infrastructure"],
+      "components": [
+        {"id":"convergence","title":"Rejeu complet sans modification","points":10,"review":"convergence"},
+        {"id":"reconstruction","title":"Reconstruction depuis la base propre","points":15,"review":"reconstruction"}
       ]
     }
   ]

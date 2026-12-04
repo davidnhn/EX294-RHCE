@@ -38,9 +38,10 @@ Sur infra01, activez et démarrez `ex294-backup.timer` et crond. Définissez `/e
 | --- | --- | ---: |
 | 02-A | Identité et UID dédiés | 50 |
 | 02-B | Dossier de groupe et fichier géré | 50 |
-| 02-C | Exploitation Apache | 50 |
+| 02-C | Exploitation Apache | 45 |
 | 02-D | Filtrage réseau et SELinux | 50 |
-| 02-E | Archive exploitable | 50 |
-| 02-F | Planification persistante | 50 |
+| 02-E | Archive exploitable | 40 |
+| 02-F | Planification persistante | 40 |
+| 02-G | Convergence et reconstruction | 25 |
 
-Vérifiez depuis control avec `python3 exams/grade.py 02`. Conservez les preuves avant et après redémarrage puis après rejeu sur une base restaurée. [Protocole](../README.md) · [Restauration](reset/README.md).
+Rendez le playbook et ses ressources. L’opérateur vérifie la zone du trajet privé, l’état d’Apache, puis une sauvegarde issue du timer sur une copie d’exercice. L’archive doit s’ouvrir et comporter le seul membre annoncé. [Protocole](../../docs/grader.md) · [Restauration](reset/README.md)

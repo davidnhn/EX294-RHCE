@@ -1,8 +1,12 @@
 {
-{% for result in grader_observations.results | default([]) %}
+{% for result in (grader_observations.results | default([])) + (grader_scripts.results | default([])) %}
+{% if result.rc is not defined or result.rc in [124, 137] or result.stdout | default('') | length > 262144 %}
+  {{ result.item.probe_id | to_json }}: {"status": "BLOCKED"}{{ "," if not loop.last else "" }}
+{% else %}
   {{ result.item.probe_id | to_json }}: {
-    "rc": {{ result.rc | default(255) | int }},
+    "rc": {{ result.rc | int }},
     "stdout": {{ result.stdout | default('') | to_json }}
   }{{ "," if not loop.last else "" }}
+{% endif %}
 {% endfor %}
 }

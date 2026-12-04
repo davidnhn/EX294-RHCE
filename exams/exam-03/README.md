@@ -18,7 +18,7 @@ Sur le disque dédié d’infra01, créez `vg_ex294/lv_data` de 3 Gio avec XFS m
 
 ### 3 · Distribution
 
-Exportez `/srv/ex294-share16` en lecture seule aux deux web sous `nfs.ex294.test`. Le fichier `catalog.txt` contient `Catalogue NFS EX294`. La lecture réussit dans `/mnt/ex294-nfs` et `/srv/ex294-automount/catalog`. Le premier montage est persistant, le second déclenché à la demande.
+Exportez `/srv/ex294-share16` en lecture seule aux deux web sous `nfs.ex294.test` et conservez `root_squash`. Le fichier `catalog.txt` contient `Catalogue NFS EX294`. La lecture réussit dans `/mnt/ex294-nfs` et `/srv/ex294-automount/catalog`. Le premier montage est persistant, le second déclenché à la demande via autofs actif et activé.
 
 ### 4 · HTTP
 
@@ -43,9 +43,10 @@ Prouvez le résultat après redémarrage, dont XFS et NFS, avec SELinux enforcin
 | 03-A | Socle système persistant | 45 |
 | 03-B | LVM, XFS, ext4 et swap | 60 |
 | 03-C | Partage NFS et autofs | 55 |
-| 03-D | Site et démarrage par systemd | 50 |
-| 03-E | Archive restaurable et timer | 40 |
+| 03-D | Site et démarrage par systemd | 40 |
+| 03-E | Archive restaurable et timer | 35 |
 | 03-F | Catalogue issu d’un rôle | 30 |
-| 03-G | Sécurité du système et fichiers | 20 |
+| 03-G | Sécurité et persistance mesurée | 10 |
+| 03-H | Convergence et reconstruction | 25 |
 
-Vérifiez depuis control avec `python3 exams/grade.py 03`. Conservez les preuves avant et après redémarrage puis après rejeu sur une base restaurée. [Protocole](../README.md) · [Restauration](reset/README.md).
+Rendez le point d’entrée, le rôle et les ressources du scénario. L’opérateur fournit le lien stable du disque dédié au correcteur. Le témoin doit rester sur le XFS attendu, et l’observation après reboot s’effectue avant toute réparation. [Protocole](../../docs/grader.md) · [Restauration](reset/README.md)

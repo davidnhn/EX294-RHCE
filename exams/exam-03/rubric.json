@@ -1,490 +1,143 @@
 {
+  "schema": 2,
+  "exam": "03",
   "title": "Examen 03 · Infrastructure d’une médiathèque",
   "minutes": 240,
+  "hosts": ["web01","web02","infra01"],
+  "probes": {
+    "hostname-web01": {"label":"Nom statique","hosts":["web01"],"argv":["hostnamectl","--static"],"expect":{"stdout":"web01.media.ex294.test"}},
+    "hostname-web02": {"label":"Nom statique","hosts":["web02"],"argv":["hostnamectl","--static"],"expect":{"stdout":"web02.media.ex294.test"}},
+    "hostname-infra01": {"label":"Nom statique","hosts":["infra01"],"argv":["hostnamectl","--static"],"expect":{"stdout":"infra01.media.ex294.test"}},
+    "chronyd-active": {"label":"chronyd actif","hosts":["web01","web02","infra01"],"argv":["systemctl","is-active","chronyd"],"expect":{"stdout":"active"}},
+    "chronyd-enabled": {"label":"chronyd activé au démarrage","hosts":["web01","web02","infra01"],"argv":["systemctl","is-enabled","chronyd"],"expect":{"stdout":"enabled"}},
+    "swappiness-live": {"label":"Valeur noyau effective","hosts":["web01","web02","infra01"],"argv":["sysctl","-n","vm.swappiness"],"expect":{"stdout":"25"}},
+    "swappiness-persistent": {"label":"Dernière déclaration sysctl persistante","hosts":["web01","web02","infra01"],"argv":["sysctl","vm.swappiness","25"],"expect":{},"script":"native","privileged":false},
+    "lvm-layout": {"label":"Réservation, PV, VG et tailles des LV","hosts":["infra01"],"argv":["verify-layout","@proof.lvm_disk@","3g"],"expect":{},"script":"lvm","privileged":true},
+    "xfs-mounted": {"label":"XFS actif, bonne source et géométrie","hosts":["infra01"],"argv":["verify-filesystem","lv_data","3g"],"expect":{},"script":"lvm","privileged":true},
+    "ext4-mounted": {"label":"Ext4 actif, bonne source et géométrie","hosts":["infra01"],"argv":["verify-filesystem","lv_small","3g"],"expect":{},"script":"lvm","privileged":true},
+    "xfs-fstab": {"label":"Entrée XFS de la source attendue","hosts":["infra01"],"argv":["mount","fstab","/srv/ex294-data","/dev/vg_ex294/lv_data","xfs"],"expect":{},"script":"native","privileged":true},
+    "ext4-fstab": {"label":"Entrée ext4 de la source attendue","hosts":["infra01"],"argv":["mount","fstab","/srv/ex294-ext4","/dev/vg_ex294/lv_small","ext4"],"expect":{},"script":"native","privileged":true},
+    "swap-active": {"label":"Swap actif sur le bon LV","hosts":["infra01"],"argv":["swap","active","/dev/vg_ex294/lv_swap"],"expect":{},"script":"native","privileged":true},
+    "swap-fstab": {"label":"Swap persistant sur le bon LV","hosts":["infra01"],"argv":["swap","fstab","/dev/vg_ex294/lv_swap"],"expect":{},"script":"native","privileged":true},
+    "witness": {"label":"Données du témoin","hosts":["infra01"],"argv":["cat","/srv/ex294-data/mediatheque.txt"],"expect":{"stdout":"Médiathèque EX294"}},
+    "witness-mode": {"label":"Attributs du témoin","hosts":["infra01"],"argv":["stat","-c","%U:%G %a %F","/srv/ex294-data/mediatheque.txt"],"expect":{"stdout":"root:root 644 regular file"}},
+    "nfs-dns": {"label":"Résolution vers l’adresse privée d’infra01","hosts":["web01","web02"],"argv":["getent","ahostsv4","nfs.ex294.test"],"expect":{"addresses":["@infra01@"]}},
+    "nfs-fixed-read": {"label":"Catalogue via le montage fixe","hosts":["web01","web02"],"argv":["cat","/mnt/ex294-nfs/catalog.txt"],"expect":{"stdout":"Catalogue NFS EX294"}},
+    "nfs-auto-read": {"label":"Catalogue via le montage à la demande","hosts":["web01","web02"],"argv":["cat","/srv/ex294-automount/catalog/catalog.txt"],"expect":{"stdout":"Catalogue NFS EX294"}},
+    "nfs-fixed": {"label":"Source NFS, type et lecture seule","hosts":["web01","web02"],"argv":["findmnt","-rn","-o","SOURCE,FSTYPE,OPTIONS","--mountpoint","/mnt/ex294-nfs"],"expect":{"nfs":["nfs.ex294.test:/srv/ex294-share16","@infra01@:/srv/ex294-share16"]}},
+    "nfs-fstab": {"label":"Source NFS, type et lecture seule","hosts":["web01","web02"],"argv":["findmnt","--fstab","-rn","-o","SOURCE,FSTYPE,OPTIONS","--mountpoint","/mnt/ex294-nfs"],"expect":{"nfs":["nfs.ex294.test:/srv/ex294-share16","@infra01@:/srv/ex294-share16"]}},
+    "nfs-auto": {"label":"Source NFS, type et lecture seule","hosts":["web01","web02"],"argv":["findmnt","-rn","-o","SOURCE,FSTYPE,OPTIONS","--mountpoint","/srv/ex294-automount/catalog"],"expect":{"nfs":["nfs.ex294.test:/srv/ex294-share16","@infra01@:/srv/ex294-share16"]}},
+    "nfs-exports": {"label":"Export ro et root_squash pour les deux clients exacts","hosts":["infra01"],"argv":["/srv/ex294-share16","@web01@","@web02@"],"expect":{},"script":"exports","privileged":true},
+    "autofs-active": {"label":"autofs actif","hosts":["web01","web02"],"argv":["systemctl","is-active","autofs"],"expect":{"stdout":"active"}},
+    "autofs-enabled": {"label":"autofs activé au démarrage","hosts":["web01","web02"],"argv":["systemctl","is-enabled","autofs"],"expect":{"stdout":"enabled"}},
+    "nfs-server-active": {"label":"nfs-server actif","hosts":["infra01"],"argv":["systemctl","is-active","nfs-server"],"expect":{"stdout":"active"}},
+    "nfs-server-enabled": {"label":"nfs-server activé au démarrage","hosts":["infra01"],"argv":["systemctl","is-enabled","nfs-server"],"expect":{"stdout":"enabled"}},
+    "httpd-active": {"label":"httpd actif","hosts":["web01","web02"],"argv":["systemctl","is-active","httpd"],"expect":{"stdout":"active"}},
+    "httpd-enabled": {"label":"httpd activé au démarrage","hosts":["web01","web02"],"argv":["systemctl","is-enabled","httpd"],"expect":{"stdout":"enabled"}},
+    "http-listener": {"label":"L’écoute appartient à httpd","hosts":["web01","web02"],"argv":["listener","80"],"expect":{},"script":"native","privileged":true},
+    "http-config": {"label":"Configuration Apache syntaxiquement valide","hosts":["web01","web02"],"argv":["httpd","-t"],"expect":{},"privileged":true},
+    "http-web01": {"label":"Réponse locale attendue","hosts":["web01"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://127.0.0.1:80/mediatheque.txt"],"expect":{"stdout":"Médiathèque web01"}},
+    "http-web02": {"label":"Réponse locale attendue","hosts":["web02"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://127.0.0.1:80/mediatheque.txt"],"expect":{"stdout":"Médiathèque web02"}},
+    "archive": {"label":"Archive intègre avec un unique fichier régulier et le contenu attendu","hosts":["infra01"],"argv":["archive","/var/lib/ex294-17/archive/catalog.tar.gz","Inventaire médiathèque"],"expect":{},"script":"native","privileged":true},
+    "timer-active": {"label":"ex294-backup.timer actif","hosts":["infra01"],"argv":["systemctl","is-active","ex294-backup.timer"],"expect":{"stdout":"active"}},
+    "timer-enabled": {"label":"ex294-backup.timer activé au démarrage","hosts":["infra01"],"argv":["systemctl","is-enabled","ex294-backup.timer"],"expect":{"stdout":"enabled"}},
+    "timer-target": {"label":"Le timer déclenche une unité chargée","hosts":["infra01"],"argv":["timer","ex294-backup.timer"],"expect":{},"script":"native","privileged":true},
+    "catalog-web01": {"label":"Structure et valeurs du catalogue JSON","hosts":["web01"],"argv":["cat","/var/lib/ex294-catalog/catalog.json"],"expect":{"json":{"environment":"mediatheque","node":"web01"}}},
+    "catalog-web02": {"label":"Structure et valeurs du catalogue JSON","hosts":["web02"],"argv":["cat","/var/lib/ex294-catalog/catalog.json"],"expect":{"json":{"environment":"mediatheque","node":"web02"}}},
+    "catalog-infra01": {"label":"Structure et valeurs du catalogue JSON","hosts":["infra01"],"argv":["cat","/var/lib/ex294-catalog/catalog.json"],"expect":{"json":{"environment":"mediatheque","node":"infra01"}}},
+    "enforcing": {"label":"SELinux enforcing","hosts":["web01","web02","infra01"],"argv":["getenforce"],"expect":{"stdout":"Enforcing"}}
+  },
   "criteria": [
     {
       "id": "03-A",
       "title": "Socle système persistant",
-      "points": 45,
-      "objectives": [
-        "EX294-RHCSA-DEPLOY",
-        "EX294-REBOOT"
-      ],
-      "probes": [
-        {
-          "label": "Nom statique",
-          "hosts": [
-            "web01"
-          ],
-          "argv": [
-            "hostnamectl",
-            "--static"
-          ],
-          "expect": {
-            "stdout": "web01.media.ex294.test"
-          }
-        },
-        {
-          "label": "Nom statique",
-          "hosts": [
-            "web02"
-          ],
-          "argv": [
-            "hostnamectl",
-            "--static"
-          ],
-          "expect": {
-            "stdout": "web02.media.ex294.test"
-          }
-        },
-        {
-          "label": "Nom statique",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "hostnamectl",
-            "--static"
-          ],
-          "expect": {
-            "stdout": "infra01.media.ex294.test"
-          }
-        },
-        {
-          "label": "Préférence mémoire",
-          "hosts": [
-            "web01",
-            "web02",
-            "infra01"
-          ],
-          "argv": [
-            "sysctl",
-            "-n",
-            "vm.swappiness"
-          ],
-          "expect": {
-            "stdout": "25"
-          }
-        },
-        {
-          "label": "chronyd enabled",
-          "hosts": [
-            "web01",
-            "web02",
-            "infra01"
-          ],
-          "argv": [
-            "systemctl",
-            "is-enabled",
-            "chronyd"
-          ],
-          "expect": {
-            "stdout": "enabled"
-          }
-        }
+      "objectives": ["EX294-RHCSA-DEPLOY","EX294-REBOOT"],
+      "projects": ["18-system-baseline"],
+      "components": [
+        {"id":"hostnames","title":"Noms statiques","points":15,"checks":["hostname-web01","hostname-web02","hostname-infra01"]},
+        {"id":"sysctl-live","title":"Swappiness actif","points":10,"checks":["swappiness-live"]},
+        {"id":"sysctl-persistent","title":"Swappiness persistant","points":10,"checks":["swappiness-persistent"]},
+        {"id":"chronyd","title":"Chronyd actif et activé","points":10,"checks":["chronyd-active","chronyd-enabled"]}
       ]
     },
     {
       "id": "03-B",
       "title": "LVM, XFS, ext4 et swap",
-      "points": 60,
-      "objectives": [
-        "EX294-ADM-DEVICE",
-        "EX294-ADM-FS"
-      ],
-      "probes": [
-        {
-          "label": "XFS actif",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "findmnt",
-            "-n",
-            "-o",
-            "FSTYPE",
-            "--mountpoint",
-            "/srv/ex294-data"
-          ],
-          "expect": {
-            "stdout": "xfs"
-          }
-        },
-        {
-          "label": "XFS déclaré dans fstab",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "findmnt",
-            "--fstab",
-            "-n",
-            "-o",
-            "FSTYPE",
-            "--mountpoint",
-            "/srv/ex294-data"
-          ],
-          "expect": {
-            "stdout": "xfs"
-          }
-        },
-        {
-          "label": "LV données à 3 Gio",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "lvs",
-            "--noheadings",
-            "--units",
-            "m",
-            "--nosuffix",
-            "-o",
-            "lv_size",
-            "vg_ex294/lv_data"
-          ],
-          "expect": {
-            "regex": "^3072(\\.0+)?$"
-          },
-          "privileged": true
-        },
-        {
-          "label": "ext4 actif",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "findmnt",
-            "-n",
-            "-o",
-            "FSTYPE",
-            "--mountpoint",
-            "/srv/ex294-ext4"
-          ],
-          "expect": {
-            "stdout": "ext4"
-          }
-        },
-        {
-          "label": "Swap actif",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "lsblk",
-            "-n",
-            "-o",
-            "MOUNTPOINT",
-            "/dev/vg_ex294/lv_swap"
-          ],
-          "expect": {
-            "contains": [
-              "[SWAP]"
-            ]
-          }
-        },
-        {
-          "label": "Témoin stocké",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "cat",
-            "/srv/ex294-data/mediatheque.txt"
-          ],
-          "expect": {
-            "stdout": "Médiathèque EX294"
-          }
-        }
+      "objectives": ["EX294-ADM-DEVICE","EX294-ADM-FS"],
+      "projects": ["15-storage-lvm"],
+      "components": [
+        {"id":"layout","title":"Identité et structure du stockage","points":12,"checks":["lvm-layout"]},
+        {"id":"xfs","title":"Origine, type et taille XFS","points":10,"checks":["xfs-mounted"]},
+        {"id":"ext4","title":"Origine, type et taille ext4","points":8,"checks":["ext4-mounted"]},
+        {"id":"data-fstab","title":"Entrées persistantes XFS et ext4","points":8,"checks":["xfs-fstab","ext4-fstab"]},
+        {"id":"swap-effective","title":"Swap effectivement actif","points":6,"checks":["swap-active"]},
+        {"id":"swap-persistent","title":"Swap en fstab","points":8,"checks":["swap-fstab"]},
+        {"id":"witness","title":"Données et attributs sur le XFS vérifié","points":8,"checks":["witness","witness-mode"],"after":["layout","xfs"]}
       ]
     },
     {
       "id": "03-C",
       "title": "Partage NFS et autofs",
-      "points": 55,
-      "objectives": [
-        "EX294-RHCSA-FS",
-        "EX294-ADM-FS"
-      ],
-      "probes": [
-        {
-          "label": "Contenu exposé",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "cat",
-            "/mnt/ex294-nfs/catalog.txt"
-          ],
-          "expect": {
-            "stdout": "Catalogue NFS EX294"
-          }
-        },
-        {
-          "label": "Montage à la demande",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "cat",
-            "/srv/ex294-automount/catalog/catalog.txt"
-          ],
-          "expect": {
-            "stdout": "Catalogue NFS EX294"
-          }
-        },
-        {
-          "label": "Source dans fstab",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "findmnt",
-            "--fstab",
-            "-n",
-            "-o",
-            "SOURCE",
-            "--mountpoint",
-            "/mnt/ex294-nfs"
-          ],
-          "expect": {
-            "contains": [
-              "nfs.ex294.test:/srv/ex294-share16"
-            ]
-          }
-        }
+      "objectives": ["EX294-RHCSA-FS","EX294-ADM-FS"],
+      "projects": ["16-nfs-network"],
+      "components": [
+        {"id":"nfs-dns","title":"Adresse attendue du serveur","points":8,"checks":["nfs-dns"]},
+        {"id":"nfs-exports","title":"Exports ro, root_squash et liste exacte des clients","points":12,"checks":["nfs-exports"]},
+        {"id":"nfs-server","title":"Serveur actif et activé","points":7,"checks":["nfs-server-active","nfs-server-enabled"]},
+        {"id":"nfs-fixed","title":"Lecture sur la source NFS fixe","points":8,"checks":["nfs-fixed-read","nfs-fixed"]},
+        {"id":"nfs-persistent","title":"Entrée NFS persistante","points":8,"checks":["nfs-fstab"]},
+        {"id":"nfs-auto","title":"Autofs actif, activé et lecture sur la source réelle","points":12,"checks":["autofs-active","autofs-enabled","nfs-auto-read","nfs-auto"]}
       ]
     },
     {
       "id": "03-D",
       "title": "Site et démarrage par systemd",
-      "points": 50,
-      "objectives": [
-        "EX294-ADM-SERVICE",
-        "EX294-PLAY-STATE"
-      ],
-      "probes": [
-        {
-          "label": "Document public",
-          "hosts": [
-            "web01"
-          ],
-          "argv": [
-            "curl",
-            "--max-time",
-            "5",
-            "-fsS",
-            "http://127.0.0.1/mediatheque.txt"
-          ],
-          "expect": {
-            "stdout": "Médiathèque web01"
-          }
-        },
-        {
-          "label": "Document public",
-          "hosts": [
-            "web02"
-          ],
-          "argv": [
-            "curl",
-            "--max-time",
-            "5",
-            "-fsS",
-            "http://127.0.0.1/mediatheque.txt"
-          ],
-          "expect": {
-            "stdout": "Médiathèque web02"
-          }
-        },
-        {
-          "label": "httpd enabled",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "systemctl",
-            "is-enabled",
-            "httpd"
-          ],
-          "expect": {
-            "stdout": "enabled"
-          }
-        }
+      "objectives": ["EX294-ADM-SERVICE","EX294-PLAY-STATE"],
+      "projects": ["13-web-systemd"],
+      "components": [
+        {"id":"http-active","title":"Apache configuré et à l’écoute","points":12,"checks":["httpd-active","http-listener","http-config"]},
+        {"id":"http-enabled","title":"Apache activé","points":10,"checks":["httpd-enabled"]},
+        {"id":"http-body","title":"Pages attendues","points":18,"checks":["http-web01","http-web02"]}
       ]
     },
     {
       "id": "03-E",
       "title": "Archive restaurable et timer",
-      "points": 40,
-      "objectives": [
-        "EX294-ADM-ARCHIVE",
-        "EX294-ADM-SCHEDULE"
-      ],
-      "probes": [
-        {
-          "label": "Archive lue",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "tar",
-            "-xOzf",
-            "/var/lib/ex294-17/archive/catalog.tar.gz",
-            "catalog.txt"
-          ],
-          "expect": {
-            "stdout": "Inventaire médiathèque"
-          },
-          "privileged": true
-        },
-        {
-          "label": "ex294-backup.timer active",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "systemctl",
-            "is-active",
-            "ex294-backup.timer"
-          ],
-          "expect": {
-            "stdout": "active"
-          }
-        },
-        {
-          "label": "ex294-backup.timer enabled",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "systemctl",
-            "is-enabled",
-            "ex294-backup.timer"
-          ],
-          "expect": {
-            "stdout": "enabled"
-          }
-        }
+      "objectives": ["EX294-ADM-ARCHIVE","EX294-ADM-SCHEDULE"],
+      "projects": ["17-backup-scheduling"],
+      "components": [
+        {"id":"archive","title":"Archive intègre et restaurable","points":20,"checks":["archive"]},
+        {"id":"timer","title":"Timer actif, activé et relié à un service","points":15,"checks":["timer-active","timer-enabled","timer-target"]}
       ]
     },
     {
       "id": "03-F",
       "title": "Catalogue issu d’un rôle",
-      "points": 30,
-      "objectives": [
-        "EX294-ROLE-CREATE",
-        "EX294-CORE-ROLE"
-      ],
-      "probes": [
-        {
-          "label": "Champ JSON environment",
-          "hosts": [
-            "web01",
-            "web02",
-            "infra01"
-          ],
-          "argv": [
-            "python3",
-            "-c",
-            "import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])",
-            "/var/lib/ex294-catalog/catalog.json",
-            "environment"
-          ],
-          "expect": {
-            "stdout": "mediatheque"
-          }
-        },
-        {
-          "label": "Champ JSON node",
-          "hosts": [
-            "web01"
-          ],
-          "argv": [
-            "python3",
-            "-c",
-            "import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])",
-            "/var/lib/ex294-catalog/catalog.json",
-            "node"
-          ],
-          "expect": {
-            "stdout": "web01"
-          }
-        },
-        {
-          "label": "Champ JSON node",
-          "hosts": [
-            "web02"
-          ],
-          "argv": [
-            "python3",
-            "-c",
-            "import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])",
-            "/var/lib/ex294-catalog/catalog.json",
-            "node"
-          ],
-          "expect": {
-            "stdout": "web02"
-          }
-        },
-        {
-          "label": "Champ JSON node",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "python3",
-            "-c",
-            "import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])",
-            "/var/lib/ex294-catalog/catalog.json",
-            "node"
-          ],
-          "expect": {
-            "stdout": "infra01"
-          }
-        }
+      "objectives": ["EX294-ROLE-CREATE","EX294-CORE-ROLE"],
+      "projects": ["19-custom-roles"],
+      "components": [
+        {"id":"catalogue","title":"Valeurs du catalogue","points":18,"checks":["catalog-web01","catalog-web02","catalog-infra01"]},
+        {"id":"role-reuse","title":"Rôle réutilisable exécuté","points":12,"review":"role-reuse"}
       ]
     },
     {
       "id": "03-G",
-      "title": "Sécurité du système et fichiers",
-      "points": 20,
-      "objectives": [
-        "EX294-ADM-SECURITY"
-      ],
-      "probes": [
-        {
-          "label": "SELinux enforcing",
-          "hosts": [
-            "web01",
-            "web02",
-            "infra01"
-          ],
-          "argv": [
-            "getenforce"
-          ],
-          "expect": {
-            "stdout": "Enforcing"
-          }
-        },
-        {
-          "label": "Propriétaire et mode",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "stat",
-            "-c",
-            "%U:%G %a",
-            "/srv/ex294-data/mediatheque.txt"
-          ],
-          "expect": {
-            "stdout": "root:root 644"
-          }
-        }
+      "title": "Sécurité et persistance mesurée",
+      "objectives": ["EX294-ADM-SECURITY","EX294-REBOOT"],
+      "projects": ["00-lab-environment","14-firewalld-selinux","15-storage-lvm","16-nfs-network"],
+      "components": [
+        {"id":"enforcing","title":"SELinux enforcing","points":4,"checks":["enforcing"]},
+        {"id":"mounted-reboot","title":"Témoin et accès NFS après vrai reboot","points":6,"checks":["xfs-mounted","witness","nfs-fixed","nfs-fixed-read","enforcing"],"phase":"reboot","after":["witness","nfs-fixed"]}
+      ]
+    },
+    {
+      "id": "03-H",
+      "title": "Convergence et reconstruction",
+      "objectives": ["EX294-PLAY-STATE","EX294-REPLAY"],
+      "projects": ["24-enterprise-infrastructure"],
+      "components": [
+        {"id":"convergence","title":"Rejeu complet sans modification","points":10,"review":"convergence"},
+        {"id":"reconstruction","title":"Reconstruction depuis la base propre","points":15,"review":"reconstruction"}
       ]
     }
   ]

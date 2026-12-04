@@ -1,347 +1,115 @@
 {
+  "schema": 2,
+  "exam": "02",
   "title": "Examen 02 · Administration Linux d’un service",
   "minutes": 150,
+  "hosts": ["web01","web02","infra01"],
+  "probes": {
+    "uid": {"label":"UID exact","hosts":["web01","web02","infra01"],"argv":["id","-u","ex294exam02"],"expect":{"stdout":"27402"}},
+    "group-entry": {"label":"Entrée de groupe avec GID numérique","hosts":["web01","web02","infra01"],"argv":["getent","group","ex294svc02"],"expect":{"regex":"ex294svc02:[^:]*:[0-9]+:[^:\\n]*"}},
+    "membership": {"label":"Groupe de service effectif","hosts":["web01","web02","infra01"],"argv":["id","-nG","ex294exam02"],"expect":{"tokens":["ex294svc02"]}},
+    "dir": {"label":"Répertoire partagé","hosts":["web01","web02","infra01"],"argv":["stat","-c","%U:%G %a %F","/srv/ex294-exam02"],"expect":{"stdout":"root:ex294svc02 2770 directory"}},
+    "conf-attr": {"label":"Attributs du fichier de politique","hosts":["web01","web02","infra01"],"argv":["stat","-c","%U:%G %a %F","/etc/ex294-exam02.conf"],"expect":{"regex":"root:root 644 regular(?: empty)? file"}},
+    "conf": {"label":"Politique d’exploitation","hosts":["web01","web02","infra01"],"argv":["cat","/etc/ex294-exam02.conf"],"expect":{"stdout":"tier=ops\nmanaged=true"}},
+    "httpd-rpm": {"label":"httpd installé, version et architecture présentes","hosts":["web01","web02"],"argv":["rpm","-q","--qf","%{NAME} %{EVR} %{ARCH}","httpd"],"expect":{"regex":"httpd [^\\s]+ [a-z0-9_]+"}},
+    "httpd-active": {"label":"httpd actif","hosts":["web01","web02"],"argv":["systemctl","is-active","httpd"],"expect":{"stdout":"active"}},
+    "httpd-enabled": {"label":"httpd activé au démarrage","hosts":["web01","web02"],"argv":["systemctl","is-enabled","httpd"],"expect":{"stdout":"enabled"}},
+    "http-listener": {"label":"L’écoute appartient à httpd","hosts":["web01","web02"],"argv":["listener","80"],"expect":{},"script":"native","privileged":true},
+    "http-config": {"label":"Configuration Apache syntaxiquement valide","hosts":["web01","web02"],"argv":["httpd","-t"],"expect":{},"privileged":true},
+    "http-web01": {"label":"Réponse locale attendue","hosts":["web01"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://127.0.0.1:80/ex294-exam02.txt"],"expect":{"stdout":"Exploitation EX294"}},
+    "network-web01": {"label":"Réponse depuis le pair privé","hosts":["infra01"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://@web01@:80/ex294-exam02.txt"],"expect":{"stdout":"Exploitation EX294"}},
+    "http-web02": {"label":"Réponse locale attendue","hosts":["web02"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://127.0.0.1:80/ex294-exam02.txt"],"expect":{"stdout":"Exploitation EX294"}},
+    "network-web02": {"label":"Réponse depuis le pair privé","hosts":["infra01"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://@web02@:80/ex294-exam02.txt"],"expect":{"stdout":"Exploitation EX294"}},
+    "zone-interface": {"label":"Zone réellement utilisée vers le pair privé","hosts":["web01","web02"],"argv":["zone","@infra01@"],"expect":{},"script":"native","privileged":true},
+    "firewall-live": {"label":"Règle active dans internal","hosts":["web01","web02"],"argv":["firewall-cmd","--zone=internal","--query-service=http"],"expect":{"stdout":"yes"},"privileged":true},
+    "firewall-permanent": {"label":"Règle permanente dans internal","hosts":["web01","web02"],"argv":["firewall-cmd","--permanent","--zone=internal","--query-service=http"],"expect":{"stdout":"yes"},"privileged":true},
+    "enforcing": {"label":"SELinux enforcing","hosts":["web01","web02"],"argv":["getenforce"],"expect":{"stdout":"Enforcing"}},
+    "archive": {"label":"Archive intègre avec un unique fichier régulier et le contenu attendu","hosts":["infra01"],"argv":["archive","/var/lib/ex294-17/archive/catalog.tar.gz","Catalogue exploitation EX294"],"expect":{},"script":"native","privileged":true},
+    "timer-active": {"label":"ex294-backup.timer actif","hosts":["infra01"],"argv":["systemctl","is-active","ex294-backup.timer"],"expect":{"stdout":"active"}},
+    "timer-enabled": {"label":"ex294-backup.timer activé au démarrage","hosts":["infra01"],"argv":["systemctl","is-enabled","ex294-backup.timer"],"expect":{"stdout":"enabled"}},
+    "timer-target": {"label":"Le timer déclenche une unité chargée","hosts":["infra01"],"argv":["timer","ex294-backup.timer"],"expect":{},"script":"native","privileged":true},
+    "crond-active": {"label":"crond actif","hosts":["infra01"],"argv":["systemctl","is-active","crond"],"expect":{"stdout":"active"}},
+    "crond-enabled": {"label":"crond activé au démarrage","hosts":["infra01"],"argv":["systemctl","is-enabled","crond"],"expect":{"stdout":"enabled"}},
+    "cron": {"label":"Planification effective du fichier cron","hosts":["infra01"],"argv":["cat","/etc/cron.d/ex294-17-catalog"],"expect":{"cron":["root","/usr/local/bin/ex294-backup","/var/lib/ex294-17/data","/var/lib/ex294-17/archive"]},"privileged":true},
+    "private-backup": {"label":"Racine de sauvegarde privée","hosts":["infra01"],"argv":["stat","-c","%U:%G %a %F","/var/lib/ex294-17"],"expect":{"stdout":"root:root 700 directory"}}
+  },
   "criteria": [
     {
       "id": "02-A",
       "title": "Identité et UID dédiés",
-      "points": 50,
-      "objectives": [
-        "EX294-ADM-USERS"
-      ],
-      "probes": [
-        {
-          "label": "UID fixe",
-          "hosts": [
-            "web01",
-            "web02",
-            "infra01"
-          ],
-          "argv": [
-            "id",
-            "-u",
-            "ex294exam02"
-          ],
-          "expect": {
-            "stdout": "27402"
-          }
-        },
-        {
-          "label": "Groupe de service",
-          "hosts": [
-            "web01",
-            "web02",
-            "infra01"
-          ],
-          "argv": [
-            "id",
-            "-nG",
-            "ex294exam02"
-          ],
-          "expect": {
-            "contains": [
-              "ex294svc02"
-            ]
-          }
-        }
+      "objectives": ["EX294-ADM-USERS"],
+      "projects": ["12-users-groups"],
+      "components": [
+        {"id":"uid","title":"UID de chaque compte","points":25,"checks":["uid"]},
+        {"id":"group","title":"Groupe et appartenance","points":25,"checks":["group-entry","membership"]}
       ]
     },
     {
       "id": "02-B",
       "title": "Dossier de groupe et fichier géré",
-      "points": 50,
-      "objectives": [
-        "EX294-ADM-SECURITY",
-        "EX294-ADM-FILES"
-      ],
-      "probes": [
-        {
-          "label": "Propriétaire et mode",
-          "hosts": [
-            "web01",
-            "web02",
-            "infra01"
-          ],
-          "argv": [
-            "stat",
-            "-c",
-            "%U:%G %a",
-            "/srv/ex294-exam02"
-          ],
-          "expect": {
-            "stdout": "root:ex294svc02 2770"
-          }
-        },
-        {
-          "label": "Propriétaire et mode",
-          "hosts": [
-            "web01",
-            "web02",
-            "infra01"
-          ],
-          "argv": [
-            "stat",
-            "-c",
-            "%U:%G %a",
-            "/etc/ex294-exam02.conf"
-          ],
-          "expect": {
-            "stdout": "root:root 644"
-          }
-        },
-        {
-          "label": "Politique d’exploitation",
-          "hosts": [
-            "web01",
-            "web02",
-            "infra01"
-          ],
-          "argv": [
-            "cat",
-            "/etc/ex294-exam02.conf"
-          ],
-          "expect": {
-            "stdout": "tier=ops\nmanaged=true"
-          }
-        }
+      "objectives": ["EX294-ADM-SECURITY","EX294-ADM-FILES"],
+      "projects": ["09-files-jinja2","12-users-groups"],
+      "components": [
+        {"id":"dir","title":"Répertoire de groupe","points":20,"checks":["dir"]},
+        {"id":"config-attributes","title":"Attributs de la politique","points":15,"checks":["conf-attr"]},
+        {"id":"config-text","title":"Contenu de la politique","points":15,"checks":["conf"]}
       ]
     },
     {
       "id": "02-C",
       "title": "Exploitation Apache",
-      "points": 50,
-      "objectives": [
-        "EX294-ADM-PKG",
-        "EX294-ADM-SERVICE"
-      ],
-      "probes": [
-        {
-          "label": "RPM httpd",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "rpm",
-            "-q",
-            "httpd"
-          ],
-          "expect": {}
-        },
-        {
-          "label": "httpd active",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "systemctl",
-            "is-active",
-            "httpd"
-          ],
-          "expect": {
-            "stdout": "active"
-          }
-        },
-        {
-          "label": "httpd enabled",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "systemctl",
-            "is-enabled",
-            "httpd"
-          ],
-          "expect": {
-            "stdout": "enabled"
-          }
-        },
-        {
-          "label": "Contenu HTTP",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "curl",
-            "--max-time",
-            "5",
-            "-fsS",
-            "http://127.0.0.1/ex294-exam02.txt"
-          ],
-          "expect": {
-            "stdout": "Exploitation EX294"
-          }
-        }
+      "objectives": ["EX294-ADM-PKG","EX294-ADM-SERVICE"],
+      "projects": ["13-web-systemd"],
+      "components": [
+        {"id":"http-active","title":"Apache installé, configuré et à l’écoute","points":15,"checks":["httpd-rpm","httpd-active","http-config","http-listener"]},
+        {"id":"http-enabled","title":"Service activé","points":12,"checks":["httpd-enabled"]},
+        {"id":"http-local","title":"Réponse HTTP locale","points":18,"checks":["http-web01","http-web02"]}
       ]
     },
     {
       "id": "02-D",
       "title": "Filtrage réseau et SELinux",
-      "points": 50,
-      "objectives": [
-        "EX294-ADM-FIREWALL",
-        "EX294-ADM-SECURITY"
-      ],
-      "probes": [
-        {
-          "label": "Service autorisé au runtime",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "firewall-cmd",
-            "--zone=internal",
-            "--query-service=http"
-          ],
-          "expect": {
-            "stdout": "yes"
-          },
-          "privileged": true
-        },
-        {
-          "label": "Service autorisé en permanent",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "firewall-cmd",
-            "--permanent",
-            "--zone=internal",
-            "--query-service=http"
-          ],
-          "expect": {
-            "stdout": "yes"
-          },
-          "privileged": true
-        },
-        {
-          "label": "Politique enforcing",
-          "hosts": [
-            "web01",
-            "web02"
-          ],
-          "argv": [
-            "getenforce"
-          ],
-          "expect": {
-            "stdout": "Enforcing"
-          }
-        }
+      "objectives": ["EX294-ADM-FIREWALL","EX294-ADM-SECURITY"],
+      "projects": ["14-firewalld-selinux"],
+      "components": [
+        {"id":"zone","title":"Zone appliquée au trajet privé","points":10,"checks":["zone-interface"]},
+        {"id":"firewall-live","title":"Règle HTTP runtime","points":10,"checks":["firewall-live"]},
+        {"id":"firewall-permanent","title":"Règle HTTP permanente","points":10,"checks":["firewall-permanent"]},
+        {"id":"http-network","title":"HTTP depuis le réseau privé","points":10,"checks":["network-web01","network-web02"],"after":["http-local","zone"]},
+        {"id":"enforcing","title":"SELinux enforcing","points":10,"checks":["enforcing"]}
       ]
     },
     {
       "id": "02-E",
       "title": "Archive exploitable",
-      "points": 50,
-      "objectives": [
-        "EX294-ADM-ARCHIVE"
-      ],
-      "probes": [
-        {
-          "label": "Restaurer le contenu de l’archive",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "tar",
-            "-xOzf",
-            "/var/lib/ex294-17/archive/catalog.tar.gz",
-            "catalog.txt"
-          ],
-          "expect": {
-            "stdout": "Catalogue exploitation EX294"
-          },
-          "privileged": true
-        },
-        {
-          "label": "Propriétaire et mode",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "stat",
-            "-c",
-            "%U:%G %a",
-            "/var/lib/ex294-17"
-          ],
-          "expect": {
-            "stdout": "root:root 700"
-          }
-        }
+      "objectives": ["EX294-ADM-ARCHIVE"],
+      "projects": ["17-backup-scheduling"],
+      "components": [
+        {"id":"archive","title":"Intégrité, membre et contenu restaurable","points":25,"checks":["archive"]},
+        {"id":"backup-dir","title":"Racine privée","points":15,"checks":["private-backup"]}
       ]
     },
     {
       "id": "02-F",
       "title": "Planification persistante",
-      "points": 50,
-      "objectives": [
-        "EX294-ADM-SCHEDULE",
-        "EX294-REBOOT"
-      ],
-      "probes": [
-        {
-          "label": "ex294-backup.timer enabled",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "systemctl",
-            "is-enabled",
-            "ex294-backup.timer"
-          ],
-          "expect": {
-            "stdout": "enabled"
-          }
-        },
-        {
-          "label": "ex294-backup.timer active",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "systemctl",
-            "is-active",
-            "ex294-backup.timer"
-          ],
-          "expect": {
-            "stdout": "active"
-          }
-        },
-        {
-          "label": "crond active",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "systemctl",
-            "is-active",
-            "crond"
-          ],
-          "expect": {
-            "stdout": "active"
-          }
-        },
-        {
-          "label": "Tâche cron dédiée",
-          "hosts": [
-            "infra01"
-          ],
-          "argv": [
-            "cat",
-            "/etc/cron.d/ex294-17-catalog"
-          ],
-          "expect": {
-            "contains": [
-              "*/5 * * * * root /usr/local/bin/ex294-backup"
-            ]
-          },
-          "privileged": true
-        }
+      "objectives": ["EX294-ADM-SCHEDULE","EX294-REBOOT"],
+      "projects": ["08-handlers-services","17-backup-scheduling"],
+      "components": [
+        {"id":"timer","title":"Timer actif, activé et relié à une unité","points":10,"checks":["timer-active","timer-enabled","timer-target"]},
+        {"id":"crond","title":"Crond actif et activé","points":7,"checks":["crond-active","crond-enabled"]},
+        {"id":"cron","title":"Commande replanifiée toutes les cinq minutes","points":8,"checks":["cron"]},
+        {"id":"backup-trigger","title":"Sauvegarde observée après déclenchement du timer","points":7,"review":"backup-trigger"},
+        {"id":"scheduler-reboot","title":"Planificateurs actifs après reboot","points":8,"checks":["timer-active","crond-active"],"phase":"reboot","after":["timer","crond"]}
+      ]
+    },
+    {
+      "id": "02-G",
+      "title": "Convergence et reconstruction",
+      "objectives": ["EX294-PLAY-STATE","EX294-REPLAY"],
+      "projects": ["24-enterprise-infrastructure"],
+      "components": [
+        {"id":"convergence","title":"Rejeu complet sans modification","points":10,"review":"convergence"},
+        {"id":"reconstruction","title":"Reconstruction depuis la base propre","points":15,"review":"reconstruction"}
       ]
     }
   ]
