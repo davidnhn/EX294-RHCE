@@ -1,0 +1,6 @@
+---
+- name: Écrire le reçu dans le périmètre choisi par le play appelant
+  ansible.builtin.copy:
+    dest: "{{ sillage_output }}/receipt"
+    content: "reprise={{ sillage_wave }}\n"
+    mode: '0644'

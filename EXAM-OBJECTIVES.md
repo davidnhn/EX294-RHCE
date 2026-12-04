@@ -8,7 +8,7 @@ Les [scénarios D du lot 3](docs/scenarios.md) ajoutent des déploiements autono
 
 Les exercices R des projets 22 et 23 ajoutent des preuves par runtime. Le statut `Fourni` concerne l’exercice. La construction OCI, l’ouverture du Dev Container et le déploiement sur VM ont chacun leur niveau de preuve dans le [journal](docs/validation.md).
 
-Les [rubriques des cinq examens](exams/README.md) relient les sous-critères pondérés aux objectifs et aux projets de révision. L’[audit de correction](docs/grader-audit.md) distingue l’état observable, le reboot attesté et la reconstruction par les livrables.
+Les [rubriques des huit examens](exams/README.md) relient les sous-critères pondérés aux objectifs et aux projets de révision. La [couverture des examens](EXAM-COVERAGE.md) associe chaque objectif à une tâche et à ses preuves. L’[audit de correction](docs/grader-audit.md) distingue l’état observable, le reboot attesté et la reconstruction par les livrables.
 
 Le [guide hors ligne](docs/offline.md) fournit dix recherches chronométrées, des corrections séparées et les conditions de pratique pour une simulation. Les ressources autorisées lors d’une session EX294 sont déterminées par les consignes officielles.
 

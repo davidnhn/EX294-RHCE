@@ -1,0 +1,24 @@
+---
+- name: Préparer la racine web du scénario
+  ansible.builtin.file:
+    path: /srv/sillage-www
+    state: directory
+    mode: '0755'
+
+- name: Publier l’état par alias
+  ansible.builtin.copy:
+    dest: /srv/sillage-www/status.txt
+    content: "Sillage opérationnel sur {{ inventory_hostname }}\n"
+    mode: '0644'
+
+- name: Écrire un fragment HTTP validé avant notification
+  ansible.builtin.copy:
+    dest: /etc/httpd/conf.d/71-sillage.conf
+    content: |
+      Alias /sillage-status.txt /srv/sillage-www/status.txt
+      <Directory "/srv/sillage-www">
+          Require all granted
+      </Directory>
+    mode: '0644'
+    validate: /usr/sbin/httpd -t -c 'Include %s'
+  notify: Recharger Apache Sillage

@@ -37,10 +37,11 @@ def audit():
     if counts != {"EX294": 58, "EX200": 62} or len(objectives) != len(set(objectives)):
         errors.append(f"Matrice incomplète ou objectifs dupliqués : {dict(counts)}")
 
-    expected = {"01": 90, "02": 150, "03": 240, "04": 240, "05": 240}
+    expected = {"01": 90, "02": 150, **dict.fromkeys(("03", "04", "05", "06", "07", "08"), 240)}
     exams = {path.name[5:]: path for path in (ROOT / "exams").glob("exam-*") if path.is_dir()}
     if expected.keys() - exams.keys():
         errors.append("Il manque au moins un examen de la série initiale.")
+    covered = set()
     for number, path in sorted(exams.items()):
         for page in ("README.md", "rubric.json", "solution/README.md", "solution/site.yml", "reset/README.md"):
             if not (path / page).is_file():
@@ -57,8 +58,22 @@ def audit():
         if number in expected and rubric["minutes"] != expected[number]:
             errors.append(f"Durée incorrecte pour l’examen {number}.")
         used = {objective for row in rubric["criteria"] for objective in row["objectives"]}
+        covered.update(used)
         if used - set(objectives):
             errors.append(f"Références inconnues dans l’examen {number} : {sorted(used - set(objectives))}.")
+        if number in {"06", "07", "08"}:
+            subject = (path / "README.md").read_text(encoding="utf-8")
+            tasks = re.findall(rf"^\| ({number}-[A-Z]) \| [^\n]+ \| (\d+) \|$", subject, re.M)
+            rubric_points = [(row["id"], str(sum(part["points"] for part in row["components"])))
+                             for row in rubric["criteria"]]
+            if len(tasks) != 19 or tasks != rubric_points or not (path / "starter").is_dir() or not (path / "setup").is_dir():
+                errors.append(f"Les 19 tâches, points ou ressources sont incohérents dans l’examen {number}.")
+
+    ex294 = {objective for objective in objectives if objective.startswith("EX294-")}
+    coverage = (ROOT / "EXAM-COVERAGE.md").read_text(encoding="utf-8")
+    coverage_ids = re.findall(r"^\| (EX294-[^ |]+) · ", coverage, re.M)
+    if Counter(coverage_ids) != Counter(ex294) or f"**{len(ex294 & covered)}/{len(ex294)}**" not in coverage:
+        errors.append("La matrice EXAM-COVERAGE.md ne correspond pas aux rubriques.")
 
     pages = [*ROOT.glob("*.md")]
     for folder in ("docs", "projects", "exams"):

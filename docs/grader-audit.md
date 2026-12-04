@@ -1,4 +1,4 @@
-# Audit des cinq rubriques EX294
+# Audit des rubriques EX294
 
 L’audit compare l’énoncé, la rubrique, le corrigé, les ressources de préparation et les sondes au commit de départ `e5887da0082ce29d4c635e48219eac31f39349be`. Les identifiants ci-dessous renvoient à la [matrice publique](../EXAM-OBJECTIVES.md). Les mesures locales portent sur les comparaisons, des jeux d’observations synthétiques et un lancement Ansible local. Les lignes RHEL restent **BLOCKED** jusqu’à la disponibilité des VM du laboratoire.
 
@@ -93,3 +93,15 @@ L’énoncé 03 annonce la première partition GPT, les trois noms et les taille
 | 05 | Montage fixe, lecture en NFS et fstab, swappiness effectif et déclaré, chronyd actif et activé. |
 
 Les mutations sur chacun des cinq sujets distinguent un état actif d’une activation perdue. Des fixtures refusent une preuve liée à une autre séance ou à d’autres références opérateur. Un reçu avec récapitulatif propre et code non nul produit `FAIL`, ou `BLOCKED` si le code indique un transport interrompu. Les constats natifs sur VM restent **BLOCKED**.
+
+## Sujets 06 à 08
+
+Chaque tâche des nouveaux sujets est une entrée de rubrique. Le script d’audit compare l’ID et la somme de ses sous-critères à la ligne publiée dans l’énoncé. La [matrice de couverture](../EXAM-COVERAGE.md) associe chaque association d’objectif à une tâche et à la preuve qui compte.
+
+| Sujet | Preuves écartant un faux succès | Variante recevable et limite |
+| --- | --- | --- |
+| [06 · Aurore](../exams/exam-06/README.md) | La copie opérateur prépare le bare et les ressources sans publier les corrigés. Un marqueur copié manuellement ne donne pas les points d’installation Galaxy, de Navigator, de clé ni de publication. Les réglages effectifs, le SHA du second clone et les observations graphiques sont tracés séparément. | Inventaire INI ou YAML. Les clones, le réglage effectif et l’EE natif de Navigator ont des preuves locales pour leurs opérations respectives. L’interface de VS Code, la session SSH et le déploiement multi-hôtes restent à observer. |
+| [07 · Méridien](../exams/exam-07/README.md) | Le contrôle matériel confronte le JSON à uname, au nombre de CPU et à la mémoire de l’hôte. Le correcteur compare l’URL approuvée, les hashes et la clé aux preuves privées. Un XFS de mauvaise source écarte les points du témoin et de l’archive. | Organisation des templates et du rôle flexible. La fixture exerce le repli, le Vault et le noyau sous WSL. La transaction RPM, la lecture de shadow effective, la configuration du service, les trois volumes et leur persistance restent à exercer sur RHEL 10. |
+| [08 · Sillage](../exams/exam-08/README.md) | La preuve de reprise observe une entrée invalide, sa réparation et un passage stable. Un fichier local, un NFSv3 ou un export plus large n’acquiert pas les points du montage NFSv4. Un HTTP local ne suffit pas pour l’accès depuis le pair privé et l’origine du document est revue. | La logique peut être organisée dans un rôle ou un play. La fixture locale utilise le bloc de reprise et installe réellement l’archive du rôle. L’export, firewalld, SELinux, le RPM RHEL System Roles et le snapshot dégradé restent à éprouver sur les VM. |
+
+Les scripts de préparation des trois sujets vérifient que le dossier candidat est neuf. Les règles de revue hors VM donnent `BLOCKED` quand le poste graphique ou le RPM RHEL demandé n’est pas disponible. La couverture ne compte une preuve graphique qu’après observation de l’interface. Les exercices locaux d’archivage, de Git, de Vault et de récupération restent des preuves distinctes du déploiement des scénarios complets.

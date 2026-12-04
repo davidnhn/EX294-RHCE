@@ -1,0 +1,14 @@
+---
+- name: Point d’entrée à diagnostiquer
+  hosts: managed
+  gather_facts: false
+  vars:
+    sillage_publish: "false"
+    sillage_fragment: web
+  tasks:
+    - name: Montrer la décision initiale
+      ansible.builtin.debug:
+        msg: Publication sélectionnée
+      when: sillage_publish
+    - name: Charger le fragment choisi
+      ansible.builtin.import_tasks: "{{ sillage_fragment }}.yml"

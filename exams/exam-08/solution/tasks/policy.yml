@@ -1,0 +1,33 @@
+---
+- name: Mesurer et corriger la politique de reprise
+  block:
+    - name: Examiner la politique sans annoncer de changement
+      ansible.builtin.script:
+        cmd: "{{ sillage_reader | quote }} {{ (sillage_output ~ '/policy.json') | quote }}"
+        executable: /usr/bin/python3
+      register: sillage_observed
+      changed_when: false
+      failed_when: sillage_observed.rc != 0
+  rescue:
+    - name: Confirmer que le code signale une entrée réparable
+      ansible.builtin.assert:
+        that: sillage_observed.rc | default(-1) == 42
+        fail_msg: Panne inattendue du lecteur. Corrigez le transport ou l’exécution.
+    - name: Rétablir la révision comme un entier
+      ansible.builtin.copy:
+        content: "{{ {'mode': 'service', 'revision': 8} | to_json }}\n"
+        dest: "{{ sillage_output }}/policy.json"
+        mode: '0644'
+    - name: Relire après réparation
+      ansible.builtin.script:
+        cmd: "{{ sillage_reader | quote }} {{ (sillage_output ~ '/policy.json') | quote }}"
+        executable: /usr/bin/python3
+      register: sillage_repaired
+      changed_when: false
+  always:
+    - name: Rendre la trace issue de la dernière mesure applicable
+      ansible.builtin.copy:
+        content: |
+          {{ (sillage_repaired | default(sillage_observed)).stdout | default('profile=unverified', true) | trim }}
+        dest: "{{ sillage_output }}/audit"
+        mode: '0644'

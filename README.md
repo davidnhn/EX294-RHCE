@@ -16,7 +16,7 @@ Chaque projet propose des objectifs mesurables, une construction autonome avec i
 
 Les [scénarios de déploiement D](docs/scenarios.md) proposent des configurations à construire et à vérifier de façon autonome, dont deux ateliers d’assemblage sur l’ensemble du parc.
 
-Les 25 projets sont accessibles depuis la [feuille de route](ROADMAP.md). Les [cinq examens blancs](exams/README.md) comprennent des énoncés séparés, un correcteur par état observable et un barème de 300 points. La [matrice](EXAM-OBJECTIVES.md) relie les objectifs publics aux exercices et aux vérifications. Le [suivi personnel](PROGRESS.md) permet de noter les acquis et les points à retravailler.
+Les 25 projets sont accessibles depuis la [feuille de route](ROADMAP.md). Les [huit examens blancs](exams/README.md) comprennent des énoncés séparés, un correcteur par état observable et un barème de 300 points. Les trois derniers comprennent chacun 19 tâches sur 240 minutes. La [couverture des examens](EXAM-COVERAGE.md) associe tâches, preuves et limites aux [objectifs publics](EXAM-OBJECTIVES.md). Le [suivi personnel](PROGRESS.md) permet de noter les acquis.
 
 Le [guide hors ligne](docs/offline.md) couvre la préparation en ligne, le transfert vérifié, l’installation du venv et de Galaxy, l’import de l’EE et dix défis de recherche. Il distingue la formation avec le dépôt de la simulation d’examen. Les [repères YAML, Jinja2 et RHEL](docs/reference.md) complètent les recherches. Le [journal de validation](docs/validation.md) détaille les essais exécutés et la [procédure RPM](docs/offline-rhel10.md) prépare l’intégration sur RHEL 10.
 

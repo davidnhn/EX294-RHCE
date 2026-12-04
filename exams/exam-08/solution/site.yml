@@ -1,0 +1,133 @@
+---
+- name: Réparer les entrées et le socle de reprise
+  hosts: managed
+  gather_facts: false
+  become: true
+  vars:
+    sillage_output: /var/tmp/ex294-08
+    sillage_reader: "{{ playbook_dir }}/../starter/inspect_policy.py"
+    sillage_wave: sillage-8
+  pre_tasks:
+    - name: Vérifier les cibles attestées
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Préparer le dossier du rapport de reprise
+      ansible.builtin.file:
+        path: "{{ sillage_output }}"
+        state: directory
+        mode: '0755'
+    - name: Traiter la politique structurée
+      ansible.builtin.import_tasks: tasks/policy.yml
+    - name: Réappliquer la pression de cache autorisée
+      ansible.posix.sysctl:
+        name: vm.vfs_cache_pressure
+        value: '90'
+        sysctl_file: /etc/sysctl.d/86-ex294-sillage.conf
+        sysctl_set: true
+        reload: true
+    - name: Appeler le rôle installé hors ligne
+      ansible.builtin.include_role:
+        name: "{{ sillage_receipt_role }}"
+      vars:
+        sillage_receipt_role: sillage_receipt
+
+- name: Rétablir la publication HTTP et SELinux
+  hosts: webservers
+  gather_facts: false
+  become: true
+  vars:
+    sillage_publish: true
+    sillage_web_tasks: tasks/web-publication.yml
+    sillage_selinux_role: redhat.rhel_system_roles.selinux
+  pre_tasks:
+    - name: Vérifier les deux serveurs web
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+    - name: Exiger un booléen et vérifier le périmètre du fragment
+      ansible.builtin.assert:
+        that:
+          - sillage_publish is boolean
+          - sillage_web_tasks == 'tasks/web-publication.yml'
+          - sillage_selinux_role == 'redhat.rhel_system_roles.selinux'
+  tasks:
+    - name: Charger le travail sélectionné à l’exécution
+      ansible.builtin.include_tasks: "{{ sillage_web_tasks }}"
+      when: sillage_publish
+    - name: Maintenir enforcing et restaurer l’étiquetage de la seule racine Sillage
+      ansible.builtin.include_role:
+        name: "{{ sillage_selinux_role }}"
+      vars:
+        selinux_state: enforcing
+        selinux_fcontexts:
+          - {target: '/srv/sillage-www(/.*)?', setype: httpd_sys_content_t, state: present}
+        selinux_restore_dirs: [/srv/sillage-www]
+    - name: Fixer les règles HTTP dans les zones attendues
+      ansible.posix.firewalld:
+        zone: "{{ item.zone }}"
+        service: http
+        permanent: true
+        immediate: true
+        state: "{{ item.state }}"
+      loop:
+        - {zone: public, state: disabled}
+        - {zone: internal, state: enabled}
+    - name: Assurer l’activité et l’activation d’Apache
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: started
+        enabled: true
+  handlers:
+    - name: Recharger Apache Sillage
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: reloaded
+
+- name: Réactiver le vrai serveur du flux
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  vars:
+    sillage_clients: "{{ groups['webservers'] | sort | map('extract', hostvars, 'ansible_host') | list }}"
+  pre_tasks:
+    - name: Confirmer le serveur d’export
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Autoriser le service NFS uniquement en zone privée
+      ansible.posix.firewalld:
+        zone: internal
+        service: nfs
+        permanent: true
+        immediate: true
+        state: enabled
+    - name: Publier l’export limité à chaque adresse cliente attestée
+      ansible.builtin.copy:
+        dest: /etc/exports.d/ex294-sillage.exports
+        content: |
+          /srv/sillage-feed {{ sillage_clients | map('regex_replace', '$', '(ro,sync,root_squash)') | join(' ') }}
+        mode: '0644'
+      notify: Charger les exports Sillage
+    - name: Activer le serveur NFS
+      ansible.builtin.systemd_service:
+        name: nfs-server
+        state: started
+        enabled: true
+  handlers:
+    - name: Charger les exports Sillage
+      ansible.builtin.command:
+        argv: [exportfs, -ra]
+      changed_when: true
+
+- name: Réparer le montage de chaque relais
+  hosts: webservers
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier les relais avant modification de fstab
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Rétablir la source NFS prévue et la persistance
+      ansible.posix.mount:
+        path: /mnt/sillage-feed
+        src: "{{ hostvars['infra01'].ansible_host }}:/srv/sillage-feed"
+        fstype: nfs4
+        opts: ro,_netdev
+        state: mounted

@@ -1,0 +1,4 @@
+---
+managed:
+  hosts:
+    web01:

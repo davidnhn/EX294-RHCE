@@ -11,7 +11,7 @@ yamllint .github .ansible-lint ansible-navigator.yml requirements.yml inventorie
 shopt -s nullglob
 playbooks=(projects/*/{starter,solution,tests}/*.yml
     projects/*/micro-labs/{playbook,transition,hardware,hosts,accounts,archive,external}.yml
-    exams/probe.yml exams/exam-*/{setup,solution}/*.yml)
+    exams/probe.yml exams/exam-*/setup/{seed,site}.yml exams/exam-*/solution/{site,runtime,bootstrap}.yml)
 for playbook in "${playbooks[@]}"; do
     ansible-playbook --syntax-check "$playbook"
 done
@@ -21,6 +21,7 @@ while IFS= read -r -d '' script; do
 done < <(find projects scripts exams -type f -name '*.sh' -print0)
 python3 -m unittest discover -s exams/tests
 python3 exams/tests/check-probe.py
+bash exams/tests/check-new-subjects.sh
 python3 -m unittest discover -s scripts/tests
 python3 -m unittest discover -s projects/15-storage-lvm/tests
 python3 projects/15-storage-lvm/tests/check-preflight.py

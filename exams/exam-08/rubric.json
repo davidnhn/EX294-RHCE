@@ -1,0 +1,219 @@
+{
+  "schema": 2,
+  "exam": "08",
+  "title": "Examen 08 · Reprendre le relais Sillage",
+  "minutes": 240,
+  "hosts": ["web01","web02","infra01"],
+  "probes": {
+    "policy": {"label":"Politique normalisée, type et révision","hosts":["web01","web02","infra01"],"argv":["cat","/var/tmp/ex294-08/policy.json"],"expect":{"json":{"mode":"service","revision":8}}},
+    "audit": {"label":"Dernière observation exploitable","hosts":["web01","web02","infra01"],"argv":["cat","/var/tmp/ex294-08/audit"],"expect":{"stdout":"profile=service"}},
+    "receipt": {"label":"Reçu du rôle installé","hosts":["web01","web02","infra01"],"argv":["cat","/var/tmp/ex294-08/receipt"],"expect":{"stdout":"reprise=sillage-8"}},
+    "httpd-active": {"label":"httpd actif","hosts":["web01","web02"],"argv":["systemctl","is-active","httpd"],"expect":{"stdout":"active"}},
+    "httpd-enabled": {"label":"httpd activé","hosts":["web01","web02"],"argv":["systemctl","is-enabled","httpd"],"expect":{"stdout":"enabled"}},
+    "page-web01": {"label":"Réponse HTTP et identité du relais","hosts":["web01"],"argv":["curl","--noproxy","*","-fsS","--max-time","5","http://127.0.0.1/sillage-status.txt"],"expect":{"stdout":"Sillage opérationnel sur web01"}},
+    "page-web02": {"label":"Réponse HTTP et identité du relais","hosts":["web02"],"argv":["curl","--noproxy","*","-fsS","--max-time","5","http://127.0.0.1/sillage-status.txt"],"expect":{"stdout":"Sillage opérationnel sur web02"}},
+    "network-web01": {"label":"Réponse HTTP et identité du relais","hosts":["infra01"],"argv":["curl","--noproxy","*","-fsS","--max-time","5","http://@web01@/sillage-status.txt"],"expect":{"stdout":"Sillage opérationnel sur web01"}},
+    "network-web02": {"label":"Réponse HTTP et identité du relais","hosts":["infra01"],"argv":["curl","--noproxy","*","-fsS","--max-time","5","http://@web02@/sillage-status.txt"],"expect":{"stdout":"Sillage opérationnel sur web02"}},
+    "internal-runtime": {"label":"Règle HTTP dans internal","hosts":["web01","web02"],"argv":["firewall-cmd","--zone=internal","--query-service=http"],"expect":{"stdout":"yes"},"privileged":true},
+    "internal-permanent": {"label":"Règle HTTP dans internal","hosts":["web01","web02"],"argv":["firewall-cmd","--permanent","--zone=internal","--query-service=http"],"expect":{"stdout":"yes"},"privileged":true},
+    "public-runtime": {"label":"Aucune autorisation HTTP dans public","hosts":["web01","web02"],"argv":["firewall-cmd","--zone=public","--query-service=http"],"expect":{"rc":1,"stdout":"no"},"privileged":true},
+    "public-permanent": {"label":"Aucune autorisation HTTP dans public","hosts":["web01","web02"],"argv":["firewall-cmd","--permanent","--zone=public","--query-service=http"],"expect":{"rc":1,"stdout":"no"},"privileged":true},
+    "internal-zone": {"label":"Zone du trajet privé confirmée","hosts":["web01","web02"],"argv":["zone","@infra01@"],"expect":{},"script":"native","privileged":true},
+    "selinux-context": {"label":"Type en place et déclaration concordants","hosts":["web01","web02"],"argv":["context","/srv/sillage-www/status.txt","httpd_sys_content_t"],"expect":{},"script":"native","privileged":true},
+    "enforcing": {"label":"SELinux enforcing","hosts":["web01","web02","infra01"],"argv":["getenforce"],"expect":{"stdout":"Enforcing"}},
+    "nfs-server-active": {"label":"nfs-server actif","hosts":["infra01"],"argv":["systemctl","is-active","nfs-server"],"expect":{"stdout":"active"}},
+    "nfs-server-enabled": {"label":"nfs-server activé","hosts":["infra01"],"argv":["systemctl","is-enabled","nfs-server"],"expect":{"stdout":"enabled"}},
+    "exports": {"label":"Export en ro/root_squash et seuls les deux web","hosts":["infra01"],"argv":["/srv/sillage-feed","@web01@","@web02@"],"expect":{},"script":"exports","privileged":true},
+    "nfs-kernel": {"label":"Source NFSv4 et lecture seule","hosts":["web01","web02"],"argv":["findmnt","-rn","-o","SOURCE,FSTYPE,OPTIONS","--mountpoint","/mnt/sillage-feed"],"expect":{"nfs4":["@infra01@:/srv/sillage-feed"]}},
+    "nfs-fstab": {"label":"Source NFSv4 et lecture seule","hosts":["web01","web02"],"argv":["findmnt","--fstab","-rn","-o","SOURCE,FSTYPE,OPTIONS","--mountpoint","/mnt/sillage-feed"],"expect":{"nfs4":["@infra01@:/srv/sillage-feed"]}},
+    "nfs-index": {"label":"Lecture de l’index NFS","hosts":["web01","web02"],"argv":["cat","/mnt/sillage-feed/index.notice"],"expect":{"stdout":"Flux Sillage rétabli"}},
+    "sysctl-live": {"label":"Valeur active","hosts":["web01","web02","infra01"],"argv":["sysctl","-n","vm.vfs_cache_pressure"],"expect":{"stdout":"90"}},
+    "sysctl-persistent": {"label":"Dernière déclaration persistante","hosts":["web01","web02","infra01"],"argv":["sysctl","vm.vfs_cache_pressure","90"],"expect":{},"script":"native","privileged":false}
+  },
+  "criteria": [
+    {
+      "id": "08-A",
+      "title": "Configuration et diagnostic d’inventaire",
+      "objectives": ["EX294-CORE-CONFIG","EX294-CONF-CORE","EX294-CONF-INVENTORY"],
+      "projects": ["02-ansible-configuration"],
+      "components": [
+        {"id":"configuration-diagnosis","title":"Configuration et sélection comparées avant/après","points":12,"review":"configuration-diagnosis"}
+      ]
+    },
+    {
+      "id": "08-B",
+      "title": "Validation des types",
+      "objectives": ["EX294-CORE-VARS"],
+      "projects": ["05-variables-facts"],
+      "components": [
+        {"id":"policy-type","title":"Révision entière dans le vrai fichier","points":6,"checks":["policy"]},
+        {"id":"control-types","title":"Sélection ordonnée par un booléen YAML","points":6,"review":"control-types"}
+      ]
+    },
+    {
+      "id": "08-C",
+      "title": "Condition de publication",
+      "objectives": ["EX294-PLAY-CONDITION","EX294-CORE-COND"],
+      "projects": ["06-loops-conditionals"],
+      "components": [
+        {"id":"publication-condition","title":"Vrai et faux confirmés sur un clone et sélection des web","points":12,"review":"publication-condition"}
+      ]
+    },
+    {
+      "id": "08-D",
+      "title": "Imports et inclusions",
+      "objectives": ["EX294-CORE-PLAY","EX294-CORE-PLAYBOOK"],
+      "projects": ["10-playbook-reuse"],
+      "components": [
+        {"id":"task-reuse","title":"Point d’entrée valide et fragment dynamique exercé","points":12,"review":"task-reuse"}
+      ]
+    },
+    {
+      "id": "08-E",
+      "title": "Exploitation du résultat",
+      "objectives": ["EX294-PLAY-RESULT"],
+      "projects": ["05-variables-facts"],
+      "components": [
+        {"id":"audit","title":"Profil observé et publié","points":12,"checks":["audit"]},
+        {"id":"registered-result","title":"Lien entre la lecture et la trace observé","points":6,"review":"registered-result"}
+      ]
+    },
+    {
+      "id": "08-F",
+      "title": "Règles de changement et d’échec",
+      "objectives": ["EX294-PLAY-ERROR"],
+      "projects": ["07-error-handling"],
+      "components": [
+        {"id":"reader-status","title":"Lecture inchangée et distinctions 42/panne","points":14,"review":"reader-status"}
+      ]
+    },
+    {
+      "id": "08-G",
+      "title": "Récupération et trace de fin",
+      "objectives": ["EX294-CORE-FAIL","EX294-PLAY-ERROR"],
+      "projects": ["07-error-handling"],
+      "components": [
+        {"id":"dynamic-recovery","title":"Branches d’erreur et de fin exercées","points":14,"review":"dynamic-recovery"}
+      ]
+    },
+    {
+      "id": "08-H",
+      "title": "Handler et validation Apache",
+      "objectives": ["EX294-ADM-SERVICE"],
+      "projects": ["08-handlers-services","13-web-systemd"],
+      "components": [
+        {"id":"handlers-replay","title":"Fragment validé, notification puis rejeu stable","points":14,"review":"handlers-replay"}
+      ]
+    },
+    {
+      "id": "08-I",
+      "title": "Apache actif et contenu de la bonne racine",
+      "objectives": ["EX294-ADM-SERVICE"],
+      "projects": ["13-web-systemd"],
+      "components": [
+        {"id":"apache","title":"Activité et persistance","points":8,"checks":["httpd-active","httpd-enabled"]},
+        {"id":"pages","title":"Réponses des deux relais","points":6,"checks":["page-web01","page-web02"]},
+        {"id":"http-origin","title":"Racine effective et document servis","points":4,"review":"http-origin"}
+      ]
+    },
+    {
+      "id": "08-J",
+      "title": "Zones et règles cohérentes",
+      "objectives": ["EX294-ADM-FIREWALL","EX294-RHCSA-SEC"],
+      "projects": ["14-firewalld-selinux"],
+      "components": [
+        {"id":"internal","title":"Zone réelle et règle privée des deux portées","points":6,"checks":["internal-zone","internal-runtime","internal-permanent"]},
+        {"id":"public-deny","title":"Règle retirée des deux portées","points":5,"checks":["public-runtime","public-permanent"]},
+        {"id":"network","title":"Réponse positive depuis le pair privé","points":5,"checks":["network-web01","network-web02"],"after":["internal","pages"]}
+      ]
+    },
+    {
+      "id": "08-K",
+      "title": "Enforcing et contexte persistant",
+      "objectives": ["EX294-ADM-SECURITY","EX294-RHCSA-SEC"],
+      "projects": ["14-firewalld-selinux"],
+      "components": [
+        {"id":"enforcing","title":"Enforcing sur le parc","points":6,"checks":["enforcing"]},
+        {"id":"context","title":"Type effectif et déclaré","points":10,"checks":["selinux-context"]}
+      ]
+    },
+    {
+      "id": "08-L",
+      "title": "Rôle système SELinux",
+      "objectives": ["EX294-COLL-CONTENT","EX294-CORE-ROLE"],
+      "projects": ["20-collections-system-roles"],
+      "components": [
+        {"id":"system-role-use","title":"Documentation et effet du rôle RHEL observés","points":18,"review":"system-role-use"}
+      ]
+    },
+    {
+      "id": "08-M",
+      "title": "Service NFS et export limité",
+      "objectives": ["EX294-RHCSA-FS","EX294-ADM-FS"],
+      "projects": ["16-nfs-network"],
+      "components": [
+        {"id":"nfs-server","title":"Serveur actif et activé","points":6,"checks":["nfs-server-active","nfs-server-enabled"]},
+        {"id":"nfs-export","title":"Export exact, ro et root_squash","points":10,"checks":["exports"]}
+      ]
+    },
+    {
+      "id": "08-N",
+      "title": "Montages NFS et lecture",
+      "objectives": ["EX294-ADM-FS"],
+      "projects": ["16-nfs-network"],
+      "components": [
+        {"id":"nfs-source","title":"Source active et entrée fstab","points":10,"checks":["nfs-kernel","nfs-fstab"]},
+        {"id":"nfs-read","title":"Lecture sur le montage vérifié","points":8,"checks":["nfs-index"],"after":["nfs-source"]}
+      ]
+    },
+    {
+      "id": "08-O",
+      "title": "Réglage effectif et persistant",
+      "objectives": ["EX294-RHCSA-DEPLOY"],
+      "projects": ["18-system-baseline"],
+      "components": [
+        {"id":"sysctl-live","title":"Valeur effective","points":7,"checks":["sysctl-live"]},
+        {"id":"sysctl-boot","title":"Valeur déclarée","points":7,"checks":["sysctl-persistent"]}
+      ]
+    },
+    {
+      "id": "08-P",
+      "title": "Installation et appel d’un rôle local",
+      "objectives": ["EX294-ROLE-INSTALL","EX294-CORE-ROLE"],
+      "projects": ["19-custom-roles","20-collections-system-roles"],
+      "components": [
+        {"id":"installed-role","title":"Archive et rôle résolu dans un environnement vierge","points":8,"review":"installed-role"},
+        {"id":"receipt","title":"Reçu produit par le rôle vérifié","points":10,"checks":["receipt"],"after":["installed-role"]}
+      ]
+    },
+    {
+      "id": "08-Q",
+      "title": "Diagnostic argumenté du parc",
+      "objectives": ["EX294-RHCSA-RUN","EX294-CORE-FAIL"],
+      "projects": ["01-rhcsa-assessment","07-error-handling","14-firewalld-selinux"],
+      "components": [
+        {"id":"diagnosis","title":"Symptômes, causes et traces natives concordants","points":14,"review":"diagnosis"}
+      ]
+    },
+    {
+      "id": "08-R",
+      "title": "Lecture et test du script Bash",
+      "objectives": ["EX294-RHCSA-SHELL","EX294-RHCSA-TOOLS"],
+      "projects": ["01-rhcsa-assessment"],
+      "components": [
+        {"id":"bash-receipt","title":"Syntaxe et trois codes retour observés","points":14,"review":"bash-receipt"}
+      ]
+    },
+    {
+      "id": "08-S",
+      "title": "Convergence, preuves après reboot et reconstruction",
+      "objectives": ["EX294-PLAY-STATE","EX294-REBOOT","EX294-REPLAY"],
+      "projects": ["24-enterprise-infrastructure"],
+      "components": [
+        {"id":"convergence","title":"Second passage intégral sans changement","points":8,"review":"convergence"},
+        {"id":"reboot","title":"État demandé après nouveau démarrage","points":12,"checks":["httpd-active","httpd-enabled","page-web01","page-web02","network-web01","network-web02","internal-runtime","internal-permanent","public-runtime","public-permanent","selinux-context","enforcing","nfs-server-active","nfs-server-enabled","exports","nfs-kernel","nfs-fstab","nfs-index","sysctl-live","sysctl-persistent","receipt"],"after":["apache","nfs-source","receipt"],"phase":"reboot"},
+        {"id":"reconstruction","title":"Parc reconstruit avec les livrables scellés","points":10,"review":"reconstruction"}
+      ]
+    }
+  ]
+}

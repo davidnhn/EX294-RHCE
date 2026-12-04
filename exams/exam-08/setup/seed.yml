@@ -1,0 +1,127 @@
+---
+- name: Préparer les dérives Sillage sur les VM jetables
+  hosts: managed
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité avant de semer les incidents
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+    - name: Exiger l’autorisation propre à ce seed
+      ansible.builtin.assert:
+        that:
+          - sillage_seed_confirm | default(false) | bool
+          - sillage_repo_id | default('') is match('^[a-zA-Z0-9_.-]+$')
+  tasks:
+    - name: Créer le dossier du scénario
+      ansible.builtin.file:
+        path: /var/tmp/ex294-08
+        state: directory
+        mode: '0755'
+    - name: Introduire une révision textuelle sur le second relais
+      ansible.builtin.copy:
+        dest: /var/tmp/ex294-08/policy.json
+        content: "{{ {'mode': 'service', 'revision': ('8' if inventory_hostname == 'web02' else 8)} | to_json }}\n"
+        mode: '0644'
+    - name: Appliquer l’ancien réglage du cache
+      ansible.posix.sysctl:
+        name: vm.vfs_cache_pressure
+        value: '180'
+        sysctl_file: /etc/sysctl.d/86-ex294-sillage.conf
+        sysctl_set: true
+        reload: true
+    - name: Installer NFS à partir des dépôts approuvés
+      ansible.builtin.dnf:
+        name: [nfs-utils, firewalld, python3-firewall]
+        state: present
+        disablerepo: '*'
+        enablerepo: "{{ sillage_repo_id }}"
+    - name: Assurer la disponibilité de firewalld sur le parc privé
+      ansible.builtin.systemd_service:
+        name: firewalld
+        state: started
+        enabled: true
+
+- name: Créer un export source distinct de l’ancien chemin
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Confirmer le serveur de laboratoire
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+    - name: Confirmer le seed
+      ansible.builtin.assert:
+        that: sillage_seed_confirm | default(false) | bool
+  tasks:
+    - name: Préparer la racine du flux
+      ansible.builtin.file:
+        path: /srv/sillage-feed
+        state: directory
+        mode: '0755'
+    - name: Écrire l’index qui sera publié
+      ansible.builtin.copy:
+        content: "Flux Sillage rétabli\n"
+        dest: /srv/sillage-feed/index.notice
+        mode: '0644'
+    - name: Laisser le serveur démarré mais désactivé
+      ansible.builtin.systemd_service:
+        name: nfs-server
+        state: started
+        enabled: false
+
+- name: Introduire les écarts des deux relais web
+  hosts: webservers
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Confirmer les relais jetables
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+    - name: Confirmer le seed
+      ansible.builtin.assert:
+        that: sillage_seed_confirm | default(false) | bool
+  tasks:
+    - name: Installer le serveur web et le pare-feu depuis les dépôts de séance
+      ansible.builtin.dnf:
+        name: httpd
+        state: present
+        disablerepo: '*'
+        enablerepo: "{{ sillage_repo_id }}"
+    - name: Créer la racine web consacrée au scénario
+      ansible.builtin.file:
+        path: /srv/sillage-www
+        state: directory
+        mode: '0755'
+    - name: Déposer une ancienne page avec contexte inadapté
+      ansible.builtin.copy:
+        content: "Ancien quai\n"
+        dest: /srv/sillage-www/status.txt
+        mode: '0644'
+        setype: default_t
+    - name: Désactiver Apache au prochain démarrage sur le premier relais
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: started
+        enabled: false
+      when: inventory_hostname == 'web01'
+    - name: Arrêter le serveur sur le second relais
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: stopped
+        enabled: true
+      when: inventory_hostname == 'web02'
+    - name: Déplacer la règle de séance vers la mauvaise zone
+      ansible.posix.firewalld:
+        zone: "{{ item.zone }}"
+        service: http
+        permanent: true
+        immediate: true
+        state: "{{ item.state }}"
+      loop:
+        - {zone: public, state: enabled}
+        - {zone: internal, state: disabled}
+    - name: Déclarer le chemin retiré sans montage automatique
+      ansible.posix.mount:
+        path: /mnt/sillage-feed
+        src: "{{ hostvars['infra01'].ansible_host }}:/srv/sillage-retired"
+        fstype: nfs4
+        opts: ro,noauto,_netdev
+        state: present
