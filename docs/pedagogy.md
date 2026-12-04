@@ -75,6 +75,6 @@ Le lot 5 propose deux séances de [pratique hors ligne](offline.md). En formatio
 | --- | --- |
 | 6 et 7 | Renforcer le correcteur et produire les examens supplémentaires prévus. |
 | 8 | Étendre les fonctionnalités de la synthèse 24. |
-| 9 | Valider réellement les scénarios sur RHEL 10 lorsque le laboratoire sera disponible. |
+| 9 | Valider les scénarios sur RHEL 10, harmoniser le dépôt RPM avec le projet 11 et vérifier le verrouillage de la version mineure des VM et des dépôts. |
 
 Le [journal de validation](validation.md) sépare les exécutions locales et les contrôles d’intégration.

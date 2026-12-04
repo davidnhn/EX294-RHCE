@@ -196,7 +196,15 @@ def collection_info(archive):
     return f"{info['namespace']}.{info['name']}", info["version"], info["dependencies"]
 
 
+def source_revision():
+    def git(*args):
+        return run("git", "-C", ROOT, *args, stdout=subprocess.PIPE, text=True).stdout.strip()
+
+    return {"commit": git("rev-parse", "HEAD"), "worktree": "dirty" if git("status", "--porcelain") else "clean"}
+
+
 def prepare(args):
+    revision = source_revision()
     target_platform = local_platform()
     bundle = args.bundle
     new_directory(bundle)
@@ -245,8 +253,10 @@ def prepare(args):
         entries.append(record(bundle, path, "lock", path, "1", "any", "Généré par scripts/offline.py", "Voir la licence du dépôt"))
     if args.engine:
         entries.extend(export_images(bundle, args.engine, args.ee_state))
-    write_json(bundle / MANIFEST, {"schema": 1, "prepared_at": datetime.now(timezone.utc).isoformat(),
-                                   "platform": target_platform, "resources": entries})
+    if source_revision() != revision:
+        fail("La révision ou l’état de la copie Git a changé pendant la préparation.")
+    write_json(bundle / MANIFEST, {"schema": 2, "prepared_at": datetime.now(timezone.utc).isoformat(),
+                                   "platform": target_platform, "resources": entries, "git": revision})
     reference = sha256(bundle / MANIFEST)
     verify_bundle(bundle, reference)
     print(f"SHA256 de référence de {bundle / MANIFEST} : {reference}")
@@ -291,10 +301,17 @@ def verify_bundle(bundle, reference):
     if not re.fullmatch(HEX, reference) or sha256(manifest) != reference:
         fail("SHA256 du manifeste différent de la référence approuvée.")
     data = json.loads(manifest.read_text(encoding="utf-8"), object_pairs_hook=no_duplicates)
-    if (not isinstance(data, dict) or data.keys() != {"schema", "prepared_at", "platform", "resources"}
-            or type(data["schema"]) is not int or data["schema"] != 1
+    fields = {"schema", "prepared_at", "platform", "resources"}
+    if (not isinstance(data, dict) or type(data.get("schema")) is not int or data["schema"] not in (1, 2)
+            or data.keys() != (fields | {"git"} if data["schema"] == 2 else fields)
             or not isinstance(data["prepared_at"], str) or not isinstance(data["resources"], list)):
         fail("Structure ou version du manifeste invalide.")
+    if data["schema"] == 2:
+        source = data["git"]
+        if (not isinstance(source, dict) or source.keys() != {"commit", "worktree"}
+                or not isinstance(source["commit"], str) or not re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", source["commit"])
+                or source["worktree"] not in ("clean", "dirty")):
+            fail("Provenance Git du manifeste invalide.")
     datetime.fromisoformat(data["prepared_at"])
     actual_platform = local_platform()
     if data["platform"] != actual_platform:
@@ -332,11 +349,7 @@ def verify_bundle(bundle, reference):
     if requirements != galaxy_requirements(entries):
         fail("Requirements Galaxy différents des archives locales. Les sources réseau sont interdites.")
     check_wheel_tags(bundle, entries_by_type["wheel"])
-    collection_names = {entry["name"] for entry in entries_by_type["collection"]}
-    for entry in entries_by_type["collection"]:
-        name, version, dependencies = collection_info(bundle / entry["path"])
-        if (name, version) != (entry["name"], entry["version"]) or not dependencies.keys() <= collection_names:
-            fail(f"Identité ou dépendances de collection incohérentes : {name}")
+    check_collection_dependencies(bundle, entries_by_type["collection"], entries_by_type["wheel"])
     if paths & EE_FILES:
         final_id = image_receipts(bundle / "ee")[FINAL]
         if any(e["version"] != final_id for e in entries if e["path"] in EE_FILES):
@@ -359,6 +372,39 @@ for filename in sys.argv[2:]:
     if supported.isdisjoint(parse_wheel_filename(filename)[3]):
         sys.exit(f"Wheel incompatible avec cet interpréteur : {filename}")
 """, bootstrap, *(Path(e["path"]).name for e in wheels), env=tool_env())
+
+
+def check_collection_dependencies(bundle, collections, wheels):
+    versions = {entry["name"]: entry["version"] for entry in collections}
+    constraints = []
+    for entry in collections:
+        name, version, dependencies = collection_info(bundle / entry["path"])
+        if (name, version) != (entry["name"], entry["version"]) or not isinstance(dependencies, dict):
+            fail(f"Identité ou dépendances de collection incohérentes : {name}")
+        for dependency, specifier in dependencies.items():
+            if dependency not in versions or not isinstance(specifier, str) or not specifier.strip():
+                fail(f"Dépendance Galaxy absente ou invalide : {name} → {dependency}")
+            constraints.append((name, dependency, versions[dependency], specifier))
+    if constraints:
+        core = next(e for e in wheels if e["name"] == "ansible-core")
+        # Appliquer exactement la comparaison SemVer du Core épinglé, déjà vérifié.
+        run(sys.executable, "-I", "-B", "-c", """
+import json
+import sys
+from zipfile import ZipFile
+sys.path.insert(0, sys.argv[1])
+
+# Le paquet Galaxy complet suppose que ses fichiers YAML ont été installés.
+# Le comparateur pur et ses imports utilitaires fonctionnent depuis le wheel.
+with ZipFile(sys.argv[1]) as core:
+    source = core.read("ansible/galaxy/dependency_resolution/versioning.py")
+namespace = {}
+exec(compile(source, "ansible/galaxy/dependency_resolution/versioning.py", "exec"), namespace)
+
+for owner, dependency, version, specifier in json.loads(sys.argv[2]):
+    if not namespace["meets_requirements"](version, specifier):
+        sys.exit(f"Contrainte Galaxy insatisfaite : {owner} → {dependency} {specifier} (bundle {version})")
+""", bundle / core["path"], json.dumps(constraints), env=tool_env())
 
 
 def install_python(bundle, venv, env):
@@ -401,10 +447,21 @@ def install(args):
     env.update(ANSIBLE_COLLECTIONS_PATH=str(target / "collections"), ANSIBLE_ROLES_PATH=str(target / "roles"))
     python = install_python(bundle, target / "venv", env)
     expected = {e["name"]: e["version"] for e in entries if e["type"] == "wheel"}
-    run(python, "-c", "import importlib.metadata as m, json, sys; "
-        "expected = json.loads(sys.argv[1]); "
-        "actual = {name: m.version(name) for name in expected}; "
-        "sys.exit(0 if actual == expected else f'Versions inattendues : {actual}')", json.dumps(expected), env=env)
+    run(python, "-I", "-c", """
+import importlib.metadata as metadata
+import json
+import re
+import sys
+
+expected = sorted(json.loads(sys.argv[1]).items())
+actual = sorted((re.sub(r"[-_.]+", "-", d.metadata["Name"]).lower(), d.version)
+                for d in metadata.distributions())
+if actual != expected:
+    missing = sorted(set(expected) - set(actual))
+    extra = sorted(set(actual) - set(expected))
+    sys.exit(f"Distributions différentes du verrou : manquantes {missing}, surnuméraires {extra}, "
+             f"nombre observé {len(actual)}, nombre attendu {len(expected)}")
+""", json.dumps(expected), env=env)
 
     galaxy = python.parent / "ansible-galaxy"
     # Le cwd est la racine du bundle transféré, où résident les archives.

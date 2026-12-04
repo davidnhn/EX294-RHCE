@@ -45,6 +45,8 @@ Comptez l’espace supplémentaire du venv, des couches OCI décompressées et d
 
 Copiez le répertoire entier vers le support approuvé, avec une copie du dépôt au commit correspondant. Évitez les clés privées, caches d’identifiants et mots de passe dans le transfert. Conservez la référence du manifeste avec le SHA Git et la plateforme dans un emplacement protégé en écriture. Transmettez le SHA-256 du manifeste séparément, via un registre de livraison authentifié ou un manifeste signé et vérifié avec la clé de l’émetteur. Une empreinte stockée à côté d’une archive détecte une modification accidentelle. L’identité de la source dépend du canal authentifié utilisé pour obtenir la référence.
 
+Préparez depuis un checkout Git. Les manifestes de schéma 2 contiennent le commit et l’état `clean` ou `dirty`. Préférez un checkout propre et un dossier de sortie hors du checkout ou sous `.lab/`. Avec `dirty`, le commit désigne la base et la copie transportée doit être conservée pour retrouver les modifications. Les anciens manifestes de schéma 1 restent lisibles.
+
 ```bash
 bundle='/media/transfert/formation EX294'
 reference=REMPLACER_PAR_LE_SHA256_RECU
@@ -72,7 +74,7 @@ ansible-doc community.general.ini_file
 ansible-playbook -i localhost, projects/04-yaml-first-playbooks/micro-labs/playbook.yml
 ```
 
-Le venv garde ses chemins d’installation. Déplacez le bundle et relancez l’installation dans une nouvelle destination pour changer d’emplacement. Après une erreur d’installation, examinez le message du sous-processus et utilisez une destination neuve pour le rejeu. Les scripts préservent les répertoires déjà présents.
+Le venv garde ses chemins d’installation. Déplacez le bundle et relancez l’installation dans une nouvelle destination pour changer d’emplacement. Le contrôle compare l’ensemble exact des distributions installées aux versions du verrou, puis vérifie la présence et les contraintes de versions des dépendances des collections. Une fermeture Python incomplète peut passer le contrôle des empreintes et être refusée par `pip check`. Après une erreur d’installation, examinez le message du sous-processus et utilisez une destination neuve pour le rejeu.
 
 ### Execution Environment
 

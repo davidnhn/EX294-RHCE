@@ -122,6 +122,7 @@ reject "$(reference_for)" 'architecture incompatibles'
 cp -- "$work/original.json" "$relocated/manifest.json"
 printf -v wrong '%064d' 0
 reject "$wrong" 'différent de la référence'
+cp -- "$relocated/requirements.yml" "$work/requirements.original.yml"
 python - "$relocated" <<'PY'
 import hashlib
 import json
@@ -140,4 +141,34 @@ entry.update(size=lock.stat().st_size, sha256=hashlib.sha256(lock.read_bytes()).
 manifest.write_text(json.dumps(data))
 PY
 reject "$(reference_for)" 'sources réseau sont interdites'
+
+# Ce bundle cohérent du point de vue de l'intégrité ne ferme plus
+# les dépendances Python. pip check doit le refuser sans index.
+cp -- "$work/requirements.original.yml" "$relocated/requirements.yml"
+cp -- "$work/original.json" "$relocated/manifest.json"
+python - "$relocated" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+bundle = Path(sys.argv[1])
+manifest, lock = bundle / "manifest.json", bundle / "wheels.lock"
+data = json.loads(manifest.read_text())
+wheel = next(e for e in data["resources"] if e["type"] == "wheel" and e["name"] == "jinja2")
+(bundle / wheel["path"]).unlink()
+data["resources"].remove(wheel)
+lock.write_text("".join(line for line in lock.read_text().splitlines(keepends=True)
+                        if not line.startswith("jinja2==")))
+entry = next(e for e in data["resources"] if e["path"] == lock.name)
+entry.update(size=lock.stat().st_size, sha256=hashlib.sha256(lock.read_bytes()).hexdigest())
+manifest.write_text(json.dumps(data))
+PY
+coherent=$(reference_for)
+bash "$repo/scripts/verify-offline.sh" "$relocated" --sha256 "$coherent"
+if bash "$repo/scripts/install-offline.sh" "$relocated" "$work/no-jinja" --sha256 "$coherent" \
+    > "$work/transitive.log" 2>&1 || ! grep -Fi 'requires jinja2, which is not installed' "$work/transitive.log"; then
+    cat "$work/transitive.log" >&2
+    exit 1
+fi
 printf '%s\n' 'OFFLINE_VALIDATED · installation déplacée, documentation, TP, Git bare et refus attendus'
