@@ -1,0 +1,15 @@
+---
+parcel_contacts:
+  web01: quai-nord
+  infra01: pilotage
+parcel_packages:
+  front: [tree, jq, httpd]
+  infrastructure: [tree, lsof]
+parcel_groups:
+  - {name: parcel_ingest, gid: 28701}
+  - {name: parcel_audit, gid: 28702}
+  - {name: parcel_drop, gid: 28703}
+parcel_accounts:
+  - {name: ex294parcel, uid: 28711, group: parcel_ingest}
+  - {name: ex294review, uid: 28712, group: parcel_audit}
+parcel_expiry: '2032-04-15'

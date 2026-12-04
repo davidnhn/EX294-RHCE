@@ -1,0 +1,24 @@
+---
+- name: Lire la version effective du noyau
+  ansible.builtin.command:
+    argv: [uname, -r]
+  register: parcel_kernel
+  changed_when: false
+
+- name: Créer l’espace des observations
+  ansible.builtin.file:
+    path: "{{ parcel_output }}"
+    state: directory
+    mode: '0755'
+
+- name: Rendre un rapport avec des types numériques vérifiables
+  ansible.builtin.template:
+    src: hardware.json.j2
+    dest: "{{ parcel_output }}/hardware.json"
+    mode: '0644'
+
+- name: Rendre la table des alias en ordre déterministe
+  ansible.builtin.template:
+    src: hosts.j2
+    dest: "{{ parcel_output }}/hosts"
+    mode: '0644'

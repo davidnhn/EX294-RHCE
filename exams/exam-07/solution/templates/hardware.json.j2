@@ -1,0 +1,6 @@
+{{ {'node': inventory_hostname,
+    'architecture': ansible_facts.architecture,
+    'logical_cpus': ansible_facts.processor_vcpus | int,
+    'memory_mib': ansible_facts.memtotal_mb | int,
+    'kernel': parcel_kernel.stdout,
+    'contact': parcel_contacts[inventory_hostname] | default('plateforme')} | to_nice_json }}

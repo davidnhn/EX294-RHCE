@@ -1,0 +1,175 @@
+---
+- name: Préparer les profils et les comptes de Méridien
+  hosts: managed
+  gather_facts: false
+  become: true
+  vars_files:
+    - ../starter/dispatch.yml
+  vars:
+    parcel_output: /var/tmp/ex294-07
+    parcel_profile: "{{ 'front' if 'webservers' in group_names else 'infrastructure' }}"
+  pre_tasks:
+    - name: Vérifier l’identité avant toute écriture
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+    - name: Collecter les faits sur les trois cibles attestées
+      ansible.builtin.setup:
+  tasks:
+    - name: Contrôler les entrées opérateur
+      ansible.builtin.assert:
+        that:
+          - parcel_repo_url | default('') is match('^file:///[^\\s]+$')
+          - parcel_repo_key | default('') is match('^/[^\\s]+$')
+          - parcel_repo_fingerprint | default('') is match('^[a-fA-F0-9]{40,64}$')
+          - parcel_public_key | default('') is match('^ssh-ed25519 [A-Za-z0-9+/=]+( [^\\r\\n]*)?$')
+          - parcel_accounts | map(attribute='name') | difference(parcel_hashes | default({})) | length == 0
+      no_log: true
+
+    - name: Importer la clé du dépôt après contrôle de l’empreinte
+      ansible.builtin.rpm_key:
+        key: "{{ parcel_repo_key }}"
+        fingerprint: "{{ parcel_repo_fingerprint }}"
+        state: present
+
+    - name: Enregistrer le dépôt approuvé pour Méridien
+      ansible.builtin.yum_repository:
+        name: ex294-parcel
+        file: ex294-parcel
+        description: Dépôt signé Méridien
+        baseurl: "{{ parcel_repo_url }}"
+        gpgkey: "file://{{ parcel_repo_key }}"
+        gpgcheck: true
+        enabled: true
+        state: present
+
+    - name: Installer le profil de cet hôte depuis le dépôt autorisé
+      ansible.builtin.dnf:
+        name: "{{ parcel_packages[parcel_profile] }}"
+        state: present
+        disablerepo: '*'
+        enablerepo: ex294-parcel
+
+    - name: Déclarer les groupes avec leurs GID
+      ansible.builtin.group:
+        name: "{{ item.name }}"
+        gid: "{{ item.gid }}"
+        state: present
+      loop: "{{ parcel_groups }}"
+
+    - name: Déclarer les comptes et leurs droits stables
+      ansible.builtin.user:
+        name: "{{ item.name }}"
+        uid: "{{ item.uid }}"
+        group: "{{ item.group }}"
+        groups: parcel_drop
+        append: true
+        create_home: true
+        shell: /bin/bash
+        expires: >-
+          {{ ((parcel_expiry | to_datetime('%Y-%m-%d')) -
+          ('1970-01-01' | to_datetime('%Y-%m-%d'))).total_seconds() | int }}
+        password: "{{ parcel_hashes[item.name] }}"
+        state: present
+      loop: "{{ parcel_accounts }}"
+      no_log: true
+
+    - name: Ajouter la clé de séance sans retirer les accès existants
+      ansible.posix.authorized_key:
+        user: "{{ item.name }}"
+        key: "{{ parcel_public_key }}"
+        state: present
+      loop: "{{ parcel_accounts }}"
+
+    - name: Créer le dépôt d’équipe avec héritage du groupe
+      ansible.builtin.file:
+        path: /srv/meridien-drop
+        state: directory
+        owner: root
+        group: parcel_drop
+        mode: '2770'
+
+    - name: Publier les observations dynamiques
+      ansible.builtin.import_tasks: tasks/report.yml
+
+    - name: Appliquer le rôle avec un profil différent
+      ansible.builtin.include_role:
+        name: parcel_manifest
+      vars:
+        parcel_manifest_team: "{{ 'quais' if parcel_profile == 'front' else 'archives' }}"
+
+- name: Publier le service d’état des quais
+  hosts: webservers
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier les deux relais web
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Rendre la page d’état par alias
+      ansible.builtin.copy:
+        content: "Méridien disponible sur {{ inventory_hostname }}\n"
+        dest: /var/www/html/ex294-07-dispatch.txt
+        mode: '0644'
+        owner: root
+        group: root
+    - name: Installer l’alias HTTP validé
+      ansible.builtin.template:
+        src: parcel.conf.j2
+        dest: /etc/httpd/conf.d/70-meridien.conf
+        mode: '0644'
+        owner: root
+        group: root
+        validate: /usr/sbin/httpd -t -c 'Include %s'
+      notify: Recharger Apache après changement du fragment
+    - name: Maintenir Apache actif et activé
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: started
+        enabled: true
+  handlers:
+    - name: Recharger Apache après changement du fragment
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: reloaded
+
+- name: Réutiliser la routine d’allocation gardée avec la taille Méridien
+  ansible.builtin.import_playbook: ../../../projects/15-storage-lvm/solution/site.yml
+  vars:
+    p15_data_size: 4g
+    p15_repo_id: ex294-parcel
+
+- name: Déposer et archiver le manifeste sur le XFS réservé
+  hosts: infra01
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier l’identité avant archivage
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+    - name: Confirmer le montage et sa géométrie
+      ansible.builtin.script:
+        cmd: ../../../projects/15-storage-lvm/solution/files/inspect_disk.py verify-filesystem lv_data 4g
+        executable: /usr/bin/python3
+      changed_when: false
+  tasks:
+    - name: Créer les deux dossiers du manifeste
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: '0700'
+      loop: [/srv/ex294-data/meridien, /srv/ex294-data/meridien/archive]
+    - name: Déposer le témoin sur la source vérifiée
+      ansible.builtin.copy:
+        content: "Inventaire des lots Méridien\n"
+        dest: /srv/ex294-data/meridien/catalog.txt
+        owner: root
+        group: root
+        mode: '0644'
+    - name: Installer le script d’archive relu
+      ansible.builtin.copy:
+        src: ../../../projects/17-backup-scheduling/solution/files/backup.sh
+        dest: /usr/libexec/ex294-meridien-backup
+        mode: '0755'
+    - name: Produire une archive stable et mesurer le changement
+      ansible.builtin.command:
+        argv: [/usr/libexec/ex294-meridien-backup, /srv/ex294-data/meridien, /srv/ex294-data/meridien/archive]
+      register: parcel_backup
+      changed_when: parcel_backup.stdout == 'UPDATED'

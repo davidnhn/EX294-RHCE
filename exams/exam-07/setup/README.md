@@ -1,0 +1,7 @@
+# Préparer l’entrepôt Méridien
+
+Sur `03-ready`, confirmez les marqueurs, les adresses privées et la présence du disque d’exercice vide de 8 Gio. Depuis la console d’infra01, vérifiez le lien stable, l’absence de signature et le périmètre, puis exécutez le [garde de réservation](../../../projects/15-storage-lvm/solution/files/inspect_disk.py) comme root avec le seul lien autorisé. Conservez un relevé `other-disks` pour comparer les disques exclus avant et après. Prenez un snapshot privé du parc et du disque réservé. L’outil de préparation du sujet ne réserve aucun périphérique par lui-même.
+
+Préparez le [dépôt signé hors ligne](../../../docs/offline-rhel10.md) et remettez son URL locale, le chemin absolu de la clé publique présente sur les VM et son empreinte approuvée. Le dépôt fournit `tree`, `jq`, `lsof`, `httpd`, `parted`, `lvm2`, `xfsprogs`, `e2fsprogs` et `util-linux` avec leurs dépendances. Les réglages habituels des dépôts ne sont pas modifiés par la préparation. Éprouvez les transactions sur un clone RHEL 10 au lot 9.
+
+`bash exams/exam-07/setup/prepare.sh NOUVEAU_DOSSIER LIEN_BY_ID parcel@prompt URL_DEPOT_APPROUVEE` crée les dossiers `candidate` et `operator`. Seuls le Vault chiffré, la clé publique, les données et le garde sont remis. Gardez `operator/proof.json` dans le correcteur. Le moyen d’ouverture du Vault est transmis séparément de la copie Git et réservé à la séance.

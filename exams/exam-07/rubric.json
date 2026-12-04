@@ -1,0 +1,246 @@
+{
+  "schema": 2,
+  "exam": "07",
+  "title": "Examen 07 · Automatiser l’entrepôt Méridien",
+  "minutes": 240,
+  "hosts": ["web01","web02","infra01"],
+  "probes": {
+    "facts-web01": {"label":"Faits matériels exacts","hosts":["web01"],"argv":["hardware","/var/tmp/ex294-07/hardware.json","web01","facts"],"expect":{},"script":"native","privileged":false},
+    "facts-web02": {"label":"Faits matériels exacts","hosts":["web02"],"argv":["hardware","/var/tmp/ex294-07/hardware.json","web02","facts"],"expect":{},"script":"native","privileged":false},
+    "facts-infra01": {"label":"Faits matériels exacts","hosts":["infra01"],"argv":["hardware","/var/tmp/ex294-07/hardware.json","infra01","facts"],"expect":{},"script":"native","privileged":false},
+    "contact-web01": {"label":"Contact ou valeur de repli","hosts":["web01"],"argv":["cat","/var/tmp/ex294-07/hardware.json"],"expect":{"json":{"contact":"quai-nord"}}},
+    "contact-web02": {"label":"Contact ou valeur de repli","hosts":["web02"],"argv":["cat","/var/tmp/ex294-07/hardware.json"],"expect":{"json":{"contact":"plateforme"}}},
+    "contact-infra01": {"label":"Contact ou valeur de repli","hosts":["infra01"],"argv":["cat","/var/tmp/ex294-07/hardware.json"],"expect":{"json":{"contact":"pilotage"}}},
+    "kernel": {"label":"Noyau réellement exécuté","hosts":["web01","web02","infra01"],"argv":["hardware","/var/tmp/ex294-07/hardware.json","unused","kernel"],"expect":{},"script":"native","privileged":false},
+    "host-table": {"label":"Ordre et adresses exacts","hosts":["web01","web02","infra01"],"argv":["cat","/var/tmp/ex294-07/hosts"],"expect":{"stdout":"@infra01@ infra01.meridien.test\n@web01@ web01.meridien.test\n@web02@ web02.meridien.test"}},
+    "repo-url": {"label":"URL locale approuvée sous le bon identifiant","hosts":["web01","web02","infra01"],"argv":["cat","/etc/yum.repos.d/ex294-parcel.repo"],"expect":{"ini":["ex294-parcel","baseurl","@proof.parcel_repo_url@"]}},
+    "repo-gpg": {"label":"Vérification GPG dans le bon dépôt","hosts":["web01","web02","infra01"],"argv":["cat","/etc/yum.repos.d/ex294-parcel.repo"],"expect":{"ini":["ex294-parcel","gpgcheck","1"]}},
+    "repo-enabled": {"label":"Dépôt activé","hosts":["web01","web02","infra01"],"argv":["cat","/etc/yum.repos.d/ex294-parcel.repo"],"expect":{"ini":["ex294-parcel","enabled","1"]}},
+    "jq-rpm": {"label":"jq installé","hosts":["web01","web02"],"argv":["rpm","-q","--qf","%{NAME}","jq"],"expect":{"stdout":"jq"}},
+    "httpd-rpm": {"label":"httpd installé","hosts":["web01","web02"],"argv":["rpm","-q","--qf","%{NAME}","httpd"],"expect":{"stdout":"httpd"}},
+    "lsof-rpm": {"label":"lsof installé","hosts":["infra01"],"argv":["rpm","-q","--qf","%{NAME}","lsof"],"expect":{"stdout":"lsof"}},
+    "tree-rpm": {"label":"tree installé","hosts":["web01","web02","infra01"],"argv":["rpm","-q","--qf","%{NAME}","tree"],"expect":{"stdout":"tree"}},
+    "parcel-ingest": {"label":"Nom et GID de groupe","hosts":["web01","web02","infra01"],"argv":["getent","group","parcel_ingest"],"expect":{"regex":"parcel_ingest:[^:]*:28701:[^:\\n]*"}},
+    "parcel-audit": {"label":"Nom et GID de groupe","hosts":["web01","web02","infra01"],"argv":["getent","group","parcel_audit"],"expect":{"regex":"parcel_audit:[^:]*:28702:[^:\\n]*"}},
+    "parcel-drop": {"label":"Nom et GID de groupe","hosts":["web01","web02","infra01"],"argv":["getent","group","parcel_drop"],"expect":{"regex":"parcel_drop:[^:]*:28703:[^:\\n]*"}},
+    "id-ex294parcel": {"label":"UID, groupe primaire et domicile","hosts":["web01","web02","infra01"],"argv":["account","ex294parcel","28711","parcel_ingest"],"expect":{},"script":"native","privileged":false},
+    "id-ex294review": {"label":"UID, groupe primaire et domicile","hosts":["web01","web02","infra01"],"argv":["account","ex294review","28712","parcel_audit"],"expect":{},"script":"native","privileged":false},
+    "secondary-ex294parcel": {"label":"Groupe parcel_drop effectif","hosts":["web01","web02","infra01"],"argv":["id","-nG","ex294parcel"],"expect":{"tokens":["parcel_drop"]}},
+    "secondary-ex294review": {"label":"Groupe parcel_drop effectif","hosts":["web01","web02","infra01"],"argv":["id","-nG","ex294review"],"expect":{"tokens":["parcel_drop"]}},
+    "hash-ex294parcel": {"label":"Empreinte du hash comparée à la preuve privée","hosts":["web01","web02","infra01"],"argv":["shadow-digest","ex294parcel"],"expect":{"sha256":"ex294parcel_sha256"},"script":"native","privileged":true},
+    "hash-ex294review": {"label":"Empreinte du hash comparée à la preuve privée","hosts":["web01","web02","infra01"],"argv":["shadow-digest","ex294review"],"expect":{"sha256":"ex294review_sha256"},"script":"native","privileged":true},
+    "expiry-ex294parcel": {"label":"Date d’expiration UTC","hosts":["web01","web02","infra01"],"argv":["expires","ex294parcel","2032-04-15"],"expect":{},"script":"native","privileged":true},
+    "expiry-ex294review": {"label":"Date d’expiration UTC","hosts":["web01","web02","infra01"],"argv":["expires","ex294review","2032-04-15"],"expect":{},"script":"native","privileged":true},
+    "key-ex294parcel": {"label":"Clé publique de séance présente","hosts":["web01","web02","infra01"],"argv":["authorized-fingerprint","ex294parcel","@proof.parcel_key_fingerprint@"],"expect":{},"script":"native","privileged":true},
+    "key-ex294review": {"label":"Clé publique de séance présente","hosts":["web01","web02","infra01"],"argv":["authorized-fingerprint","ex294review","@proof.parcel_key_fingerprint@"],"expect":{},"script":"native","privileged":true},
+    "drop-mode": {"label":"Dossier root:parcel_drop 2770","hosts":["web01","web02","infra01"],"argv":["stat","-c","%U:%G %a %F","/srv/meridien-drop"],"expect":{"regex":"root:parcel_drop 2770 directory"}},
+    "httpd-active": {"label":"httpd actif","hosts":["web01","web02"],"argv":["systemctl","is-active","httpd"],"expect":{"stdout":"active"}},
+    "httpd-enabled": {"label":"httpd activé","hosts":["web01","web02"],"argv":["systemctl","is-enabled","httpd"],"expect":{"stdout":"enabled"}},
+    "page-web01": {"label":"Réponse HTTP et identité du relais","hosts":["web01"],"argv":["curl","--noproxy","*","-fsS","--max-time","5","http://127.0.0.1/dispatch-status.txt"],"expect":{"stdout":"Méridien disponible sur web01"}},
+    "page-web02": {"label":"Réponse HTTP et identité du relais","hosts":["web02"],"argv":["curl","--noproxy","*","-fsS","--max-time","5","http://127.0.0.1/dispatch-status.txt"],"expect":{"stdout":"Méridien disponible sur web02"}},
+    "layout": {"label":"Réservation, PV, VG et dimensions déclarées","hosts":["infra01"],"argv":["verify-layout","@proof.lvm_disk@","4g"],"expect":{},"script":"lvm","privileged":true,"requires":"reservation"},
+    "reservation": {"label":"Disque consigné et réservé par l’opérateur","hosts":["infra01"],"argv":["verify-reservation","@proof.lvm_disk@"],"expect":{},"script":"lvm","privileged":true,"operator":true},
+    "xfs": {"label":"Source et géométrie XFS","hosts":["infra01"],"argv":["verify-filesystem","lv_data","4g"],"expect":{},"script":"lvm","privileged":true,"requires":"reservation"},
+    "ext4": {"label":"Source et géométrie ext4","hosts":["infra01"],"argv":["verify-filesystem","lv_small","4g"],"expect":{},"script":"lvm","privileged":true,"requires":"reservation"},
+    "xfs-fstab": {"label":"Entrée fstab attendue","hosts":["infra01"],"argv":["mount","fstab","/srv/ex294-data","/dev/vg_ex294/lv_data","xfs"],"expect":{},"script":"native","privileged":true,"requires":"reservation"},
+    "ext4-fstab": {"label":"Entrée fstab attendue","hosts":["infra01"],"argv":["mount","fstab","/srv/ex294-ext4","/dev/vg_ex294/lv_small","ext4"],"expect":{},"script":"native","privileged":true,"requires":"reservation"},
+    "swap-active": {"label":"Swap sur le LV attendu","hosts":["infra01"],"argv":["swap","active","/dev/vg_ex294/lv_swap"],"expect":{},"script":"native","privileged":true,"requires":"reservation"},
+    "swap-fstab": {"label":"Swap sur le LV attendu","hosts":["infra01"],"argv":["swap","fstab","/dev/vg_ex294/lv_swap"],"expect":{},"script":"native","privileged":true,"requires":"reservation"},
+    "witness": {"label":"Données du témoin","hosts":["infra01"],"argv":["cat","/srv/ex294-data/meridien/catalog.txt"],"expect":{"stdout":"Inventaire des lots Méridien"}},
+    "witness-mode": {"label":"Témoin root:root 0644","hosts":["infra01"],"argv":["stat","-c","%U:%G %a %F","/srv/ex294-data/meridien/catalog.txt"],"expect":{"regex":"root:root 644 regular(?: empty)? file"}},
+    "archive": {"label":"Membre et contenu réellement restaurable","hosts":["infra01"],"argv":["archive","/srv/ex294-data/meridien/archive/catalog.tar.gz","Inventaire des lots Méridien"],"expect":{},"script":"native","privileged":true},
+    "front-team": {"label":"Profil des quais","hosts":["web01","web02"],"argv":["cat","/var/tmp/ex294-07/equipe"],"expect":{"stdout":"equipe=quais"}},
+    "infra-team": {"label":"Profil des archives","hosts":["infra01"],"argv":["cat","/var/tmp/ex294-07/equipe"],"expect":{"stdout":"equipe=archives"}},
+    "enforcing": {"label":"Mode SELinux conservé","hosts":["web01","web02","infra01"],"argv":["getenforce"],"expect":{"stdout":"Enforcing"}}
+  },
+  "criteria": [
+    {
+      "id": "07-A",
+      "title": "Rapport matériel issu des faits",
+      "objectives": ["EX294-CORE-FACTS"],
+      "projects": ["05-variables-facts"],
+      "components": [
+        {"id":"hardware","title":"Identité et mesures natives","points":16,"checks":["facts-web01","facts-web02","facts-infra01"]}
+      ]
+    },
+    {
+      "id": "07-B",
+      "title": "Valeurs de repli",
+      "objectives": ["EX294-CORE-VARS"],
+      "projects": ["05-variables-facts"],
+      "components": [
+        {"id":"contact","title":"Contacts et repli ciblés","points":10,"checks":["contact-web01","contact-web02","contact-infra01"]}
+      ]
+    },
+    {
+      "id": "07-C",
+      "title": "Réutilisation d’un résultat d’exécution",
+      "objectives": ["EX294-PLAY-RESULT","EX294-CORE-MODULE"],
+      "projects": ["05-variables-facts","06-loops-conditionals"],
+      "components": [
+        {"id":"kernel","title":"Noyau actif exact","points":6,"checks":["kernel"]},
+        {"id":"registered-result","title":"Résultat distant capturé et réutilisé sans changement","points":6,"review":"registered-result"}
+      ]
+    },
+    {
+      "id": "07-D",
+      "title": "Table de résolution issue de l’inventaire",
+      "objectives": ["EX294-CORE-INV","EX294-ADM-FILES"],
+      "projects": ["09-files-jinja2"],
+      "components": [
+        {"id":"hosts","title":"Aliases, adresses et tri","points":16,"checks":["host-table"]}
+      ]
+    },
+    {
+      "id": "07-E",
+      "title": "Rendus réutilisables et dérivation",
+      "objectives": ["EX294-CONTENT-TEMPLATE","EX294-CORE-LOOP"],
+      "projects": ["06-loops-conditionals","09-files-jinja2"],
+      "components": [
+        {"id":"templated-render","title":"Rendu dérivé testé avec une variante","points":12,"review":"templated-render"}
+      ]
+    },
+    {
+      "id": "07-F",
+      "title": "Dépôt RPM signé",
+      "objectives": ["EX294-ADM-PKG"],
+      "projects": ["11-packages-repositories"],
+      "components": [
+        {"id":"repository","title":"Identifiant, file, activation et GPG","points":10,"checks":["repo-url","repo-gpg","repo-enabled"]},
+        {"id":"rpm-source","title":"Clé et provenance du dépôt contrôlées","points":8,"review":"rpm-source"}
+      ]
+    },
+    {
+      "id": "07-G",
+      "title": "Profils de paquets",
+      "objectives": ["EX294-ADM-PKG","EX294-PLAY-CONDITION"],
+      "projects": ["06-loops-conditionals","11-packages-repositories"],
+      "components": [
+        {"id":"packages","title":"Paquets exacts demandés par profil","points":12,"checks":["tree-rpm","jq-rpm","httpd-rpm","lsof-rpm"]},
+        {"id":"profile-map","title":"Sélection par groupe et préservation de l’existant","points":6,"review":"profile-map"}
+      ]
+    },
+    {
+      "id": "07-H",
+      "title": "Groupes et identifiants",
+      "objectives": ["EX294-RHCSA-USERS","EX294-ADM-USERS"],
+      "projects": ["12-users-groups"],
+      "components": [
+        {"id":"groups","title":"GID des trois groupes","points":14,"checks":["parcel-ingest","parcel-audit","parcel-drop"]}
+      ]
+    },
+    {
+      "id": "07-I",
+      "title": "Comptes et groupes primaires",
+      "objectives": ["EX294-RHCSA-USERS","EX294-ADM-USERS"],
+      "projects": ["12-users-groups"],
+      "components": [
+        {"id":"accounts","title":"UID, groupe primaire et domicile","points":16,"checks":["id-ex294parcel","id-ex294review"]}
+      ]
+    },
+    {
+      "id": "07-J",
+      "title": "Groupes secondaires",
+      "objectives": ["EX294-ADM-USERS"],
+      "projects": ["12-users-groups"],
+      "components": [
+        {"id":"secondary","title":"Appartenance à parcel_drop","points":8,"checks":["secondary-ex294parcel","secondary-ex294review"]},
+        {"id":"secondary-preserved","title":"Appartenance préexistante conservée","points":4,"review":"membership-preserved"}
+      ]
+    },
+    {
+      "id": "07-K",
+      "title": "Hashes du Vault et confidentialité",
+      "objectives": ["EX294-CONTENT-VAULT","EX294-ADM-SECURITY"],
+      "projects": ["12-users-groups","21-ansible-vault"],
+      "components": [
+        {"id":"account-hashes","title":"Deux empreintes attendues","points":12,"checks":["hash-ex294parcel","hash-ex294review"]},
+        {"id":"vault-use","title":"Source chiffrée réellement lue","points":4,"review":"vault-use"},
+        {"id":"vault-traces","title":"Diff sans secret observé sur le clone","points":4,"review":"vault-traces"}
+      ]
+    },
+    {
+      "id": "07-L",
+      "title": "Expiration et clé publique",
+      "objectives": ["EX294-RHCSA-USERS","EX294-ADM-SECURITY"],
+      "projects": ["12-users-groups"],
+      "components": [
+        {"id":"expires","title":"Date absolue des comptes","points":10,"checks":["expiry-ex294parcel","expiry-ex294review"]},
+        {"id":"keys","title":"Clé autorisée sur les deux comptes","points":6,"checks":["key-ex294parcel","key-ex294review"]},
+        {"id":"keys-preserved","title":"Clé livrée ajoutée et autres clés conservées","points":4,"review":"ssh-key"}
+      ]
+    },
+    {
+      "id": "07-M",
+      "title": "Permissions avec héritage",
+      "objectives": ["EX294-ADM-FILES","EX294-ADM-SECURITY"],
+      "projects": ["09-files-jinja2","12-users-groups"],
+      "components": [
+        {"id":"permissions","title":"Type, groupe, mode et propriétaire","points":12,"checks":["drop-mode"]}
+      ]
+    },
+    {
+      "id": "07-N",
+      "title": "Service et notification",
+      "objectives": ["EX294-ADM-SERVICE"],
+      "projects": ["08-handlers-services","13-web-systemd"],
+      "components": [
+        {"id":"service","title":"État et réponses du service","points":10,"checks":["httpd-active","httpd-enabled","page-web01","page-web02"]},
+        {"id":"handlers-replay","title":"Notification lors de la modification et absence de notification au rejeu","points":6,"review":"handlers-replay"}
+      ]
+    },
+    {
+      "id": "07-O",
+      "title": "LVM du disque réservé",
+      "objectives": ["EX294-RHCSA-STORAGE","EX294-ADM-DEVICE"],
+      "projects": ["15-storage-lvm"],
+      "components": [
+        {"id":"storage","title":"Identité, PV, VG, LV et tailles","points":16,"checks":["layout"]},
+        {"id":"storage-exclusions","title":"Comparaison du relevé des autres disques","points":6,"review":"storage-exclusions"}
+      ]
+    },
+    {
+      "id": "07-P",
+      "title": "Montages et swap persistants",
+      "objectives": ["EX294-ADM-FS","EX294-RHCSA-FS"],
+      "projects": ["15-storage-lvm"],
+      "components": [
+        {"id":"xfs","title":"XFS et source exacte","points":5,"checks":["xfs"]},
+        {"id":"ext4","title":"Ext4 et source exacte","points":3,"checks":["ext4"]},
+        {"id":"fstab","title":"Entrées des deux montages","points":4,"checks":["xfs-fstab","ext4-fstab"]},
+        {"id":"swap","title":"Swap actif et persistant","points":6,"checks":["swap-active","swap-fstab"]}
+      ]
+    },
+    {
+      "id": "07-Q",
+      "title": "Témoin et archive restaurable",
+      "objectives": ["EX294-ADM-ARCHIVE","EX294-RHCSA-TOOLS"],
+      "projects": ["15-storage-lvm","17-backup-scheduling"],
+      "components": [
+        {"id":"witness","title":"Témoin sur le bon volume","points":8,"checks":["witness","witness-mode"],"after":["xfs","storage"]},
+        {"id":"backup","title":"Membre régulier et contenu intègre","points":12,"checks":["archive"],"after":["witness"]}
+      ]
+    },
+    {
+      "id": "07-R",
+      "title": "Rôle réutilisable",
+      "objectives": ["EX294-ROLE-CREATE","EX294-CORE-ROLE"],
+      "projects": ["19-custom-roles"],
+      "components": [
+        {"id":"team","title":"Profils des équipes vérifiés","points":8,"checks":["front-team","infra-team"]},
+        {"id":"role-reuse","title":"Rôle exercé avec deux jeux de variables","points":6,"review":"role-reuse"}
+      ]
+    },
+    {
+      "id": "07-S",
+      "title": "Convergence, preuves après reboot et reconstruction",
+      "objectives": ["EX294-PLAY-STATE","EX294-REBOOT","EX294-REPLAY"],
+      "projects": ["24-enterprise-infrastructure"],
+      "components": [
+        {"id":"convergence","title":"Second passage intégral sans changement","points":4,"review":"convergence"},
+        {"id":"reboot","title":"État demandé après nouveau démarrage","points":5,"checks":["httpd-active","httpd-enabled","page-web01","page-web02","xfs","ext4","xfs-fstab","ext4-fstab","swap-active","swap-fstab","witness","witness-mode","archive","enforcing"],"after":["service","witness"],"phase":"reboot"},
+        {"id":"reconstruction","title":"Parc reconstruit avec les livrables scellés","points":5,"review":"reconstruction"}
+      ]
+    }
+  ]
+}

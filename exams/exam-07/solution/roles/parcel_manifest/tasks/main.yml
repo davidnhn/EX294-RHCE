@@ -1,0 +1,8 @@
+---
+- name: Rendre une vue réutilisable de l’équipe
+  ansible.builtin.template:
+    src: team.j2
+    dest: "{{ parcel_output }}/equipe"
+    owner: root
+    group: root
+    mode: '0644'

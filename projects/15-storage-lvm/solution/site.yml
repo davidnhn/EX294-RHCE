@@ -27,6 +27,8 @@
       ansible.builtin.dnf:
         name: [parted, lvm2, xfsprogs, e2fsprogs, util-linux]
         state: present
+        disablerepo: "{{ '*' if p15_repo_id is defined else omit }}"
+        enablerepo: "{{ p15_repo_id | default(omit) }}"
 
     - name: Relever les métadonnées des autres disques avant le stockage
       ansible.builtin.script:

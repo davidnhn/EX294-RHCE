@@ -1,0 +1,3 @@
+{% for node in groups['managed'] | sort %}
+{{ hostvars[node].ansible_host }} {{ node }}.meridien.test
+{% endfor %}
