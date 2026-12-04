@@ -1,0 +1,199 @@
+{
+  "schema": 2,
+  "exam": "06",
+  "title": "Examen 06 · Mise en service du contrôleur Aurore",
+  "minutes": 240,
+  "hosts": ["web01","web02","infra01"],
+  "probes": {
+    "notice-web01": {"label":"Notice livrée","hosts":["web01"],"argv":["cat","/var/tmp/ex294-06/notice.txt"],"expect":{"stdout":"Aurore web01 aurore-6"}},
+    "notice-web02": {"label":"Notice livrée","hosts":["web02"],"argv":["cat","/var/tmp/ex294-06/notice.txt"],"expect":{"stdout":"Aurore web02 aurore-6"}},
+    "notice-infra01": {"label":"Notice livrée","hosts":["infra01"],"argv":["cat","/var/tmp/ex294-06/notice.txt"],"expect":{"stdout":"Aurore infra01 aurore-6"}},
+    "front": {"label":"Fonction des relais","hosts":["web01","web02"],"argv":["cat","/var/tmp/ex294-06/fonction"],"expect":{"stdout":"fonction=aiguillage"}},
+    "collect": {"label":"Fonction du collecteur","hosts":["infra01"],"argv":["cat","/var/tmp/ex294-06/fonction"],"expect":{"stdout":"fonction=collecte"}},
+    "relay-web01": {"label":"Marqueur par relais","hosts":["web01"],"argv":["cat","/var/tmp/ex294-06/relais"],"expect":{"stdout":"relais=web01"}},
+    "relay-web02": {"label":"Marqueur par relais","hosts":["web02"],"argv":["cat","/var/tmp/ex294-06/relais"],"expect":{"stdout":"relais=web02"}},
+    "relay-mode": {"label":"Fichier régulier root:root 0640","hosts":["web01","web02"],"argv":["stat","-c","%U:%G %a %F","/var/tmp/ex294-06/relais"],"expect":{"regex":"root:root 640 regular(?: empty)? file"}},
+    "infra-excluded": {"label":"Aucun marqueur sur infra01","hosts":["infra01"],"argv":["test","!","-e","/var/tmp/ex294-06/relais"],"expect":{}},
+    "not-a-link": {"label":"Aucun lien résiduel sur infra01","hosts":["infra01"],"argv":["test","!","-L","/var/tmp/ex294-06/relais"],"expect":{}}
+  },
+  "criteria": [
+    {
+      "id": "06-A",
+      "title": "Clone du bare local",
+      "objectives": ["EX294-GIT-CLONE"],
+      "projects": ["23-git-vscode"],
+      "components": [
+        {"id":"git-clone","title":"Clone et provenance du commit initial","points":12,"review":"git-clone"}
+      ]
+    },
+    {
+      "id": "06-B",
+      "title": "Branche de travail",
+      "objectives": ["EX294-GIT-CLONE"],
+      "projects": ["23-git-vscode"],
+      "components": [
+        {"id":"git-branch","title":"Branche atelier/aurore et point de départ","points":8,"review":"git-branch"}
+      ]
+    },
+    {
+      "id": "06-C",
+      "title": "Configuration Ansible effective",
+      "objectives": ["EX294-CONF-CORE","EX294-CORE-CONFIG"],
+      "projects": ["02-ansible-configuration"],
+      "components": [
+        {"id":"core-config","title":"Configuration du clone et options effectives","points":18,"review":"core-config"}
+      ]
+    },
+    {
+      "id": "06-D",
+      "title": "Inventaire statique et groupes",
+      "objectives": ["EX294-CORE-INV","EX294-CONF-INVENTORY","EX294-CONF-GROUP"],
+      "projects": ["02-ansible-configuration"],
+      "components": [
+        {"id":"inventory","title":"Inventaire, adresses et groupes confirmés","points":18,"review":"inventory"}
+      ]
+    },
+    {
+      "id": "06-E",
+      "title": "Configuration Navigator",
+      "objectives": ["EX294-CONF-NAV","EX294-RUN-INVENTORY"],
+      "projects": ["22-navigator-ee"],
+      "components": [
+        {"id":"navigator-config","title":"Configuration et inventaire effectivement chargés par Navigator","points":16,"review":"navigator-config"}
+      ]
+    },
+    {
+      "id": "06-F",
+      "title": "Confiance SSH vérifiée",
+      "objectives": ["EX294-RHCSA-SEC"],
+      "projects": ["03-ssh-bootstrap"],
+      "components": [
+        {"id":"ssh-trust","title":"Comparaison console et refus sans empreinte de confiance","points":12,"review":"ssh-trust"}
+      ]
+    },
+    {
+      "id": "06-G",
+      "title": "Identité SSH de séance",
+      "objectives": ["EX294-NODE-KEY"],
+      "projects": ["03-ssh-bootstrap"],
+      "components": [
+        {"id":"ssh-key","title":"Clé générée, ajout public et connexion par l’agent dédié","points":18,"review":"ssh-key"}
+      ]
+    },
+    {
+      "id": "06-H",
+      "title": "Accès Ansible",
+      "objectives": ["EX294-PLAY-MODULES","EX294-NODE-BECOME"],
+      "projects": ["03-ssh-bootstrap"],
+      "components": [
+        {"id":"ansible-access","title":"Modules exécutés et UID privilégié observé","points":12,"review":"ansible-access"}
+      ]
+    },
+    {
+      "id": "06-I",
+      "title": "Recherche documentaire",
+      "objectives": ["EX294-CORE-DOC","EX294-RUN-FIND-MODULE","EX294-CORE-MODULE"],
+      "projects": ["04-yaml-first-playbooks","22-navigator-ee"],
+      "components": [
+        {"id":"navigator-doc","title":"Syntaxe, types et exécution trouvés via Navigator","points":16,"review":"navigator-doc"}
+      ]
+    },
+    {
+      "id": "06-J",
+      "title": "Installation et invocation de la collection",
+      "objectives": ["EX294-COLL-INSTALL","EX294-COLL-CONTENT"],
+      "projects": ["20-collections-system-roles"],
+      "components": [
+        {"id":"collection-use","title":"Installation offline et résolution du FQCN","points":10,"review":"collection-use"},
+        {"id":"notice","title":"Notice issue de l’invocation sur les trois VM","points":8,"checks":["notice-web01","notice-web02","notice-infra01"],"after":["collection-use"]}
+      ]
+    },
+    {
+      "id": "06-K",
+      "title": "Point d’entrée et fonctions par groupe",
+      "objectives": ["EX294-CORE-PLAYBOOK","EX294-CORE-COND","EX294-CORE-VARS"],
+      "projects": ["05-variables-facts","06-loops-conditionals"],
+      "components": [
+        {"id":"front","title":"Fonction des relais","points":9,"checks":["front"]},
+        {"id":"collect","title":"Fonction du collecteur","points":9,"checks":["collect"]}
+      ]
+    },
+    {
+      "id": "06-L",
+      "title": "Publication limitée aux relais",
+      "objectives": ["EX294-CORE-PLAY","EX294-NODE-FILE","EX294-ADM-FILES"],
+      "projects": ["04-yaml-first-playbooks","09-files-jinja2"],
+      "components": [
+        {"id":"relays","title":"Marqueurs exacts","points":7,"checks":["relay-web01","relay-web02"]},
+        {"id":"relay-mode","title":"Type, mode et propriétaires","points":6,"checks":["relay-mode"]},
+        {"id":"staff-scope","title":"Exclusion du collecteur","points":5,"checks":["infra-excluded","not-a-link"]}
+      ]
+    },
+    {
+      "id": "06-M",
+      "title": "Diagnostic de découverte de l’inventaire",
+      "objectives": ["EX294-CORE-CONFIG","EX294-CORE-INV"],
+      "projects": ["02-ansible-configuration"],
+      "components": [
+        {"id":"configuration-diagnosis","title":"Reproduction dans un clone et origine de configuration","points":12,"review":"configuration-diagnosis"}
+      ]
+    },
+    {
+      "id": "06-N",
+      "title": "Exécution via Navigator",
+      "objectives": ["EX294-RUN-TOOLS","EX294-RUN-INVENTORY"],
+      "projects": ["22-navigator-ee"],
+      "components": [
+        {"id":"navigator-run","title":"Runtime natif, cibles et artefact observés","points":20,"review":"navigator-run"}
+      ]
+    },
+    {
+      "id": "06-O",
+      "title": "Utilisation de VS Code et du conteneur",
+      "objectives": ["EX294-VSCODE-NAV","EX294-VSCODE-CONTAINER"],
+      "projects": ["23-git-vscode"],
+      "components": [
+        {"id":"vscode-nav","title":"Réglages lus dans le terminal intégré observé","points":8,"review":"vscode-nav"},
+        {"id":"vscode-container","title":"Ouverture graphique et sonde réelle dans le conteneur","points":8,"review":"vscode-container"}
+      ]
+    },
+    {
+      "id": "06-P",
+      "title": "Index et commit",
+      "objectives": ["EX294-GIT-ADD"],
+      "projects": ["23-git-vscode"],
+      "components": [
+        {"id":"git-index","title":"Diff indexé et commit limité aux livrables","points":12,"review":"git-index"}
+      ]
+    },
+    {
+      "id": "06-Q",
+      "title": "Publication depuis VS Code",
+      "objectives": ["EX294-VSCODE-PUSH"],
+      "projects": ["23-git-vscode"],
+      "components": [
+        {"id":"vscode-push","title":"Publication observée et même SHA dans le bare","points":18,"review":"vscode-push"}
+      ]
+    },
+    {
+      "id": "06-R",
+      "title": "Rejeu depuis un second clone",
+      "objectives": ["EX294-GIT-CLONE","EX294-CORE-PLAYBOOK"],
+      "projects": ["23-git-vscode"],
+      "components": [
+        {"id":"second-clone","title":"Second clone et réexécution depuis ce workspace","points":15,"review":"second-clone"}
+      ]
+    },
+    {
+      "id": "06-S",
+      "title": "Convergence, preuves après reboot et reconstruction",
+      "objectives": ["EX294-PLAY-STATE","EX294-REBOOT","EX294-REPLAY"],
+      "projects": ["24-enterprise-infrastructure"],
+      "components": [
+        {"id":"convergence","title":"Second passage intégral sans changement","points":5,"review":"convergence"},
+        {"id":"reboot","title":"État demandé après nouveau démarrage","points":8,"checks":["notice-web01","notice-web02","notice-infra01","front","collect","relay-web01","relay-web02","relay-mode","infra-excluded","not-a-link"],"after":["relays","collect"],"phase":"reboot"},
+        {"id":"reconstruction","title":"Parc reconstruit avec les livrables scellés","points":10,"review":"reconstruction"}
+      ]
+    }
+  ]
+}

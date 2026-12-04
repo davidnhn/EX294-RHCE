@@ -1,0 +1,10 @@
+---
+ansible-navigator:
+  mode: stdout
+  execution-environment:
+    enabled: false
+    pull:
+      policy: never
+  playbook-artifact:
+    enable: true
+    save-as: ./.lab/aurore-{playbook_name}-{time_stamp}.json

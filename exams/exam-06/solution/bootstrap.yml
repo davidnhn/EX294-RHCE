@@ -1,0 +1,20 @@
+---
+- name: Ajouter la clé Aurore par l’accès de bootstrap approuvé
+  hosts: managed
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Confirmer les trois VM avant toute modification des accès
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+    - name: Vérifier la clé publique et le choix explicite de bootstrap
+      ansible.builtin.assert:
+        that:
+          - aurore_bootstrap_confirm | default(false) | bool
+          - aurore_public_key | default('') is match('^ssh-ed25519 [A-Za-z0-9+/=]+( [^\\r\\n]*)?$')
+  tasks:
+    - name: Ajouter uniquement la nouvelle clé au compte de séance
+      ansible.posix.authorized_key:
+        user: automation
+        key: "{{ aurore_public_key }}"
+        exclusive: false
+        state: present

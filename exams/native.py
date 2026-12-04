@@ -9,7 +9,7 @@ import shlex
 
 HEX = r"[a-f0-9]{64}"
 MATCHERS = {"stdout", "regex", "sha256", "tokens", "json", "ini", "addresses",
-            "nfs", "cron", "sudo", "selinux-port"}
+            "nfs", "nfs4", "cron", "sudo", "selinux-port"}
 
 
 def cron_rows(text):
@@ -39,12 +39,16 @@ def port_type(text, expected):
     return False
 
 
-def nfs_mount(text, expected):
+def nfs_mount(text, expected, version4=False):
     rows = text.splitlines()
     if len(rows) != 1 or len(rows[0].split()) != 3:
         return False
     source, kind, options = rows[0].split()
     options = set(options.split(","))
+    if version4:
+        explicit = {v.split("=", 1)[1] for v in options if v.startswith(("vers=", "nfsvers="))}
+        if any(not re.fullmatch(r"4(?:\.\d+)?", v) for v in explicit) or (kind != "nfs4" and not explicit):
+            return False
     return source in expected and kind in {"nfs", "nfs4"} and "ro" in options and not options & {"rw", "noauto"}
 
 
@@ -85,8 +89,8 @@ def matches(kind, output, expected, proof):
     if kind == "addresses":
         addresses = {str(ipaddress.IPv4Address(line.split()[0])) for line in output.splitlines() if line.split()}
         return addresses == set(expected)
-    if kind == "nfs":
-        return nfs_mount(output, expected)
+    if kind in {"nfs", "nfs4"}:
+        return nfs_mount(output, expected, version4=(kind == "nfs4"))
     if kind == "cron":
         return cron_matches(output, expected)
     if kind == "sudo":

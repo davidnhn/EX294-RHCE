@@ -2,6 +2,8 @@
 """Sondes fixes copiées par l'opérateur sur les VM du laboratoire."""
 
 import gzip
+from datetime import date
+import hashlib
 import io
 import ipaddress
 import json
@@ -153,8 +155,56 @@ def timer(name):
     require(bool(command("systemctl", "show", "--property=ExecStart", "--value", unit)))
 
 
+def hardware(path, alias, section):
+    with Path(path).open(encoding="utf-8") as stream:
+        report = json.load(stream)
+    system = os.uname()
+    if section == "kernel":
+        require(report["kernel"] == system.release)
+        return
+    require(section == "facts" and report["node"] == alias and report["architecture"] == system.machine)
+    memory = Path("/proc/meminfo").read_text(encoding="utf-8")
+    total = int(re.search(r"^MemTotal:\s+(\d+)\s+kB", memory, re.M)[1]) // 1024
+    require(type(report["logical_cpus"]) is int and report["logical_cpus"] == os.cpu_count())
+    require(type(report["memory_mib"]) is int and report["memory_mib"] == total)
+
+
+def account(name, uid, group):
+    import grp
+    import pwd
+
+    entry = pwd.getpwnam(name)
+    require(entry.pw_uid == int(uid) and entry.pw_gid == grp.getgrnam(group).gr_gid
+            and Path(entry.pw_dir).is_dir())
+
+
+def shadow_fields(name):
+    columns = command("getent", "shadow", name).split(":")
+    require(len(columns) == 9 and columns[0] == name)
+    return columns
+
+
+def shadow_digest(name):
+    # La valeur de shadow ne traverse jamais le retour de la sonde.
+    print(hashlib.sha256(shadow_fields(name)[1].encode()).hexdigest())
+
+
+def expires(name, expected):
+    require(int(shadow_fields(name)[7]) == (date.fromisoformat(expected) - date(1970, 1, 1)).days)
+
+
+def authorized_fingerprint(name, expected):
+    import pwd
+
+    home = Path(pwd.getpwnam(name).pw_dir)
+    keys = command("ssh-keygen", "-lf", str(home / ".ssh/authorized_keys"), "-E", "sha256")
+    require(any(line.split()[1:2] == [expected] for line in keys.splitlines()))
+
+
 CHECKS = {"archive": archive, "mount": mount, "swap": swap, "zone": zone, "sysctl": sysctl_file,
-          "listener": listener, "vhost": vhost, "context": persistent_context, "timer": timer}
+          "listener": listener, "vhost": vhost, "context": persistent_context, "timer": timer,
+          "hardware": hardware, "account": account, "shadow-digest": shadow_digest,
+          "expires": expires, "authorized-fingerprint": authorized_fingerprint}
 
 
 if __name__ == "__main__":
@@ -164,5 +214,5 @@ if __name__ == "__main__":
         sys.exit(125)
     except subprocess.TimeoutExpired:
         sys.exit(124)
-    except (OSError, ValueError, KeyError, IndexError, subprocess.CalledProcessError, EOFError, tarfile.TarError):
+    except (OSError, ValueError, KeyError, TypeError, IndexError, subprocess.CalledProcessError, EOFError, tarfile.TarError):
         sys.exit(1)

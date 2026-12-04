@@ -1,0 +1,49 @@
+---
+- name: Publier le manifeste d’aiguillage sur les trois nœuds
+  hosts: managed
+  gather_facts: false
+  become: true
+  vars_files:
+    - ../starter/dispatch.yml
+  pre_tasks:
+    - name: Vérifier l’identité avant toute écriture
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Créer le répertoire de publication
+      ansible.builtin.file:
+        path: /var/tmp/ex294-06
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Utiliser le rôle livré dans l’archive locale
+      ansible.builtin.include_role:
+        name: labops.training.notice
+      vars:
+        notice_path: /var/tmp/ex294-06/notice.txt
+        notice_message: "Aurore {{ inventory_hostname }} {{ dispatch_release }}"
+
+    - name: Calculer l’aiguillage depuis l’appartenance à l’inventaire
+      ansible.builtin.copy:
+        content: "fonction={{ dispatch_roles['front' if 'webservers' in group_names else 'infrastructure'] }}\n"
+        dest: /var/tmp/ex294-06/fonction
+        owner: root
+        group: root
+        mode: '0644'
+
+- name: Distribuer le marqueur aux deux relais
+  hosts: webservers
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - name: Vérifier les relais avant publication
+      ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
+  tasks:
+    - name: Signer le marqueur avec l’alias inventorié
+      ansible.builtin.copy:
+        content: "relais={{ inventory_hostname }}\n"
+        dest: /var/tmp/ex294-06/relais
+        owner: root
+        group: root
+        mode: '0640'

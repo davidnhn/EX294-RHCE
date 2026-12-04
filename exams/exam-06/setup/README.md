@@ -1,0 +1,7 @@
+# Préparer Aurore
+
+Restaurez `03-ready`. Depuis une console de confiance, remettez les adresses des trois VM et les entrées `known_hosts` dont vous avez vérifié les empreintes. Confirmez SSH et le sudo existant du compte `automation`. Prévoyez un accès de bootstrap limité à l’ajout de la nouvelle clé sur ce compte, par exemple via une clé opérateur dans un agent distinct. L’ajout conserve l’accès opérateur. Le candidat doit ensuite montrer une connexion avec sa seule nouvelle clé, dans un agent de séance. Gardez les chemins de clés et l’identité de bootstrap hors des ressources Git.
+
+Vérifiez le [bundle hors ligne](../../../docs/offline.md), puis lancez `bash exams/exam-06/setup/prepare.sh NOUVEAU_DOSSIER CHEMIN/labops-training-1.0.0.tar.gz`. Donnez accès à `consignes` et au bare local dans le contrôleur jetable. Le clone de départ contient les données et le garde, et l’archive Galaxy reste dans `consignes/resources`. Aucun compte distant n’est modifié par ce script.
+
+Préinstallez Git, l’éditeur et ses extensions, le venv épinglé, le moteur local et l’image `localhost/ex294-ee:2.16.15`. Vérifiez le reçu de cette image avant de la remettre. La séance demande un runtime natif pour la connexion réelle et une sonde locale dans le Dev Container. Pour la sonde en conteneur, montez uniquement le clone et les ressources utiles. Lorsqu’une interface ou un runtime exigé est indisponible, relevez `BLOCKED` pour la preuve correspondante.

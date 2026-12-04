@@ -24,8 +24,16 @@ RESULT_REASONS = {"confirmed", "unexpected_state", "command_return", "missing_pr
                   "operator_prerequisite"}
 REVIEWS = {"convergence", "reconstruction", "inventory", "group-catalog", "navigator", "rpm-source",
            "backup-trigger", "role-reuse", "collection-use", "vault-use", "vault-traces", "sudo-group",
-           "diagnosis", "http-origin"}
-PROOF_FORMATS = {"vault_sha256": HEX, "lvm_disk": r"/dev/disk/by-id/[A-Za-z0-9._:+-]+"}
+           "diagnosis", "http-origin", "git-clone", "git-branch", "core-config", "navigator-config",
+           "ssh-trust", "ssh-key", "ansible-access", "navigator-doc", "configuration-diagnosis", "navigator-run",
+           "vscode-nav", "vscode-container", "git-index", "vscode-push", "second-clone", "registered-result",
+           "templated-render", "handlers-replay", "storage-exclusions", "profile-map", "control-types",
+           "publication-condition", "task-reuse", "reader-status", "dynamic-recovery", "system-role-use",
+           "installed-role", "bash-receipt", "membership-preserved"}
+PROOF_FORMATS = {"vault_sha256": HEX, "lvm_disk": r"/dev/disk/by-id/[A-Za-z0-9._:+-]+",
+                 "ex294parcel_sha256": HEX, "ex294review_sha256": HEX,
+                 "parcel_key_fingerprint": r"SHA256:[A-Za-z0-9+/]{43}",
+                 "parcel_repo_url": r"file:///[^ \t\r\n]+"}
 TOOLS = {"cat", "stat", "test", "id", "getent", "rpm", "systemctl", "curl", "firewall-cmd",
          "getenforce", "hostnamectl", "sysctl", "findmnt", "sha256sum", "sudo", "runuser",
          "httpd", "semanage", "lvs", "visudo"}
@@ -78,12 +86,12 @@ def valid_expect(expect):
         elif key == "json":
             if not isinstance(value, dict) or not value or any(type(v) not in (str, int, bool) for v in value.values()):
                 return False
-        elif key in {"tokens", "nfs", "addresses", "cron", "ini"}:
+        elif key in {"tokens", "nfs", "nfs4", "addresses", "cron", "ini"}:
             if not isinstance(value, list) or not value or not all(isinstance(item, str) and item for item in value):
                 return False
             if key == "ini" and len(value) != 3:
                 return False
-        elif not isinstance(value, str) or (key == "sha256" and value != "vault_sha256"):
+        elif not isinstance(value, str) or (key == "sha256" and PROOF_FORMATS.get(value) != HEX):
             return False
         elif key == "regex":
             try:

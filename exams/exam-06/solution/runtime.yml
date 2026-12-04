@@ -1,0 +1,12 @@
+---
+- name: Identifier le runtime et le workspace du contrôleur
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Observer le dépôt courant et la version réellement exécutée
+      ansible.builtin.debug:
+        msg:
+          core: "{{ ansible_version.full }}"
+          playbook: "{{ playbook_dir }}"
+          python: "{{ ansible_playbook_python }}"

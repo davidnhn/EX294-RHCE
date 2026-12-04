@@ -1,0 +1,6 @@
+---
+# Données remises à l’équipe Aurore. Le tableau des adresses est fourni par console.
+dispatch_release: aurore-6
+dispatch_roles:
+  front: aiguillage
+  infrastructure: collecte

@@ -1,0 +1,19 @@
+---
+# Les adresses de la séance doivent être confirmées depuis les consoles.
+all:
+  children:
+    managed:
+      vars:
+        ansible_user: automation
+        ansible_python_interpreter: /usr/bin/python3
+      children:
+        webservers:
+          hosts:
+            web01:
+              ansible_host: 192.168.56.11
+            web02:
+              ansible_host: 192.168.56.12
+        infrastructure:
+          hosts:
+            infra01:
+              ansible_host: 192.168.56.13

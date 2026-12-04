@@ -18,7 +18,9 @@ from grading import BOOT_ID, PHASES, evaluate, native_probes, read_json, review_
 from native import observation_result
 
 
-PROOF = {"vault_sha256": "a" * 64, "lvm_disk": "/dev/disk/by-id/lab-example"}
+PROOF = {"vault_sha256": "a" * 64, "lvm_disk": "/dev/disk/by-id/lab-example",
+         "ex294parcel_sha256": "1" * 64, "ex294review_sha256": "2" * 64,
+         "parcel_key_fingerprint": "SHA256:" + "A" * 43, "parcel_repo_url": "file:///srv/lab-rpm"}
 SUBMISSION = "b" * 64
 TOPOLOGY = {host: {"ansible_host": f"192.168.56.{number}", "ansible_user": "automation", "ansible_port": 22}
             for number, host in enumerate(("web01", "web02", "infra01"), 11)}
@@ -31,8 +33,12 @@ def example(expect, key):
     if "regex" in expect:
         if "(?: empty)?" in expect["regex"]:
             return expect["regex"].replace("(?: empty)?", "")
+        if expect["regex"].startswith("root:") and expect["regex"].endswith(" directory"):
+            return expect["regex"]
         examples = {"tree-rpm": "tree 2.1.0-1.el10 x86_64", "httpd-rpm": "httpd 2.4.63-1.el10 x86_64",
-                    "group-entry": "ex294svc02:x:30002:ex294exam02"}
+                    "group-entry": "ex294svc02:x:30002:ex294exam02",
+                    "parcel-ingest": "parcel_ingest:x:28701:", "parcel-audit": "parcel_audit:x:28702:",
+                    "parcel-drop": "parcel_drop:x:28703:"}
         return examples.get(key, f"<!doctype html>\n<h1>Projet 13 {key.split('-')[-1]}</h1>\n")
     if "sha256" in expect:
         return PROOF[expect["sha256"]] + "  /etc/ex294-vault-proof"
@@ -41,8 +47,8 @@ def example(expect, key):
     if "ini" in expect:
         section, option, value = expect["ini"]
         return f"[{section}]\n{option} = {value}"
-    if "nfs" in expect:
-        return f"{expect['nfs'][0]} nfs4 ro,relatime"
+    if "nfs" in expect or "nfs4" in expect:
+        return f"{expect.get('nfs', expect.get('nfs4'))[0]} nfs4 ro,relatime"
     if "addresses" in expect:
         return "\n".join(f"{address} {kind} nfs.ex294.test"
                          for address in expect["addresses"] for kind in ("STREAM", "DGRAM", "RAW"))
