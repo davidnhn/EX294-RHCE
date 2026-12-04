@@ -10,7 +10,7 @@ Sur l’examen 03, préparez un fichier privé `{"lvm_disk": "/dev/disk/by-id/ID
 
 ## Collecter, redémarrer et reconstruire
 
-1. **Sceller la soumission.** Conservez une copie privée et immuable des livrables, par exemple une archive créée et vérifiée par l’opérateur. Calculez son SHA-256. Vérifiez le snapshot de départ, les trois alias et les marqueurs. Pour le sujet 05, le point de départ est `exam05-broken` ou `03-ready` avec le seed opérateur rejoué.
+1. **Sceller la soumission.** Conservez une copie privée et immuable des livrables, par exemple une archive créée et vérifiée par l’opérateur. Calculez son SHA-256, puis ouvrez la séance avec `--open-session` et la preuve opérateur éventuelle. Gardez cette séance et ses références ensemble. Vérifiez le snapshot de départ, les trois alias et les marqueurs. Pour le sujet 05, le point de départ est `exam05-broken` ou `03-ready` avec le seed opérateur rejoué.
 2. **Relever l’état remis.** Depuis la copie de confiance, collectez la phase `initial` quand le candidat a rendu son travail. Elle mesure l’état des trois VM et leur `boot_id`. Un état initial conforme est une première preuve.
 3. **Vérifier la convergence.** Sur le contrôleur jetable, exécutez une deuxième fois le même point d’entrée complet contre le même parc avec ses entrées scellées. Utilisez `ANSIBLE_NOCOLOR=1` et le callback stdout standard pour enregistrer le récapitulatif privé. Contrôlez les trois cibles, le code de sortie, l’absence de sélection par tags, limite, `--check` ou tâche de départ et `changed=0`. Vérifiez que les tâches attendues ont réellement joué. Le correcteur peut lire le journal avec `--convergence-log`. Le récapitulatif seul ne prouve pas qu’une condition `when` a exercé la branche attendue.
 4. **Redémarrer avec accord.** Après confirmation du parc et du créneau, l’opérateur peut lancer le [playbook dédié](../projects/00-lab-environment/tests/reboot-managed.yml) avec `-e lab_reboot_confirm=true` et son inventaire approuvé. Collectez la phase `reboot` à la reconnexion, avant toute réparation. Le correcteur compare le `boot_id` sur chacun des trois nœuds.
@@ -25,33 +25,39 @@ set -euo pipefail
 proof_dir=$(mktemp -d)
 submission=$(sha256sum /chemin/prive/soumission.tar.gz | cut -d ' ' -f 1)
 inventory=inventories/lab/hosts.yml
+session="$proof_dir/session.json"
+python3 exams/grade.py 02 --submission "$submission" --open-session "$session"
 
-python3 exams/grade.py 02 --inventory "$inventory" --submission "$submission" \
+python3 exams/grade.py 02 --inventory "$inventory" --submission "$submission" --session "$session" \
     --phase initial --record "$proof_dir/initial.json" || test "$?" = 2
 
 # Exécuter le second passage dans le laboratoire, puis redémarrer avec accord.
-python3 exams/grade.py 02 --inventory "$inventory" --submission "$submission" \
+python3 exams/grade.py 02 --inventory "$inventory" --submission "$submission" --session "$session" \
     --phase reboot --record "$proof_dir/reboot.json" || test "$?" = 2
 
 # Après sauvegarde, restauration explicitement confirmée et reconstruction.
-python3 exams/grade.py 02 --inventory "$inventory" --submission "$submission" \
+python3 exams/grade.py 02 --inventory "$inventory" --submission "$submission" --session "$session" \
     --phase rebuild --record "$proof_dir/rebuild.json" || test "$?" = 2
 
-python3 exams/grade.py 02 --submission "$submission" --evaluate "$proof_dir" \
+python3 exams/grade.py 02 --submission "$submission" --session "$session" --evaluate "$proof_dir" \
     --review "$proof_dir/review.json" --convergence-log "$proof_dir/rejeu.log" \
+    --execution-rc "$replay_rc" --record-convergence "$proof_dir/convergence.json" \
     --mode correction --report "$proof_dir/rapport.json"
 ```
 
-Ajoutez `--proof /chemin/prive/preuve.json` à chacune des trois collectes pour les sujets 03 et 04. Les fichiers de destination doivent être neufs. Un code 2 lors d’une collecte individuelle est attendu tant que l’évaluation est en cours. Vérifiez la présence du fichier et le champ `process` avant de passer à la phase suivante.
+Ajoutez `--proof /chemin/prive/preuve.json` à l’ouverture et à chacune des trois collectes pour les sujets 03 et 04. `replay_rc` contient le code retour réellement relevé par l’opérateur avant les autres commandes, par exemple `rc=0; ansible-playbook ... >rejeu.log 2>&1 || rc=$?` dans le contrôleur jetable. Les fichiers de destination doivent être neufs. Un code 2 lors d’une collecte individuelle est attendu tant que l’évaluation est en cours. Vérifiez la présence du fichier et le champ `process` avant de passer à la phase suivante.
+
+Le reçu de convergence retient le code annoncé par l’opérateur et les compteurs par alias extraits du dernier récapitulatif. Utilisez `--convergence-receipt` pour réévaluer ce reçu. L’opérateur atteste que le journal vient d’une exécution complète de la soumission scellée, sur les bonnes cibles, sans sélection partielle. La séance lie les preuves privées à la collecte sans les publier. Les observations ou revues antérieures à ce format doivent être reprises.
 
 ### Décrire les preuves de livrables
 
-Le fichier `review.json` est produit par l’opérateur. Il contient `schema: 1`, l’`exam` sous forme de chaîne, le `submission_sha256` et un objet `checks`. Voici un exemple JSON de forme pour 02. Remplacez le SHA et les verdicts à partir de vos preuves.
+Le fichier `review.json` est produit par l’opérateur. Il contient `schema: 2`, l’`exam` sous forme de chaîne, le `submission_sha256`, le `session_id` repris dans le fichier de séance et un objet `checks`. Remplacez les valeurs de démonstration par celles de la séance.
 
 ```json
 {
-  "schema": 1,
+  "schema": 2,
   "exam": "02",
+  "session_id": "d0bff6bd-d534-410c-80b9-a9aa69c19cd5",
   "submission_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
   "checks": {
     "backup-trigger": "PASS",
@@ -79,7 +85,7 @@ Les contrôles HTTP en réseau sont effectués depuis le pair privé et complèt
 | --- | --- |
 | `PASS` | Toutes les observations nécessaires au sous-critère réussissent. |
 | `FAIL` | Une observation exploitable diverge ou un livrable exigé est absent après examen. |
-| `BLOCKED` | Transport, délai, preuve opérateur ou prérequis technique empêche un verdict. |
+| `BLOCKED` | Transport, délai, outil du correcteur indisponible ou prérequis opérateur empêche un verdict. L’absence d’un outil fourni par un paquet explicitement à installer dans le sujet est un écart candidat. |
 | `NOT_ASSESSED` | Phase ou examen de preuve en attente, ou sous-critère conditionné par un prérequis déjà évalué en échec. |
 
 Le rapport de correction indique les points acquis par sous-critère, les sondes qui les justifient et les objectifs à réviser. Un sous-critère à plusieurs sondes est crédité une seule fois. Un état du témoin situé sur un volume non prouvé apparaît en `NOT_ASSESSED` par dépendance et aucun point de conservation n’est attribué. Un manque de données laisse `score: null`. Les champs `confirmed_points` et `assessed_points` donnent la progression de la correction. Parmi les verdicts de phase, `PASS` certifie la collecte de cette phase. Le verdict des sous-critères précise ensuite ce qui a persisté.

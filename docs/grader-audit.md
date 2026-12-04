@@ -79,3 +79,17 @@ L’audit compare l’énoncé, la rubrique, le corrigé, les ressources de pré
 Les contrôles de hash de compte, d’expiration, de clé SSH et les paramètres précis d’un dépôt RPM à gérer restent rattachés aux scénarios qui les demandent. L’examen 04 vérifie l’empreinte du fichier produit à partir de la valeur Vault sur la cible. Les preuves existantes des [comptes](../projects/12-users-groups/tests/deployment.yml) et les exercices de [dépôt signé](../projects/11-packages-repositories/solution/deployment.yml) restent disponibles pour intégrer ces exigences dans une rubrique adaptée.
 
 Les estimations de couverture reposent sur les preuves locales documentées. Les formats du système de fichiers, la configuration Apache et la résolution de zones devront notamment être confrontés à RHEL 10. [Page EX294](https://www.redhat.com/en/services/training/ex294-red-hat-certified-engineer-rhce-exam-red-hat-enterprise-linux) · [Sondes de vhost Apache](https://httpd.apache.org/docs/2.4/programs/httpd.html) · [Zones firewalld sur RHEL 10](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/configuring_firewalls_and_packet_filters/using-and-configuring-firewalld)
+
+### Contrôles résiduels du lot 6
+
+L’énoncé 03 annonce la première partition GPT, les trois noms et les tailles, les fstab et le témoin. Une sonde opérateur vérifie séparément le marqueur de réservation. Son absence bloque la collecte du stockage sans retirer de points au candidat. Les exigences de persistance sont relues à partir de chaque `boot_id` nouveau.
+
+| Sujet | Propriétés contrôlées après reboot |
+| --- | --- |
+| 01 | Apache actif et activé, processus en écoute et réponse de chaque web. |
+| 02 | Apache actif et activé et réponse de chaque web, timer et crond actifs et activés, unité déclenchée et planification déclarée. |
+| 03 | Socle, structure et montages LVM, fstab et swap, témoin, service et chemins NFS, HTTP, archives, rôle et SELinux. |
+| 04 | Noms statiques, chronyd et unité de contrôle actifs et activés, Apache et vhost avec pages attendues. |
+| 05 | Montage fixe, lecture en NFS et fstab, swappiness effectif et déclaré, chronyd actif et activé. |
+
+Les mutations sur chacun des cinq sujets distinguent un état actif d’une activation perdue. Des fixtures refusent une preuve liée à une autre séance ou à d’autres références opérateur. Un reçu avec récapitulatif propre et code non nul produit `FAIL`, ou `BLOCKED` si le code indique un transport interrompu. Les constats natifs sur VM restent **BLOCKED**.

@@ -14,7 +14,7 @@ Sur chaque VM, utilisez le nom statique `ALIAS.media.ex294.test`, chronyd actif 
 
 ### 2 · Stockage
 
-Sur le disque dédié d’infra01, créez `vg_ex294/lv_data` de 3 Gio avec XFS monté sur `/srv/ex294-data`, et un volume ext4 sous `/srv/ex294-ext4`. Activez et inscrivez dans fstab `vg_ex294/lv_swap`. Déposez le témoin `Médiathèque EX294` dans `/srv/ex294-data/mediatheque.txt` en root:root 0644. Préservez tout autre disque.
+Sur le disque dédié d’infra01, utilisez une table GPT avec une seule partition, la première, comme PV de `vg_ex294`. Créez exactement `lv_data` de 3 Gio en XFS sur `/srv/ex294-data`, `lv_small` de 1 Gio en ext4 sur `/srv/ex294-ext4` et `lv_swap` de 512 Mio. Déclarez les deux montages en écriture et le swap dans fstab. Activez le swap et déposez `Médiathèque EX294` dans `/srv/ex294-data/mediatheque.txt` en root:root 0644. Préservez tout autre disque. La réservation du lien stable et du disque est un prérequis opérateur de sécurité. Son absence bloque cette partie de la collecte.
 
 ### 3 · Distribution
 

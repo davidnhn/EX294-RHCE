@@ -21,8 +21,15 @@ def need(condition, message):
         raise ValueError(message)
 
 
+class ToolUnavailable(Exception):
+    pass
+
+
 def output(*args):
-    return subprocess.check_output(args, text=True, timeout=30, env=dict(os.environ, LC_ALL="C"))
+    try:
+        return subprocess.check_output(args, text=True, timeout=30, env=dict(os.environ, LC_ALL="C"))
+    except (FileNotFoundError, PermissionError) as error:
+        raise ToolUnavailable from error
 
 
 def command(*args):
@@ -87,7 +94,7 @@ def check_reservation(marker, identity):
              f"identité du disque réservé différente ({field})")
 
 
-def reserve(alias, create=True):
+def disk_identity(alias):
     match_alias(alias)
     require_lab()
     disk = disk_path(alias)
@@ -106,6 +113,17 @@ def reserve(alias, create=True):
     identity = {"alias": alias, "size": root["size"], "wwn": root["wwn"] or None, "serial": root["serial"] or None}
     need(all(identity[field] is None or isinstance(identity[field], str) for field in ("wwn", "serial")),
          "identifiants matériels du disque inattendus")
+    return root, identity
+
+
+def verify_reservation(alias):
+    _, identity = disk_identity(alias)
+    check_reservation(protected_text(TOKEN, 0o600), identity)
+
+
+def reserve(alias, create=True):
+    root, identity = disk_identity(alias)
+    disk = root["path"]
     reserved = TOKEN.exists() or TOKEN.is_symlink()
     if reserved:
         check_reservation(protected_text(TOKEN, 0o600), identity)
@@ -283,6 +301,8 @@ if __name__ == "__main__":
             print(reserve(args[0]))
         elif len(args) == 2 and args[0] == "other-disks":
             print(other_disks(args[1]))
+        elif len(args) == 2 and args[0] == "verify-reservation":
+            verify_reservation(args[1])
         elif len(args) == 3 and args[0] in {"plan", "verify", "verify-layout", "verify-filesystem"}:
             action, alias, data_size = args
             check = {"plan": plan, "verify": verify, "verify-layout": verify_layout, "verify-filesystem": verify_filesystem}[action]
@@ -291,5 +311,7 @@ if __name__ == "__main__":
                 print(result)
         else:
             raise ValueError("usage : LIEN, other-disks LIEN, plan LIEN TAILLE ou verify LIEN TAILLE")
+    except ToolUnavailable:
+        sys.exit(125)
     except (ValueError, ArithmeticError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
         sys.exit(f"Disque refusé : {error}")

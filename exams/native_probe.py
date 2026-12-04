@@ -19,9 +19,16 @@ def require(condition):
         raise ValueError("État différent.")
 
 
+class ToolUnavailable(Exception):
+    pass
+
+
 def command(*argv):
-    return subprocess.run(argv, check=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                          text=True, timeout=8).stdout.strip()
+    try:
+        return subprocess.run(argv, check=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              text=True, timeout=8).stdout.strip()
+    except (FileNotFoundError, PermissionError) as error:
+        raise ToolUnavailable from error
 
 
 def archive(path, content):
@@ -153,6 +160,8 @@ CHECKS = {"archive": archive, "mount": mount, "swap": swap, "zone": zone, "sysct
 if __name__ == "__main__":
     try:
         CHECKS[sys.argv[1]](*sys.argv[2:])
+    except ToolUnavailable:
+        sys.exit(125)
     except subprocess.TimeoutExpired:
         sys.exit(124)
     except (OSError, ValueError, KeyError, IndexError, subprocess.CalledProcessError, EOFError, tarfile.TarError):

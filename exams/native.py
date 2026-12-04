@@ -96,7 +96,7 @@ def matches(kind, output, expected, proof):
     raise ValueError("Comparateur inconnu.")
 
 
-def observation_result(observation, expected, proof):
+def observation_result(observation, expected, proof, candidate_tool=False):
     if observation is None:
         return "BLOCKED", "missing_probe"
     if observation == {"status": "BLOCKED"}:
@@ -105,6 +105,8 @@ def observation_result(observation, expected, proof):
             or type(observation["rc"]) is not int or not isinstance(observation["stdout"], str)
             or not 0 <= observation["rc"] <= 255 or len(observation["stdout"]) > 262144):
         raise ValueError("Observation native incohérente.")
+    if observation["rc"] in (125, 126, 127) and not candidate_tool:
+        return "BLOCKED", "unavailable_tool"
     if "sha256" in expected and expected["sha256"] not in proof:
         return "BLOCKED", "missing_operator_proof"
     if observation["rc"] != expected.get("rc", 0):

@@ -15,7 +15,7 @@
     "httpd-active": {"label":"httpd actif","hosts":["web01","web02"],"argv":["systemctl","is-active","httpd"],"expect":{"stdout":"active"}},
     "httpd-enabled": {"label":"httpd activé au démarrage","hosts":["web01","web02"],"argv":["systemctl","is-enabled","httpd"],"expect":{"stdout":"enabled"}},
     "http-listener": {"label":"L’écoute appartient à httpd","hosts":["web01","web02"],"argv":["listener","80"],"expect":{},"script":"native","privileged":true},
-    "http-config": {"label":"Configuration Apache syntaxiquement valide","hosts":["web01","web02"],"argv":["httpd","-t"],"expect":{},"privileged":true},
+    "http-config": {"label":"Configuration Apache syntaxiquement valide","hosts":["web01","web02"],"argv":["httpd","-t"],"expect":{},"privileged":true,"candidate_tool":true},
     "http-web01": {"label":"Réponse locale attendue","hosts":["web01"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://127.0.0.1:80/ex294-exam02.txt"],"expect":{"stdout":"Exploitation EX294"}},
     "network-web01": {"label":"Réponse depuis le pair privé","hosts":["infra01"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://@web01@:80/ex294-exam02.txt"],"expect":{"stdout":"Exploitation EX294"}},
     "http-web02": {"label":"Réponse locale attendue","hosts":["web02"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://127.0.0.1:80/ex294-exam02.txt"],"expect":{"stdout":"Exploitation EX294"}},
@@ -99,7 +99,7 @@
         {"id":"crond","title":"Crond actif et activé","points":7,"checks":["crond-active","crond-enabled"]},
         {"id":"cron","title":"Commande replanifiée toutes les cinq minutes","points":8,"checks":["cron"]},
         {"id":"backup-trigger","title":"Sauvegarde observée après déclenchement du timer","points":7,"review":"backup-trigger"},
-        {"id":"scheduler-reboot","title":"Planificateurs actifs après reboot","points":8,"checks":["timer-active","crond-active"],"phase":"reboot","after":["timer","crond"]}
+        {"id":"scheduler-reboot","title":"Apache et planificateurs après redémarrage","points":8,"checks":["timer-active","crond-active","timer-enabled","crond-enabled","timer-target","cron","httpd-active","httpd-enabled","http-web01","http-web02"],"phase":"reboot","after":["timer","crond"]}
       ]
     },
     {

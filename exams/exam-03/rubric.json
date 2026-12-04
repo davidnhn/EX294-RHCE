@@ -12,13 +12,13 @@
     "chronyd-enabled": {"label":"chronyd activé au démarrage","hosts":["web01","web02","infra01"],"argv":["systemctl","is-enabled","chronyd"],"expect":{"stdout":"enabled"}},
     "swappiness-live": {"label":"Valeur noyau effective","hosts":["web01","web02","infra01"],"argv":["sysctl","-n","vm.swappiness"],"expect":{"stdout":"25"}},
     "swappiness-persistent": {"label":"Dernière déclaration sysctl persistante","hosts":["web01","web02","infra01"],"argv":["sysctl","vm.swappiness","25"],"expect":{},"script":"native","privileged":false},
-    "lvm-layout": {"label":"Réservation, PV, VG et tailles des LV","hosts":["infra01"],"argv":["verify-layout","@proof.lvm_disk@","3g"],"expect":{},"script":"lvm","privileged":true},
-    "xfs-mounted": {"label":"XFS actif, bonne source et géométrie","hosts":["infra01"],"argv":["verify-filesystem","lv_data","3g"],"expect":{},"script":"lvm","privileged":true},
-    "ext4-mounted": {"label":"Ext4 actif, bonne source et géométrie","hosts":["infra01"],"argv":["verify-filesystem","lv_small","3g"],"expect":{},"script":"lvm","privileged":true},
-    "xfs-fstab": {"label":"Entrée XFS de la source attendue","hosts":["infra01"],"argv":["mount","fstab","/srv/ex294-data","/dev/vg_ex294/lv_data","xfs"],"expect":{},"script":"native","privileged":true},
-    "ext4-fstab": {"label":"Entrée ext4 de la source attendue","hosts":["infra01"],"argv":["mount","fstab","/srv/ex294-ext4","/dev/vg_ex294/lv_small","ext4"],"expect":{},"script":"native","privileged":true},
-    "swap-active": {"label":"Swap actif sur le bon LV","hosts":["infra01"],"argv":["swap","active","/dev/vg_ex294/lv_swap"],"expect":{},"script":"native","privileged":true},
-    "swap-fstab": {"label":"Swap persistant sur le bon LV","hosts":["infra01"],"argv":["swap","fstab","/dev/vg_ex294/lv_swap"],"expect":{},"script":"native","privileged":true},
+    "lvm-layout": {"label":"Réservation, PV, VG et tailles des LV","hosts":["infra01"],"argv":["verify-layout","@proof.lvm_disk@","3g"],"expect":{},"script":"lvm","privileged":true,"requires":"lvm-reservation"},
+    "xfs-mounted": {"label":"XFS actif, bonne source et géométrie","hosts":["infra01"],"argv":["verify-filesystem","lv_data","3g"],"expect":{},"script":"lvm","privileged":true,"requires":"lvm-reservation"},
+    "ext4-mounted": {"label":"Ext4 actif, bonne source et géométrie","hosts":["infra01"],"argv":["verify-filesystem","lv_small","3g"],"expect":{},"script":"lvm","privileged":true,"requires":"lvm-reservation"},
+    "xfs-fstab": {"label":"Entrée XFS de la source attendue","hosts":["infra01"],"argv":["mount","fstab","/srv/ex294-data","/dev/vg_ex294/lv_data","xfs"],"expect":{},"script":"native","privileged":true,"requires":"lvm-reservation"},
+    "ext4-fstab": {"label":"Entrée ext4 de la source attendue","hosts":["infra01"],"argv":["mount","fstab","/srv/ex294-ext4","/dev/vg_ex294/lv_small","ext4"],"expect":{},"script":"native","privileged":true,"requires":"lvm-reservation"},
+    "swap-active": {"label":"Swap actif sur le bon LV","hosts":["infra01"],"argv":["swap","active","/dev/vg_ex294/lv_swap"],"expect":{},"script":"native","privileged":true,"requires":"lvm-reservation"},
+    "swap-fstab": {"label":"Swap persistant sur le bon LV","hosts":["infra01"],"argv":["swap","fstab","/dev/vg_ex294/lv_swap"],"expect":{},"script":"native","privileged":true,"requires":"lvm-reservation"},
     "witness": {"label":"Données du témoin","hosts":["infra01"],"argv":["cat","/srv/ex294-data/mediatheque.txt"],"expect":{"stdout":"Médiathèque EX294"}},
     "witness-mode": {"label":"Attributs du témoin","hosts":["infra01"],"argv":["stat","-c","%U:%G %a %F","/srv/ex294-data/mediatheque.txt"],"expect":{"stdout":"root:root 644 regular file"}},
     "nfs-dns": {"label":"Résolution vers l’adresse privée d’infra01","hosts":["web01","web02"],"argv":["getent","ahostsv4","nfs.ex294.test"],"expect":{"addresses":["@infra01@"]}},
@@ -35,7 +35,7 @@
     "httpd-active": {"label":"httpd actif","hosts":["web01","web02"],"argv":["systemctl","is-active","httpd"],"expect":{"stdout":"active"}},
     "httpd-enabled": {"label":"httpd activé au démarrage","hosts":["web01","web02"],"argv":["systemctl","is-enabled","httpd"],"expect":{"stdout":"enabled"}},
     "http-listener": {"label":"L’écoute appartient à httpd","hosts":["web01","web02"],"argv":["listener","80"],"expect":{},"script":"native","privileged":true},
-    "http-config": {"label":"Configuration Apache syntaxiquement valide","hosts":["web01","web02"],"argv":["httpd","-t"],"expect":{},"privileged":true},
+    "http-config": {"label":"Configuration Apache syntaxiquement valide","hosts":["web01","web02"],"argv":["httpd","-t"],"expect":{},"privileged":true,"candidate_tool":true},
     "http-web01": {"label":"Réponse locale attendue","hosts":["web01"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://127.0.0.1:80/mediatheque.txt"],"expect":{"stdout":"Médiathèque web01"}},
     "http-web02": {"label":"Réponse locale attendue","hosts":["web02"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://127.0.0.1:80/mediatheque.txt"],"expect":{"stdout":"Médiathèque web02"}},
     "archive": {"label":"Archive intègre avec un unique fichier régulier et le contenu attendu","hosts":["infra01"],"argv":["archive","/var/lib/ex294-17/archive/catalog.tar.gz","Inventaire médiathèque"],"expect":{},"script":"native","privileged":true},
@@ -45,7 +45,8 @@
     "catalog-web01": {"label":"Structure et valeurs du catalogue JSON","hosts":["web01"],"argv":["cat","/var/lib/ex294-catalog/catalog.json"],"expect":{"json":{"environment":"mediatheque","node":"web01"}}},
     "catalog-web02": {"label":"Structure et valeurs du catalogue JSON","hosts":["web02"],"argv":["cat","/var/lib/ex294-catalog/catalog.json"],"expect":{"json":{"environment":"mediatheque","node":"web02"}}},
     "catalog-infra01": {"label":"Structure et valeurs du catalogue JSON","hosts":["infra01"],"argv":["cat","/var/lib/ex294-catalog/catalog.json"],"expect":{"json":{"environment":"mediatheque","node":"infra01"}}},
-    "enforcing": {"label":"SELinux enforcing","hosts":["web01","web02","infra01"],"argv":["getenforce"],"expect":{"stdout":"Enforcing"}}
+    "enforcing": {"label":"SELinux enforcing","hosts":["web01","web02","infra01"],"argv":["getenforce"],"expect":{"stdout":"Enforcing"}},
+    "lvm-reservation": {"label":"Réservation du disque par l’opérateur","hosts":["infra01"],"argv":["verify-reservation","@proof.lvm_disk@"],"expect":{},"script":"lvm","privileged":true,"operator":true}
   },
   "criteria": [
     {
@@ -127,7 +128,7 @@
       "projects": ["00-lab-environment","14-firewalld-selinux","15-storage-lvm","16-nfs-network"],
       "components": [
         {"id":"enforcing","title":"SELinux enforcing","points":4,"checks":["enforcing"]},
-        {"id":"mounted-reboot","title":"Témoin et accès NFS après vrai reboot","points":6,"checks":["xfs-mounted","witness","nfs-fixed","nfs-fixed-read","enforcing"],"phase":"reboot","after":["witness","nfs-fixed"]}
+        {"id":"mounted-reboot","title":"État de la médiathèque après redémarrage","points":6,"checks":["xfs-mounted","witness","nfs-fixed","nfs-fixed-read","enforcing","hostname-web01","hostname-web02","hostname-infra01","chronyd-active","chronyd-enabled","swappiness-live","swappiness-persistent","lvm-layout","ext4-mounted","xfs-fstab","ext4-fstab","swap-active","swap-fstab","witness-mode","nfs-dns","nfs-auto-read","nfs-fstab","nfs-auto","nfs-exports","autofs-active","autofs-enabled","nfs-server-active","nfs-server-enabled","httpd-active","httpd-enabled","http-listener","http-config","http-web01","http-web02","archive","timer-active","timer-enabled","timer-target","catalog-web01","catalog-web02","catalog-infra01"],"phase":"reboot","after":["witness","nfs-fixed"]}
       ]
     },
     {

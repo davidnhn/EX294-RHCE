@@ -12,14 +12,14 @@ import sys
 import tempfile
 import time
 
-from grading import (EXAM_ID, EXAMS, HEX, HOSTS, PHASES, SCRIPTS, evaluate, fail, native_probes,
-                     read_json, review_checks, snapshot, substitute, text_is, validate,
-                     validate_proof, validate_snapshot)
+from grading import (EXAM_ID, EXAMS, HEX, HOSTS, PHASES, SCRIPTS, evaluate, fail, fields, native_probes,
+                     new_session, read_json, review_checks, snapshot, substitute, text_is, validate,
+                     validate_proof, validate_session, validate_snapshot)
 
 
 ROOT = EXAMS.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from check_convergence import check_recap, recap_rows
+from check_convergence import recap_rows
 
 
 REASONS = {
@@ -27,11 +27,14 @@ REASONS = {
     "confirmed": "état confirmé", "unexpected_state": "état différent de l’attendu",
     "command_return": "résultat natif inattendu", "missing_probe": "sonde absente",
     "missing_host": "hôte sans observation", "unavailable_probe": "sonde indisponible ou délai dépassé",
+    "unavailable_tool": "outil du correcteur indisponible",
+    "operator_prerequisite": "prérequis du laboratoire non attesté",
     "missing_operator_proof": "preuve opérateur manquante",
     "prerequisite_failed": "prérequis vérifié en échec",
     "prerequisite_unavailable": "prérequis sans verdict",
     "missing_phase": "phase à effectuer", "unchanged_boot_id": "démarrage non attesté sur tous les hôtes",
     "missing_boot_id": "identifiant de démarrage manquant", "inconsistent_topology": "topologie différente ou état initial absent",
+    "inconsistent_session": "séance ou références opérateur différentes",
     "incomplete_probes": "observations incomplètes", "inventory": "inventaire refusé",
     "transport": "SSH, sudo ou garde indisponible", "timeout": "délai de collecte dépassé",
     "collection": "collecte interrompue", "collected": "preuve collectée",
@@ -194,21 +197,47 @@ def display(report, mode):
                     print(f"    {check['host']:<8} {check['title']} · {REASONS[check['reason']]}")
 
 
-def convergence_verdict(path):
+def convergence_rows(path):
     try:
         if path.is_symlink() or not path.is_file() or path.stat().st_size > 16 * 1024 * 1024:
-            return "BLOCKED"
+            return {}
         text = path.read_text(encoding="utf-8")
-        rows = recap_rows(text, "Rejeu")
+        return recap_rows(text, "Rejeu")
     except (OSError, ValueError):
+        return {}
+
+
+def convergence_state(rows, rc, exact):
+    if not exact or set(rows) != HOSTS or rc in {4, 6, 124, 137, 255} or any(row[2] for row in rows.values()):
         return "BLOCKED"
-    if set(rows) != HOSTS or any(row[2] for row in rows.values()):
-        return "BLOCKED"
-    try:
-        check_recap(text, HOSTS, "Rejeu")
-    except ValueError:
+    if rc or any(not ok or changed or failed or rescued or ignored
+                 for ok, changed, _, failed, _, rescued, ignored in rows.values()):
         return "FAIL"
     return "PASS"
+
+
+def convergence_verdict(path):
+    return convergence_state(convergence_rows(path), 0, True)
+
+
+def convergence_receipt(log, session, rc):
+    rows = convergence_rows(log)
+    return {"schema": 1, "exam": session["exam"], "submission_sha256": session["submission_sha256"],
+            "session_id": session["session_id"], "execution_rc": rc, "exact_targets": set(rows) == HOSTS,
+            "targets": {host: list(rows[host]) for host in sorted(rows.keys() & HOSTS)}}
+
+
+def receipt_verdict(receipt, session):
+    if (not fields(receipt, ("schema", "exam", "submission_sha256", "session_id", "execution_rc", "exact_targets", "targets"))
+            or type(receipt["schema"]) is not int or receipt["schema"] != 1
+            or any(receipt[k] != session[k] for k in ("exam", "submission_sha256", "session_id"))
+            or type(receipt["execution_rc"]) is not int or not 0 <= receipt["execution_rc"] <= 255
+            or type(receipt["exact_targets"]) is not bool
+            or not isinstance(receipt["targets"], dict) or receipt["targets"].keys() - HOSTS
+            or any(not isinstance(row, list) or len(row) != 7 or any(type(n) is not int or n < 0 for n in row)
+                   for row in receipt["targets"].values())):
+        fail("Reçu de convergence incohérent.")
+    return convergence_state(receipt["targets"], receipt["execution_rc"], receipt["exact_targets"])
 
 
 def main(argv=None):
@@ -220,11 +249,16 @@ def main(argv=None):
     parser.add_argument("--report", type=Path, help="nouveau fichier JSON de rapport")
     parser.add_argument("--mode", choices=("examen", "correction"), default="examen")
     parser.add_argument("--submission", help="SHA-256 de la copie scellée des livrables")
+    parser.add_argument("--open-session", type=Path, help="nouveau fichier privé liant soumission et preuves opérateur")
+    parser.add_argument("--session", type=Path, help="fichier de la séance opérateur ouverte")
     parser.add_argument("--phase", choices=PHASES, default="initial")
     parser.add_argument("--record", type=Path, help="enregistrer la preuve de cette phase dans un nouveau fichier privé")
     parser.add_argument("--evaluate", type=Path, help="évaluer les fichiers initial.json, reboot.json et rebuild.json de ce dossier privé")
     parser.add_argument("--review", type=Path, help="relevé opérateur privé lié à la soumission")
     parser.add_argument("--convergence-log", type=Path, help="journal privé du second passage complet sur les VM")
+    parser.add_argument("--execution-rc", type=int, help="code retour effectivement relevé pendant le second passage")
+    parser.add_argument("--record-convergence", type=Path, help="nouveau fichier privé de reçu du second passage")
+    parser.add_argument("--convergence-receipt", type=Path, help="reçu structuré déjà enregistré")
     parser.add_argument("--timeout", type=int, default=300, help="délai global de collecte, en secondes")
     args = parser.parse_args(argv)
     try:
@@ -232,17 +266,37 @@ def main(argv=None):
             fail("Le délai doit être compris entre 1 et 1800 secondes.")
         if args.submission is not None and not text_is(args.submission, HEX):
             fail("Identifiant de soumission invalide.")
-        if (args.record or args.evaluate or args.review or args.convergence_log or args.phase != "initial") and not args.submission:
+        bound = args.record or args.evaluate or args.review or args.convergence_log or args.convergence_receipt or args.phase != "initial"
+        if (bound or args.open_session or args.session) and not args.submission:
             fail("Indiquez le SHA-256 de la soumission scellée.")
+        if args.open_session:
+            if bound or args.session or args.report or args.record_convergence or args.execution_rc is not None:
+                fail("Ouvrez la séance séparément de la collecte et de l’évaluation.")
+            proof = read_json(args.proof) if args.proof else {}
+            validate_proof(proof)
+            write_private(args.open_session, new_session(args.exam, args.submission, proof))
+            return 0
+        if bound and not args.session:
+            fail("Indiquez le fichier de séance opérateur avec --session.")
         if args.evaluate and (args.record or args.proof or args.phase != "initial"):
             fail("L’évaluation des phases conservées est distincte de la collecte.")
+        if (args.convergence_log and (args.convergence_receipt or args.execution_rc is None or not 0 <= args.execution_rc <= 255)
+                or not args.convergence_log and (args.execution_rc is not None or args.record_convergence)):
+            fail("Associez un journal de rejeu à son code retour, ou fournissez un reçu de convergence.")
+        session = read_json(args.session) if args.session else None
+        if args.session:
+            validate_session(session, args.exam, args.submission)
         rubric = read_json(EXAMS / f"exam-{args.exam}/rubric.json")
         components = validate(rubric, args.exam)
-        review = review_checks(read_json(args.review), rubric, components, args.submission) if args.review else {}
-        if args.convergence_log:
+        review = review_checks(read_json(args.review), rubric, components, args.submission, session) if args.review else {}
+        if args.convergence_log or args.convergence_receipt:
             if "convergence" in review:
                 fail("Fournissez une seule preuve de convergence.")
-            review["convergence"] = convergence_verdict(args.convergence_log)
+            receipt = (read_json(args.convergence_receipt) if args.convergence_receipt
+                       else convergence_receipt(args.convergence_log, session, args.execution_rc))
+            review["convergence"] = receipt_verdict(receipt, session)
+            if args.record_convergence:
+                write_private(args.record_convergence, receipt)
         evidence = {}
         if args.evaluate:
             if not args.evaluate.is_dir():
@@ -253,14 +307,16 @@ def main(argv=None):
                     if path.is_symlink():
                         fail("Lien refusé pour une preuve enregistrée.")
                     saved = read_json(path)
-                    validate_snapshot(saved, rubric, phase, args.submission)
+                    validate_snapshot(saved, rubric, phase, args.submission, session)
                     evidence[phase] = saved
         else:
             proof = read_json(args.proof) if args.proof else {}
             validate_proof(proof)
+            if session:
+                validate_session(session, args.exam, args.submission, proof)
             inventory = args.inventory.resolve()
             topology, raw, process = collect(rubric, inventory, proof, args.timeout)
-            evidence[args.phase] = snapshot(rubric, args.phase, args.submission, topology, raw, proof, process)
+            evidence[args.phase] = snapshot(rubric, args.phase, args.submission, topology, raw, proof, process, session)
             if args.record:
                 write_private(args.record, evidence[args.phase])
         report = evaluate(rubric, components, evidence, review)

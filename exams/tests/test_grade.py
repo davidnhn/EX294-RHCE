@@ -71,9 +71,9 @@ class Fixture:
                     output = str(uuid.uuid4()) if key == BOOT_ID else example(expect, key)
                     self.raw[phase][host][key] = {"rc": expect.get("rc", 0), "stdout": output}
 
-    def evidence(self):
+    def evidence(self, session=None):
         return {phase: snapshot(self.rubric, phase, SUBMISSION, TOPOLOGY, self.raw[phase], PROOF,
-                                self.process.get(phase, "ok"))
+                                self.process.get(phase, "ok"), session)
                 for phase in PHASES if phase not in self.removed}
 
     def report(self):
@@ -132,7 +132,7 @@ class GradingTests(unittest.TestCase):
         self.assertEqual(("BLOCKED", "missing_operator_proof"), result)
         fixture = Fixture("03")
         first = snapshot(fixture.rubric, "initial", SUBMISSION, TOPOLOGY, fixture.raw["initial"], {}, "ok")
-        self.assertEqual("missing_operator_proof", first["results"]["infra01"]["lvm-layout"]["reason"])
+        self.assertEqual("operator_prerequisite", first["results"]["infra01"]["lvm-layout"]["reason"])
 
     def test_no_candidate_criterion_passes_is_a_real_zero(self):
         for exam in grade.discover():
@@ -141,7 +141,8 @@ class GradingTests(unittest.TestCase):
                 for observations in fixture.raw.values():
                     for row in observations.values():
                         for key in row.keys() - {BOOT_ID}:
-                            row[key] = {"rc": 99, "stdout": ""}
+                            if not fixture.rubric["probes"][key].get("operator"):
+                                row[key] = {"rc": 99, "stdout": ""}
                 fixture.review = dict.fromkeys(fixture.review, "FAIL")
                 report = fixture.report()
                 self.assertEqual(("COMPLETE", 0), (report["status"], report["score"]))
@@ -333,10 +334,13 @@ class GradingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             report, saved, proof = [Path(work) / name for name in ("report.json", "phase.json", "proof.json")]
             proof.write_text(json.dumps(PROOF), encoding="utf-8")
+            session = Path(work) / "session.json"
+            self.assertEqual(0, grade.main(["04", "--open-session", str(session), "--submission", SUBMISSION,
+                                             "--proof", str(proof)]))
             with patch.object(grade, "collect", return_value=(TOPOLOGY, fixture.raw["initial"], "ok")):
                 with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                     code = grade.main(["04", "--record", str(saved), "--submission", SUBMISSION,
-                                       "--report", str(report), "--proof", str(proof)])
+                                       "--report", str(report), "--proof", str(proof), "--session", str(session)])
             self.assertEqual(2, code)
             self.assertIsNone(read_json(report)["score"])
             self.assertNotIn("criteria", read_json(report))
@@ -348,18 +352,76 @@ class GradingTests(unittest.TestCase):
         fixture = Fixture("05")
         with tempfile.TemporaryDirectory() as work:
             directory = Path(work)
-            for phase, result in fixture.evidence().items():
+            session = grade.new_session("05", SUBMISSION, PROOF)
+            grade.write_private(directory / "session.json", session)
+            for phase, result in fixture.evidence(session).items():
                 grade.write_private(directory / f"{phase}.json", result)
             grade.write_private(directory / "review.json", {
-                "schema": 1, "exam": "05", "submission_sha256": SUBMISSION, "checks": fixture.review,
+                "schema": 2, "exam": "05", "submission_sha256": SUBMISSION, "checks": fixture.review,
+                "session_id": session["session_id"],
             })
             report = directory / "report.json"
             with contextlib.redirect_stdout(StringIO()) as output:
                 status = grade.main(["05", "--submission", SUBMISSION, "--evaluate", work, "--mode", "correction",
+                                     "--session", str(directory / "session.json"),
                                      "--review", str(directory / "review.json"), "--report", str(report)])
             self.assertEqual(0, status)
             self.assertIn("300/300", output.getvalue())
             self.assertEqual(("COMPLETE", 300), (read_json(report)["status"], read_json(report)["score"]))
+            self.assertNotIn(session["reference"], report.read_text(encoding="utf-8"))
+
+    def test_session_and_operator_inputs_cannot_be_mixed(self):
+        fixture = Fixture("04")
+        session = grade.new_session("04", SUBMISSION, PROOF)
+        other = grade.new_session("04", SUBMISSION, PROOF)
+        saved = fixture.evidence(session)["reboot"]
+        with self.assertRaisesRegex(ValueError, "incohérente"):
+            grade.validate_snapshot(saved, fixture.rubric, "reboot", SUBMISSION, other)
+        with self.assertRaisesRegex(ValueError, "modifiées"):
+            grade.validate_session(session, "04", SUBMISSION, {**PROOF, "vault_sha256": "c" * 64})
+
+    def test_receipt_requires_same_session_and_actual_return_code(self):
+        session = grade.new_session("05", SUBMISSION, PROOF)
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "replay.log"
+            log.write_text("PLAY RECAP\n" + "\n".join(
+                f"{host} : ok=2 changed=0 unreachable=0 failed=0 skipped=0 rescued=0 ignored=0"
+                for host in TOPOLOGY), encoding="utf-8")
+            for rc, expected in ((0, "PASS"), (2, "FAIL"), (4, "BLOCKED")):
+                receipt = grade.convergence_receipt(log, session, rc)
+                self.assertEqual(set(TOPOLOGY), set(receipt["targets"]))
+                self.assertEqual(expected, grade.receipt_verdict(receipt, session))
+        with self.assertRaisesRegex(ValueError, "incohérent"):
+            grade.receipt_verdict(receipt, grade.new_session("05", SUBMISSION, PROOF))
+
+    def test_probe_tool_missing_differs_from_candidate_package_missing(self):
+        fixture = Fixture("01")
+        fixture.mutate("tree-rpm", "infra01", rc=127)
+        self.assertIsNone(fixture.report()["score"])
+        self.assertEqual("unavailable_tool", component(fixture.report(), "tree")["checks"][0]["reason"])
+        fixture = Fixture("01")
+        fixture.mutate("http-config", "web01", rc=127)
+        self.assertEqual("FAIL", component(fixture.report(), "http-active")["status"])
+
+    def test_lost_enablement_after_reboot(self):
+        cases = (("01", "httpd-enabled", "web01", "http-reboot"), ("02", "crond-enabled", "infra01", "scheduler-reboot"),
+                 ("03", "autofs-enabled", "web02", "mounted-reboot"), ("04", "http-check-enabled", "web01", "vhost-reboot"),
+                 ("05", "chronyd-enabled", "web02", "baseline-reboot"))
+        for exam, probe, host, name in cases:
+            with self.subTest(exam=exam):
+                fixture = Fixture(exam)
+                fixture.mutate(probe, host, "disabled", 1, "reboot")
+                report = fixture.report()
+                item = component(report, name)
+                self.assertEqual("FAIL", item["status"])
+                self.assertEqual(300 - item["points"], report["score"])
+
+    def test_reservation_is_an_operator_prerequisite(self):
+        fixture = Fixture("03")
+        fixture.mutate("lvm-reservation", "infra01")
+        report = fixture.report()
+        self.assertIsNone(report["score"])
+        self.assertEqual("BLOCKED", component(report, "layout")["status"])
 
     def test_invalid_rubric_types_and_unknown_references(self):
         fixture = Fixture("01")

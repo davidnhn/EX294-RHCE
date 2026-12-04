@@ -21,7 +21,7 @@
     "httpd-active": {"label":"httpd actif","hosts":["web01","web02"],"argv":["systemctl","is-active","httpd"],"expect":{"stdout":"active"}},
     "httpd-enabled": {"label":"httpd activé au démarrage","hosts":["web01","web02"],"argv":["systemctl","is-enabled","httpd"],"expect":{"stdout":"enabled"}},
     "http-listener": {"label":"L’écoute appartient à httpd","hosts":["web01","web02"],"argv":["listener","80"],"expect":{},"script":"native","privileged":true},
-    "http-config": {"label":"Configuration Apache syntaxiquement valide","hosts":["web01","web02"],"argv":["httpd","-t"],"expect":{},"privileged":true},
+    "http-config": {"label":"Configuration Apache syntaxiquement valide","hosts":["web01","web02"],"argv":["httpd","-t"],"expect":{},"privileged":true,"candidate_tool":true},
     "http-web01": {"label":"Réponse locale attendue","hosts":["web01"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://127.0.0.1:80/ex294-exam01.txt"],"expect":{"stdout":"Atelier EX294 web01"}},
     "http-web02": {"label":"Réponse locale attendue","hosts":["web02"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","http://127.0.0.1:80/ex294-exam01.txt"],"expect":{"stdout":"Atelier EX294 web02"}}
   },
@@ -88,7 +88,7 @@
         {"id":"http-active","title":"Configuration Apache et écoute active","points":12,"checks":["httpd-rpm","httpd-active","http-listener","http-config"]},
         {"id":"http-enabled","title":"Service activé au démarrage","points":10,"checks":["httpd-enabled"]},
         {"id":"http-body","title":"Réponse de chaque serveur","points":13,"checks":["http-web01","http-web02"]},
-        {"id":"http-reboot","title":"HTTP observé après redémarrage","points":7,"checks":["httpd-active","http-web01","http-web02"],"phase":"reboot","after":["http-body"]},
+        {"id":"http-reboot","title":"HTTP observé après redémarrage","points":7,"checks":["httpd-active","http-web01","http-web02","httpd-enabled","http-listener"],"phase":"reboot","after":["http-body"]},
         {"id":"navigator","title":"Point d’entrée exécuté avec Navigator","points":8,"review":"navigator"}
       ]
     },

@@ -20,12 +20,12 @@
     "httpd-active": {"label":"httpd actif","hosts":["web01","web02"],"argv":["systemctl","is-active","httpd"],"expect":{"stdout":"active"}},
     "httpd-enabled": {"label":"httpd activé au démarrage","hosts":["web01","web02"],"argv":["systemctl","is-enabled","httpd"],"expect":{"stdout":"enabled"}},
     "http-listener": {"label":"L’écoute appartient à httpd","hosts":["web01","web02"],"argv":["listener","80"],"expect":{},"script":"native","privileged":true},
-    "http-config": {"label":"Configuration Apache syntaxiquement valide","hosts":["web01","web02"],"argv":["httpd","-t"],"expect":{},"privileged":true},
+    "http-config": {"label":"Configuration Apache syntaxiquement valide","hosts":["web01","web02"],"argv":["httpd","-t"],"expect":{},"privileged":true,"candidate_tool":true},
     "http-web01": {"label":"Réponse locale attendue","hosts":["web01"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","-H","Host: aide.ex294.test","http://127.0.0.1:80/"],"expect":{"regex":"(?s).*(?<![\\w-])Projet 13 web01(?![\\w-]).*"}},
     "network-web01": {"label":"Réponse depuis le pair privé","hosts":["infra01"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","-H","Host: aide.ex294.test","http://@web01@:80/"],"expect":{"regex":"(?s).*(?<![\\w-])Projet 13 web01(?![\\w-]).*"}},
     "http-web02": {"label":"Réponse locale attendue","hosts":["web02"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","-H","Host: aide.ex294.test","http://127.0.0.1:80/"],"expect":{"regex":"(?s).*(?<![\\w-])Projet 13 web02(?![\\w-]).*"}},
     "network-web02": {"label":"Réponse depuis le pair privé","hosts":["infra01"],"argv":["curl","--noproxy","*","--max-time","5","-fsS","-H","Host: aide.ex294.test","http://@web02@:80/"],"expect":{"regex":"(?s).*(?<![\\w-])Projet 13 web02(?![\\w-]).*"}},
-    "vhost-config": {"label":"Nom ou alias déclaré sur le port HTTP","hosts":["web01","web02"],"argv":["vhost","aide.ex294.test","80"],"expect":{},"script":"native","privileged":true},
+    "vhost-config": {"label":"Nom ou alias déclaré sur le port HTTP","hosts":["web01","web02"],"argv":["vhost","aide.ex294.test","80"],"expect":{},"script":"native","privileged":true,"candidate_tool":true},
     "zone-interface": {"label":"Zone réellement utilisée vers le pair privé","hosts":["web01","web02"],"argv":["zone","@infra01@"],"expect":{},"script":"native","privileged":true},
     "firewall-live": {"label":"Règle active dans internal","hosts":["web01","web02"],"argv":["firewall-cmd","--zone=internal","--query-service=http"],"expect":{"stdout":"yes"},"privileged":true},
     "firewall-permanent": {"label":"Règle permanente dans internal","hosts":["web01","web02"],"argv":["firewall-cmd","--permanent","--zone=internal","--query-service=http"],"expect":{"stdout":"yes"},"privileged":true},
@@ -88,7 +88,7 @@
         {"id":"vhost","title":"Déclaration et page du vhost demandé","points":15,"checks":["vhost-config","http-web01","http-web02"]},
         {"id":"http-check-active","title":"Unité de contrôle active","points":10,"checks":["http-check-active"]},
         {"id":"http-check-enabled","title":"Unité de contrôle activée","points":10,"checks":["http-check-enabled"]},
-        {"id":"vhost-reboot","title":"Vhost et unité observés après reboot","points":8,"checks":["http-check-active","http-web01","http-web02"],"phase":"reboot","after":["vhost","http-check-active"]}
+        {"id":"vhost-reboot","title":"Vhost et unité observés après reboot","points":8,"checks":["http-check-active","http-web01","http-web02","http-check-enabled","httpd-active","httpd-enabled","vhost-config","chronyd-active","chronyd-enabled","hostname-web01","hostname-web02","hostname-infra01"],"phase":"reboot","after":["vhost","http-check-active"]}
       ]
     },
     {
