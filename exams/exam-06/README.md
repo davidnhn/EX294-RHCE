@@ -2,6 +2,8 @@
 
 **Durée** 240 minutes. **Barème** 300 points. **19 tâches.**
 
+[Fiche d’autoévaluation](self-assessment.md)
+
 L’équipe Aurore reprend la distribution de notices entre deux relais et un collecteur. L’opérateur remet le chemin du bare local, le poste de contrôle jetable, les trois adresses privées, les empreintes d’hôtes attestées, un moyen de bootstrap et l’archive Galaxy. Les trois VM sont en `03-ready` et ne contiennent aucun fichier `/var/tmp/ex294-06`. Le venv, VS Code, ses extensions et l’image locale du Dev Container sont préparés. Le répertoire de travail du candidat est vide.
 
 Travaillez uniquement sur le bare et les trois VM annoncées. Conservez la vérification d’hôte et l’accès de l’opérateur. Un agent de séance et une clé distincte restent hors de Git. Aucun accès Internet n’est nécessaire. Les seules aides de simulation sont la documentation locale autorisée et les ressources remises. Les points et la durée sont pédagogiques.

@@ -10,8 +10,8 @@
     "notice-infra01": {"label":"Notice livrée","hosts":["infra01"],"argv":["cat","/var/tmp/ex294-06/notice.txt"],"expect":{"stdout":"Aurore infra01 aurore-6"}},
     "front": {"label":"Fonction des relais","hosts":["web01","web02"],"argv":["cat","/var/tmp/ex294-06/fonction"],"expect":{"stdout":"fonction=aiguillage"}},
     "collect": {"label":"Fonction du collecteur","hosts":["infra01"],"argv":["cat","/var/tmp/ex294-06/fonction"],"expect":{"stdout":"fonction=collecte"}},
-    "relay-web01": {"label":"Marqueur par relais","hosts":["web01"],"argv":["cat","/var/tmp/ex294-06/relais"],"expect":{"stdout":"relais=web01"}},
-    "relay-web02": {"label":"Marqueur par relais","hosts":["web02"],"argv":["cat","/var/tmp/ex294-06/relais"],"expect":{"stdout":"relais=web02"}},
+    "relay-web01": {"label":"Marqueur par relais","hosts":["web01"],"argv":["cat","/var/tmp/ex294-06/relais"],"expect":{"stdout":"relais=web01"},"privileged":true},
+    "relay-web02": {"label":"Marqueur par relais","hosts":["web02"],"argv":["cat","/var/tmp/ex294-06/relais"],"expect":{"stdout":"relais=web02"},"privileged":true},
     "relay-mode": {"label":"Fichier régulier root:root 0640","hosts":["web01","web02"],"argv":["stat","-c","%U:%G %a %F","/var/tmp/ex294-06/relais"],"expect":{"regex":"root:root 640 regular(?: empty)? file"}},
     "infra-excluded": {"label":"Aucun marqueur sur infra01","hosts":["infra01"],"argv":["test","!","-e","/var/tmp/ex294-06/relais"],"expect":{}},
     "not-a-link": {"label":"Aucun lien résiduel sur infra01","hosts":["infra01"],"argv":["test","!","-L","/var/tmp/ex294-06/relais"],"expect":{}}

@@ -2,6 +2,8 @@
 
 **Durée** 240 minutes. **Barème** 300 points. **19 tâches.**
 
+[Fiche d’autoévaluation](self-assessment.md)
+
 L’infrastructure doit publier son état et relire le flux d’infra01 après une reprise incomplète. Le candidat reçoit une copie de travail dégradée, le script d’observation, l’archive du rôle local, les adresses et la confiance SSH attestées par console. Le parc part de `exam08-sillage-broken`. Les paquets de base, les collections et le RPM RHEL System Roles sont remis par l’opérateur dans les dépôts ou le runtime local approuvés.
 
 Travaillez uniquement sur le contrôleur jetable et les trois VM. Gardez SELinux enforcing, les accès d’administration et le périmètre des zones du laboratoire. Le trajet d’export utilise uniquement les adresses privées de la séance. Aucun disque d’exercice n’est à modifier. Les valeurs d’entrée cassées reproduisent des erreurs de pratique, et les preuves se gardent hors du snapshot restauré.

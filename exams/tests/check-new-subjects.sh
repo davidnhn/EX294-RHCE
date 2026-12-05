@@ -31,6 +31,7 @@ git clone "$work/06/origin.git" "$work/clone"
     git diff --cached --check
     git -c user.name='Opérateur EX294' -c user.email=ex294@example.invalid commit -m 'Préparer le runtime Aurore'
     git push -u origin atelier/aurore
+    bash "$repo/exams/exam-06/check-controller.sh" "$work/06/origin.git" "$(git rev-parse origin/main)"
     git rev-parse HEAD > "$work/sha"
 )
 git clone --branch atelier/aurore "$work/06/origin.git" "$work/rejeu"

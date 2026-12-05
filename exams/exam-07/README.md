@@ -2,6 +2,8 @@
 
 **Durée** 240 minutes. **Barème** 300 points. **19 tâches.**
 
+[Fiche d’autoévaluation](self-assessment.md)
+
 Deux quais traitent les arrivées et infra01 héberge le registre d’archives. Les VM partent d’une image 03-ready avec un disque secondaire vide de 8 Gio déjà réservé par l’opérateur sur infra01. Le contrôleur dispose des collections approuvées, du dossier `starter`, de la clé publique, du Vault de séance, du dépôt RPM signé local et de son empreinte approuvée. Le dépôt contient les outils des profils de paquets et du stockage.
 
 Travaillez uniquement sur les trois VM identifiées. Conservez enforcing, l’accès opérateur, les contrôles GPG et les disques exclus. Vérifiez le lien stable et le relevé de réservation avant toute écriture de stockage. Le dossier `resources` contient l’outil de garde et les entrées de séance. L’absence de réservation doit interrompre la partie stockage.

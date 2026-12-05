@@ -1,5 +1,11 @@
 # Audit des rubriques EX294
 
+## Accès des sondes aux livrables
+
+Les huit rubriques ont été relues en comparant les sondes de contenu et d’attributs avec les permissions du fichier et le droit de traversée de ses parents. Dans Aurore les deux lectures de `relais` passent par sudo pour conserver le contrat root:root 0640. Le `stat` du relais fonctionne avec le droit de traversée du dossier parent. Dans Méridien les deux sondes du témoin utilisent sudo, car son dossier parent est root:root 0700, même si le fichier est 0644. Les sondes d’archives privées et de hachage Vault disposent déjà de l’élévation. Les sondes `stat` sur les répertoires partagés inspectent le répertoire lui-même. Aucun autre écart de ce type n’a été relevé dans les corrigés fournis.
+
+La [fixture de permissions](../exams/tests/test_probe_permissions.py) appelle les commandes issues des rubriques avec deux identités Unix sur des objets temporaires. Les [fiches Aurore](../exams/exam-06/self-assessment.md), [Méridien](../exams/exam-07/self-assessment.md) et [Sillage](../exams/exam-08/self-assessment.md) servent à l’entraînement individuel. L’établissement d’une note indépendante requiert toujours une séance opérateur.
+
 L’audit compare l’énoncé, la rubrique, le corrigé, les ressources de préparation et les sondes au commit de départ `e5887da0082ce29d4c635e48219eac31f39349be`. Les identifiants ci-dessous renvoient à la [matrice publique](../EXAM-OBJECTIVES.md). Les mesures locales portent sur les comparaisons, des jeux d’observations synthétiques et un lancement Ansible local. Les lignes RHEL restent **BLOCKED** jusqu’à la disponibilité des VM du laboratoire.
 
 ## Tous les sujets

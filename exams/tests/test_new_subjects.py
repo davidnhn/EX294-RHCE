@@ -1,5 +1,8 @@
 """Matrice de mutations propre aux sujets 06 à 08."""
 
+import json
+from pathlib import Path
+import re
 import unittest
 
 from test_grade import Fixture, component
@@ -19,6 +22,22 @@ CASES = {
 
 
 class SubjectMutationTests(unittest.TestCase):
+    def test_self_assessment_points_match_all_operator_reviews(self):
+        exams = Path(__file__).resolve().parents[1]
+        for exam, points in {"06": 248, "07": 75, "08": 166}.items():
+            with self.subTest(exam=exam):
+                directory = exams / f"exam-{exam}"
+                rubric = json.loads((directory / "rubric.json").read_text(encoding="utf-8"))
+                expected = {
+                    item["review"]: item["points"]
+                    for task in rubric["criteria"] for item in task["components"] if "review" in item
+                }
+                rows = re.findall(r"^\| `([^\s`]+)` \|.*\| (\d+) \|$",
+                                  (directory / "self-assessment.md").read_text(encoding="utf-8"), re.MULTILINE)
+                self.assertEqual(len(expected), len(rows))
+                self.assertEqual(expected, {review: int(value) for review, value in rows})
+                self.assertEqual(points, sum(expected.values()))
+
     def test_partial_score_and_failed_dependency(self):
         for exam, case in CASES.items():
             with self.subTest(exam=exam):
