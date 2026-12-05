@@ -1,0 +1,8 @@
+{# Les conversions int conservent les nombres comme nombres JSON. #}
+{{ {
+  'alias': inventory_hostname,
+  'architecture': ansible_facts.architecture,
+  'noyau': ansible_facts.kernel,
+  'vcpus': ansible_facts.processor_vcpus | int,
+  'mem_mib': ansible_facts.memtotal_mb | int
+} | to_nice_json(indent=2, ensure_ascii=false) }}

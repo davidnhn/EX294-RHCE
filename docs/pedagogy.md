@@ -1,5 +1,7 @@
 # Modèle de cours Ansible
 
+Le [parcours entreprise en dix étapes](../projects/24-enterprise-infrastructure/solution/enterprise/parcours.md) applique le modèle à plusieurs rôles coordonnés. L’apprenant prédit la portée des variables, construit les dépendances en ordre, contrôle l’état depuis une copie indépendante et repart d’un workspace presque vide. L’[atelier de résolution](../projects/24-enterprise-infrastructure/solution/enterprise/variables.md) rend visibles les priorités avant la première connexion SSH.
+
 Les projets [04](../projects/04-yaml-first-playbooks/README.md), [05](../projects/05-variables-facts/README.md) et [06](../projects/06-loops-conditionals/README.md) forment une progression. On observe d’abord un fichier qui converge, puis la provenance des données et enfin la sélection répétée par hôte et par élément.
 
 | Étape | Travail de l’apprenant |

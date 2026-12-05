@@ -1,0 +1,7 @@
+---
+# Chaînes de configuration partagées. Les entrées opérateur sont hors inventaire.
+enterprise_environment: formation
+enterprise_repo_id: ex294-enterprise
+enterprise_common_packages: [chrony, firewalld, python3-firewall, sudo, openssh-server, tree]
+enterprise_role_packages: []
+enterprise_swappiness: 25

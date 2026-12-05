@@ -1,0 +1,96 @@
+---
+- name: Vérifier le périmètre et les entrées avant les écritures
+  hosts: managed
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Vérifier les trois cibles et leur identité attestée
+      ansible.builtin.import_tasks: tasks/scope.yml
+
+    - name: Collecter les faits sur les trois VM
+      ansible.builtin.setup:
+
+    - name: Refuser une plateforme ou une entrée opérateur incompatible
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'RedHat'
+          - ansible_facts.distribution_major_version == '10'
+          - enterprise_repo_url | default('') is match('^file:///[^\s]+$')
+          - enterprise_repo_key | default('') is match('^/etc/pki/rpm-gpg/[A-Za-z0-9_.-]+$')
+          - enterprise_repo_key_sha256 | default('') is match('^[a-f0-9]{64}$')
+          - enterprise_repo_metadata_key | default('') is match('^/etc/pki/rpm-gpg/[A-Za-z0-9_.-]+$')
+          - enterprise_repo_metadata_sha256 | default('') is match('^[a-f0-9]{64}$')
+          - >-
+            enterprise_public_key | default('') is match('^ssh-ed25519 [A-Za-z0-9+/=]+(?: [^\r\n]+)?$')
+          - enterprise_environment is match('^[a-z][a-z0-9-]{0,24}$')
+          - enterprise_storage_enabled | default(false) is boolean
+
+    - name: Exiger le jeton synthétique Vault sans l’afficher
+      ansible.builtin.assert:
+        that:
+          - enterprise_vault_token | default('') is match('^[a-f0-9]{64}$')
+      no_log: true
+
+    - name: Confirmer que SELinux est en mode enforcing avant les écritures
+      ansible.builtin.command: getenforce
+      register: enterprise_preflight_selinux
+      changed_when: false
+      failed_when: enterprise_preflight_selinux.stdout != 'Enforcing'
+
+    - name: Vérifier les clés approuvées sur chaque VM avant les transactions
+      ansible.builtin.import_role:
+        name: enterprise_repositories
+        tasks_from: verify-key
+      become: true
+
+- name: Installer et configurer le socle sur les trois VM
+  hosts: managed
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  roles:
+    - enterprise_repositories
+    - enterprise_packages
+    - enterprise_baseline
+    - enterprise_accounts
+
+- name: Publier les deux portails web
+  hosts: webservers
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  roles:
+    - enterprise_web
+
+- name: Préparer le serveur de données avant les montages clients
+  hosts: infrastructure
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  tasks:
+    - name: Inclure le stockage uniquement sur décision explicite
+      ansible.builtin.include_role:
+        name: enterprise_storage
+      when: enterprise_storage_enabled
+    - name: Déployer l’export avant tout montage client
+      ansible.builtin.import_role:
+        name: enterprise_nfs_server
+    - name: Installer la sauvegarde et sa planification
+      ansible.builtin.import_role:
+        name: enterprise_backup
+
+- name: Raccorder les deux consommateurs NFS
+  hosts: webservers
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  roles:
+    - enterprise_nfs_client
+
+- name: Calculer les rapports depuis les faits déjà collectés
+  hosts: managed
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  roles:
+    - enterprise_reports

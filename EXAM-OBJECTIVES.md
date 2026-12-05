@@ -12,6 +12,8 @@ Les [rubriques des huit examens](exams/README.md) relient les sous-critères pon
 
 Le [guide hors ligne](docs/offline.md) fournit dix recherches chronométrées, des corrections séparées et les conditions de pratique pour une simulation. Les ressources autorisées lors d’une session EX294 sont déterminées par les consignes officielles.
 
+La [synthèse du parc entreprise](projects/24-enterprise-infrastructure/solution/enterprise/synthese.md) relie les compétences d’inventaire, d’administration et de gestion de contenu à un exercice intégré. Sa portabilité locale et ses preuves RHEL sont consignées séparément.
+
 ## EX294
 
 Les lignes RHCSA couvrent les familles de prérequis mentionnées sur la page EX294. Le détail des tâches EX200 figure ensuite. Les lignes REBOOT et REPLAY reprennent les conditions publiques d’évaluation. Pour Navigator, le candidat construit l’inventaire statique puis vérifie, explore et utilise cet inventaire dans le runtime sélectionné.

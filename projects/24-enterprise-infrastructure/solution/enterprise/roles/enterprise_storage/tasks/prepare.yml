@@ -1,0 +1,29 @@
+---
+- name: Vérifier la réservation déjà créée par l’opérateur
+  ansible.builtin.script:
+    cmd: "inspect_disk.py guard-reserved {{ p15_disk | quote }}"
+    executable: /usr/bin/python3
+  changed_when: false
+
+- name: Créer la première partition GPT réservée à LVM
+  community.general.parted:
+    device: "{{ p15_disk }}"
+    label: gpt
+    number: 1
+    part_start: 1MiB
+    part_end: "100%"
+    flags: [lvm]
+    state: present
+
+- name: Attendre le lien de partition stable d’udev
+  ansible.builtin.wait_for:
+    path: "{{ p15_partition }}"
+    state: present
+    timeout: 15
+
+- name: Créer le VG sur le seul PV autorisé
+  community.general.lvg:
+    vg: vg_ex294
+    pvs: "{{ p15_partition }}"
+    remove_extra_pvs: false
+    state: present

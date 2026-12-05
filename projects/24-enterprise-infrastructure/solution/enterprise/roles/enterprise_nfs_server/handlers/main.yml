@@ -1,0 +1,5 @@
+---
+- name: Recharger les exports entreprise
+  # Le module command signale un changement uniquement lorsqu’un handler est notifié.
+  ansible.builtin.command: exportfs -ra
+  changed_when: true

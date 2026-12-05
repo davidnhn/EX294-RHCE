@@ -1,0 +1,8 @@
+---
+- name: Appliquer l’union des profils de paquets sur chaque VM
+  # Deux listes, puis une liste unique. Un seul appel DNF résout la fermeture.
+  ansible.builtin.dnf:
+    name: "{{ (enterprise_common_packages + enterprise_role_packages) | unique | list }}"
+    state: present
+    disablerepo: '*'
+    enablerepo: "{{ enterprise_repo_id }}"

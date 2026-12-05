@@ -1,0 +1,25 @@
+---
+- name: Exercer les rapports et la notice sur une fixture locale sans élévation
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars:
+    enterprise_environment: recette
+    enterprise_site: local
+    enterprise_reports_dir: "{{ enterprise_fixture_directory }}"
+  tasks:
+    - name: Exiger le répertoire temporaire de la fixture
+      ansible.builtin.assert:
+        that:
+          - enterprise_fixture_directory is match('^/tmp/ex294-entreprise[.][^/]+/out$')
+
+    - name: Rejouer le véritable rôle d’entreprise
+      ansible.builtin.import_role:
+        name: enterprise_reports
+
+    - name: Rendre les templates NFS avec les données de l’inventaire réel
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../roles/enterprise_nfs_server/templates/{{ item }}.j2"
+        dest: "{{ enterprise_fixture_directory }}/{{ item }}"
+        mode: '0644'
+      loop: [enterprise.exports, catalog.txt]

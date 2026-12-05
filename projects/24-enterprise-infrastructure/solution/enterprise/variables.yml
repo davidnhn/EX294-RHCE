@@ -1,0 +1,9 @@
+---
+- name: Lire les variables résolues dans le rôle de publication
+  hosts: webservers
+  gather_facts: false
+  tasks:
+    - name: Exercer les defaults et le rendu sur le contrôleur
+      ansible.builtin.import_role:
+        name: enterprise_web
+        tasks_from: preview

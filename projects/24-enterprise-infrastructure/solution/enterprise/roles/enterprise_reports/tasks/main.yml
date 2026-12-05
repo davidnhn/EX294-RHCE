@@ -1,0 +1,20 @@
+---
+- name: Préparer le dossier des rapports
+  ansible.builtin.file:
+    path: "{{ enterprise_reports_dir }}"
+    state: directory
+    mode: '0755'
+
+- name: Rendre les deux rapports indépendants
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ enterprise_reports_dir }}/{{ item }}"
+    mode: '0644'
+  loop: [hardware.json, services.json]
+
+- name: Publier la notice par le rôle installé depuis l’archive
+  ansible.builtin.include_role:
+    name: ex294_local_notice
+  vars:
+    ex294_local_notice_dir: "{{ enterprise_reports_dir }}"
+    ex294_local_notice_message: "Inventaire {{ enterprise_environment }} · {{ inventory_hostname }}"

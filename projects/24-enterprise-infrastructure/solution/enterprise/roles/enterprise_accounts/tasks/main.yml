@@ -1,0 +1,57 @@
+---
+- name: Créer le groupe de service
+  ansible.builtin.group:
+    name: "{{ enterprise_accounts_group }}"
+    gid: 28401
+    state: present
+
+- name: Créer le compte réservé au scénario
+  ansible.builtin.user:
+    name: "{{ enterprise_accounts_user }}"
+    uid: 28411
+    group: "{{ enterprise_accounts_group }}"
+    create_home: true
+    password_lock: true
+    state: present
+
+- name: Ajouter la clé publique de séance au seul compte applicatif
+  ansible.posix.authorized_key:
+    user: "{{ enterprise_accounts_user }}"
+    key: "{{ enterprise_public_key }}"
+    state: present
+    exclusive: false
+
+- name: Créer le répertoire partagé avec héritage de groupe
+  ansible.builtin.file:
+    path: /srv/ex294-enterprise-ops
+    state: directory
+    owner: root
+    group: "{{ enterprise_accounts_group }}"
+    mode: '2770'
+
+- name: Installer la délégation après contrôle syntaxique
+  ansible.builtin.copy:
+    src: ex294-enterprise.sudoers
+    dest: /etc/sudoers.d/ex294-enterprise
+    owner: root
+    group: root
+    mode: '0440'
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Créer le dossier du jeton applicatif
+  ansible.builtin.file:
+    path: /etc/ex294-enterprise
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Matérialiser le jeton synthétique avec accès root seulement
+  ansible.builtin.copy:
+    content: "{{ enterprise_vault_token }}\n"
+    dest: /etc/ex294-enterprise/token
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+  diff: false

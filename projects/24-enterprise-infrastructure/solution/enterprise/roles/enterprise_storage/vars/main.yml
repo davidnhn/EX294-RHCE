@@ -1,0 +1,7 @@
+---
+# Ces noms et points de montage font partie du contrat du garde réutilisé.
+p15_partition: "{{ p15_disk }}-part1"  # noqa: var-naming[no-role-prefix]
+p15_volumes:  # noqa: var-naming[no-role-prefix]
+  - {name: data, size: "{{ p15_data_size }}", type: xfs, mountpoint: /srv/ex294-data}
+  - {name: small, size: 1g, type: ext4, mountpoint: /srv/ex294-ext4}
+  - {name: swap, size: 512m, type: swap}

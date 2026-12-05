@@ -1,0 +1,3 @@
+---
+enterprise_web_title: Portail régional
+enterprise_role_packages: [httpd, curl, nfs-utils, autofs, policycoreutils-python-utils, python3-libselinux]

@@ -1,0 +1,58 @@
+---
+- name: Préparer la racine dédiée à la publication
+  ansible.builtin.file:
+    path: /srv/ex294-enterprise-www
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Rendre le texte propre à l’environnement et au site
+  ansible.builtin.template:
+    src: status.txt.j2
+    dest: /srv/ex294-enterprise-www/status.txt
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Appliquer le rôle système SELinux fourni par Red Hat
+  # Vérifier les trois paramètres dans le README du RPM installé sur le contrôleur.
+  ansible.builtin.include_role:
+    name: redhat.rhel_system_roles.selinux
+  vars:
+    selinux_state: enforcing
+    selinux_fcontexts:
+      - {target: '/srv/ex294-enterprise-www(/.*)?', setype: httpd_sys_content_t}
+    selinux_restore_dirs: [/srv/ex294-enterprise-www]
+
+- name: Valider le fragment Apache avant installation
+  ansible.builtin.template:
+    src: enterprise.conf.j2
+    dest: /etc/httpd/conf.d/ex294-enterprise.conf
+    owner: root
+    group: root
+    mode: '0644'
+    validate: "/usr/sbin/httpd -t -c 'Include %s'"
+  notify: Recharger Apache entreprise
+
+- name: Garantir le démarrage durable du service HTTP
+  ansible.builtin.systemd_service:
+    name: httpd
+    enabled: true
+    state: started
+
+- name: Autoriser HTTP dans la zone privée du laboratoire
+  ansible.posix.firewalld:
+    service: http
+    zone: internal
+    permanent: true
+    immediate: true
+    state: enabled
+
+- name: Retirer l’exposition HTTP de la zone publique du scénario
+  ansible.posix.firewalld:
+    service: http
+    zone: public
+    permanent: true
+    immediate: true
+    state: disabled

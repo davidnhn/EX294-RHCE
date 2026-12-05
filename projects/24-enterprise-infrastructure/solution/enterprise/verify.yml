@@ -1,0 +1,144 @@
+---
+- name: Vérifier les propriétés indépendamment des rôles de déploiement
+  hosts: managed
+  gather_facts: false
+  any_errors_fatal: true
+  pre_tasks:
+    - name: Exiger le parcours complet sur les trois VM
+      ansible.builtin.import_tasks: tasks/scope.yml
+
+  vars:
+    enterprise_check_web: "{{ inventory_hostname in groups['webservers'] }}"
+    enterprise_check_expected:
+      alias: "{{ inventory_hostname }}"
+      web: "{{ enterprise_check_web }}"
+      environment: "{{ enterprise_environment }}"
+      site: "{{ enterprise_site }}"
+      swappiness: "{{ enterprise_swappiness }}"
+      repo_id: "{{ enterprise_repo_id }}"
+      repo_url: "{{ enterprise_repo_url }}"
+      repo_keys: "{{ [enterprise_repo_key, enterprise_repo_metadata_key] | unique | list }}"
+      packages: "{{ enterprise_common_packages + enterprise_role_packages }}"
+      public_key: "{{ enterprise_public_key.split()[1] }}"
+      peer: "{{ hostvars['infra01' if enterprise_check_web else 'web01'].ansible_host }}"
+      nfs_source: "{{ hostvars['infra01'].ansible_host }}:/srv/ex294-enterprise-feed"
+      sites: "{{ dict(groups['managed'] | zip(groups['managed'] | map('extract', hostvars, 'enterprise_site'))) }}"
+  tasks:
+    - name: Contrôler le socle, les identités, le réseau effectif et les rapports
+      ansible.builtin.script:
+        cmd: "checks/files/verify_node.py {{ enterprise_check_expected | to_json | quote }}"
+        executable: /usr/bin/python3
+      become: true
+      changed_when: false
+
+    - name: Mesurer le fichier sensible sans le lire dans les sorties
+      ansible.builtin.stat:
+        path: /etc/ex294-enterprise/token
+        checksum_algorithm: sha256
+        follow: false
+      register: enterprise_check_token
+      become: true
+      no_log: true
+
+    - name: Contrôler la valeur protégée et ses attributs
+      ansible.builtin.assert:
+        that:
+          - enterprise_expected_token_sha256 | default('') is match('^[a-f0-9]{64}$')
+          - enterprise_check_token.stat.isreg | default(false)
+          - enterprise_check_token.stat.uid == 0
+          - enterprise_check_token.stat.gid == 0
+          - enterprise_check_token.stat.mode == '0600'
+          - enterprise_check_token.stat.checksum == enterprise_expected_token_sha256
+        fail_msg: Jeton ou référence SHA-256 indépendante invalide.
+      no_log: true
+
+    - name: Mesurer les deux réponses depuis la VM de gestion
+      ansible.builtin.uri:
+        url: "http://{{ hostvars[item].ansible_host }}/entreprise/status.txt"
+        use_proxy: false
+        return_content: true
+        status_code: 200
+      loop: "{{ groups['webservers'] | sort }}"
+      register: enterprise_check_http
+      when: not enterprise_check_web
+
+    - name: Confirmer le rendu distinct et l’accès depuis le réseau privé
+      ansible.builtin.assert:
+        that:
+          - (item.content | trim) == (expected_fields | join(' | '))
+      vars:
+        expected_fields:
+          - "{{ hostvars[item.item].enterprise_web_title | default('Portail entreprise') }}"
+          - "{{ enterprise_environment }}"
+          - "{{ item.item }}"
+          - "{{ hostvars[item.item].enterprise_site }}"
+      loop: "{{ enterprise_check_http.results }}"
+      when: not enterprise_check_web
+
+    - name: Vérifier les clients, ro et root_squash du véritable serveur
+      ansible.builtin.script:
+        cmd: >-
+          checks/files/verify_exports.py /srv/ex294-enterprise-feed
+          {{ hostvars['web01'].ansible_host | quote }} {{ hostvars['web02'].ansible_host | quote }}
+        executable: /usr/bin/python3
+      become: true
+      changed_when: false
+      when: not enterprise_check_web
+
+    - name: Mesurer l’empreinte du membre de l’archive et vérifier la fin du flux gzip
+      ansible.builtin.script:
+        cmd: checks/files/read_archive.py /var/lib/ex294-enterprise-backup/catalog.tar.gz
+        executable: /usr/bin/python3
+      become: true
+      register: enterprise_check_archive
+      changed_when: false
+      when: not enterprise_check_web
+
+    - name: Mesurer l’empreinte du catalogue publié sur le serveur
+      ansible.builtin.stat:
+        path: /srv/ex294-enterprise-feed/catalog.txt
+        checksum_algorithm: sha256
+      register: enterprise_check_catalog
+      when: not enterprise_check_web
+
+    - name: Exiger que la restauration corresponde à la source actuelle
+      ansible.builtin.assert:
+        that:
+          - enterprise_check_catalog.stat.checksum == enterprise_check_archive.stdout | trim
+          - enterprise_check_archive.stdout | trim is match('^[a-f0-9]{64}$')
+      when: not enterprise_check_web
+
+    - name: Vérifier le stockage facultatif et la persistance des volumes
+      ansible.builtin.script:
+        cmd: >-
+          roles/enterprise_storage/files/inspect_disk.py verify
+          {{ p15_disk | quote }} {{ p15_data_size | default('2g') | quote }}
+        executable: /usr/bin/python3
+      become: true
+      changed_when: false
+      when: enterprise_storage_enabled | default(false)
+
+    - name: Comparer le témoin et sa déclaration de stockage
+      ansible.builtin.slurp:
+        src: /srv/ex294-data/enterprise-witness.txt
+      register: enterprise_check_witness
+      when: enterprise_storage_enabled | default(false)
+
+    - name: Exiger le témoin attendu sur le volume déjà contrôlé
+      ansible.builtin.assert:
+        that: enterprise_check_witness.content | b64decode | trim == 'Stockage entreprise ' ~ enterprise_environment
+      when: enterprise_storage_enabled | default(false)
+
+    - name: Relever le boot ID pour la preuve de persistance
+      ansible.builtin.command: cat /proc/sys/kernel/random/boot_id
+      register: enterprise_check_boot
+      changed_when: false
+
+    - name: Présenter le boot ID ou exiger qu’il ait changé
+      ansible.builtin.assert:
+        that:
+          - enterprise_check_boot.stdout is match('^[0-9a-f-]{36}$')
+          - >-
+            enterprise_previous_boots is not defined
+            or enterprise_check_boot.stdout != enterprise_previous_boots[inventory_hostname]
+        success_msg: "{{ inventory_hostname }} · boot_id={{ enterprise_check_boot.stdout }}"

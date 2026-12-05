@@ -1,0 +1,32 @@
+---
+- name: Monter le flux fixe et inscrire sa source en fstab
+  ansible.posix.mount:
+    src: "{{ hostvars['infra01'].ansible_host }}:/srv/ex294-enterprise-feed"
+    path: /mnt/ex294-enterprise
+    fstype: nfs4
+    opts: ro,nosuid,nodev,_netdev
+    state: mounted
+
+- name: Installer la carte indirecte autofs
+  ansible.builtin.template:
+    src: enterprise.auto.j2
+    dest: /etc/auto.ex294-enterprise
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Recharger autofs entreprise
+
+- name: Installer le point d’entrée de la carte
+  ansible.builtin.copy:
+    src: ex294-enterprise.autofs
+    dest: /etc/auto.master.d/ex294-enterprise.autofs
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Recharger autofs entreprise
+
+- name: Activer les montages à la demande au démarrage
+  ansible.builtin.systemd_service:
+    name: autofs
+    enabled: true
+    state: started

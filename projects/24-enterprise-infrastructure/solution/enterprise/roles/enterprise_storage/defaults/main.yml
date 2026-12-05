@@ -1,0 +1,3 @@
+---
+# Le garde historique et le format du plan travaillent en Gio avec un suffixe g.
+p15_data_size: 2g  # noqa: var-naming[no-role-prefix]

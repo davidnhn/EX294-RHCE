@@ -1,0 +1,57 @@
+---
+- name: Exiger l’autorisation explicite et le lien stable du disque dédié
+  ansible.builtin.assert:
+    that:
+      - p15_confirm | default(false) is sameas true
+      - p15_disk | default('') is match('^/dev/disk/by-id/[A-Za-z0-9._:+-]+$')
+      - p15_data_size is match('^[2-8]g$')
+      - not ansible_check_mode
+
+- name: Installer les outils LVM depuis le dépôt approuvé
+  ansible.builtin.dnf:
+    name: [parted, lvm2, xfsprogs, e2fsprogs, util-linux]
+    state: present
+    disablerepo: '*'
+    enablerepo: "{{ enterprise_repo_id }}"
+
+- name: Relever les identités et les signatures des disques exclus
+  ansible.builtin.script:
+    cmd: "inspect_disk.py other-disks {{ p15_disk | quote }}"
+    executable: /usr/bin/python3
+  register: enterprise_storage_before
+  changed_when: false
+
+- name: Appliquer l’allocation gardée et comparer les disques exclus même en cas d’échec
+  block:
+    - name: Exiger une réservation opérateur préexistante et préparer le PV
+      ansible.builtin.include_tasks: prepare.yml
+    - name: Calculer l’allocation à partir des extents disponibles
+      ansible.builtin.script:
+        cmd: "inspect_disk.py plan {{ p15_disk | quote }} {{ p15_data_size | quote }}"
+        executable: /usr/bin/python3
+      changed_when: false
+    - name: Créer les volumes et contrôler leurs systèmes de fichiers
+      ansible.builtin.include_tasks: allocate.yml
+    - name: Contrôler le PV et les volumes réellement montés avant le témoin
+      ansible.builtin.script:
+        cmd: "inspect_disk.py verify {{ p15_disk | quote }} {{ p15_data_size | quote }}"
+        executable: /usr/bin/python3
+      changed_when: false
+    - name: Publier un témoin seulement après le contrôle du XFS
+      ansible.builtin.copy:
+        content: "Stockage entreprise {{ enterprise_environment }}\n"
+        dest: /srv/ex294-data/enterprise-witness.txt
+        owner: root
+        group: root
+        mode: '0644'
+  always:
+    - name: Relire les disques exclus après le passage LVM
+      ansible.builtin.script:
+        cmd: "inspect_disk.py other-disks {{ p15_disk | quote }}"
+        executable: /usr/bin/python3
+      register: enterprise_storage_after
+      changed_when: false
+    - name: Exiger la stabilité des identités et signatures des autres disques
+      ansible.builtin.assert:
+        that:
+          - enterprise_storage_before.stdout | from_json == enterprise_storage_after.stdout | from_json

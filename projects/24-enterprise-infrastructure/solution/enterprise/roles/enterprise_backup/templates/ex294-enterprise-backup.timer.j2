@@ -1,0 +1,10 @@
+[Unit]
+Description=Planification de la sauvegarde entreprise
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+Unit=ex294-enterprise-backup.service
+
+[Install]
+WantedBy=timers.target

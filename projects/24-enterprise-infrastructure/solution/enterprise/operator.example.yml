@@ -1,0 +1,14 @@
+---
+# Les fichiers RPM et leur clé sont préparés sur les TROIS VM par l’opérateur.
+enterprise_repo_url: file:///srv/ex294-rpm
+enterprise_repo_key: /etc/pki/rpm-gpg/EX294-OFFLINE
+enterprise_repo_key_sha256: A_COMPLETER
+enterprise_repo_metadata_key: /etc/pki/rpm-gpg/EX294-OFFLINE-METADATA
+enterprise_repo_metadata_sha256: A_COMPLETER
+enterprise_public_key: A_COMPLETER
+
+# Stockage facultatif. Garder la réservation liée à l’identité by-id de la VM.
+# enterprise_storage_enabled: true
+# p15_confirm: true
+# p15_disk: /dev/disk/by-id/IDENTITE_ATTESTEE
+# p15_data_size: 2g

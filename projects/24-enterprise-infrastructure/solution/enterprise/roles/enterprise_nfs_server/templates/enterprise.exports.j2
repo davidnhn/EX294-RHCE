@@ -1,0 +1,1 @@
+/srv/ex294-enterprise-feed{% for alias in groups['webservers'] | sort %} {{ hostvars[alias].ansible_host }}(ro,sync,root_squash,no_subtree_check){% endfor %}{{ '\n' }}

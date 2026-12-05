@@ -1,0 +1,56 @@
+---
+- name: Allouer des volumes de taille absolue en conservant les données
+  # Une taille +1g serait relative à chaque passage. shrink évite la réduction.
+  community.general.lvol:
+    vg: vg_ex294
+    lv: "lv_{{ item.name }}"
+    size: "{{ item.size }}"
+    shrink: false
+    force: false
+    state: present
+  loop: "{{ p15_volumes }}"
+
+- name: Créer les systèmes de fichiers sans écraser un format
+  community.general.filesystem:
+    dev: "/dev/vg_ex294/lv_{{ item.name }}"
+    fstype: "{{ item.type }}"
+    force: false
+  loop: "{{ p15_volumes }}"
+
+- name: Monter XFS et ext4 et conserver les entrées fstab
+  ansible.posix.mount:
+    path: "{{ item.mountpoint }}"
+    src: "/dev/vg_ex294/lv_{{ item.name }}"
+    fstype: "{{ item.type }}"
+    opts: defaults
+    dump: '0'
+    passno: '0'
+    state: mounted
+  loop: "{{ p15_volumes | selectattr('mountpoint', 'defined') | list }}"
+
+- name: Étendre XFS si le volume alloué est devenu plus grand
+  # XFS doit être monté pour être agrandi. Le module compare les tailles.
+  community.general.filesystem:
+    dev: /dev/vg_ex294/lv_data
+    fstype: xfs
+    resizefs: true
+    force: false
+
+- name: Inscrire le swap ciblé dans fstab
+  # Plusieurs entrées swap peuvent légitimement utiliser none en colonne 2.
+  # La correspondance est faite sur la source exacte de ce volume.
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    regexp: '^/dev/vg_ex294/lv_swap\s+'
+    line: /dev/vg_ex294/lv_swap none swap defaults 0 0
+    validate: /usr/bin/findmnt --verify --tab-file %s
+
+- name: Observer l’usage du périphérique swap
+  ansible.builtin.command: lsblk --noheadings --output MOUNTPOINT /dev/vg_ex294/lv_swap
+  register: enterprise_storage_swap_status
+  changed_when: false
+
+- name: Activer uniquement le swap du laboratoire
+  ansible.builtin.command: swapon /dev/vg_ex294/lv_swap
+  changed_when: true
+  when: "'[SWAP]' not in enterprise_storage_swap_status.stdout"

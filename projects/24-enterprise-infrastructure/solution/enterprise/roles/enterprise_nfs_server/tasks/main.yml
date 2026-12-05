@@ -1,0 +1,63 @@
+---
+- name: Créer la racine dédiée à la diffusion NFS
+  ansible.builtin.file:
+    path: /srv/ex294-enterprise-feed
+    owner: root
+    group: root
+    mode: '0755'
+    state: directory
+
+- name: Rendre le catalogue depuis les trois fiches de site
+  ansible.builtin.template:
+    src: catalog.txt.j2
+    dest: /srv/ex294-enterprise-feed/catalog.txt
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Publier une liste d’exports limitée aux deux adresses des web
+  ansible.builtin.template:
+    src: enterprise.exports.j2
+    dest: /etc/exports.d/ex294-enterprise.exports
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Recharger les exports entreprise
+
+- name: Activer le serveur de fichiers
+  ansible.builtin.systemd_service:
+    name: nfs-server
+    enabled: true
+    state: started
+
+- name: Autoriser le service NFSv4 dans la zone privée
+  ansible.posix.firewalld:
+    service: nfs
+    zone: internal
+    permanent: true
+    immediate: true
+    state: enabled
+
+- name: Retirer l’exposition NFS de la zone publique du scénario
+  ansible.posix.firewalld:
+    service: nfs
+    zone: public
+    permanent: true
+    immediate: true
+    state: disabled
+
+- name: Charger la définition avant que les clients ne se connectent
+  ansible.builtin.meta: flush_handlers
+
+- name: Relever la politique réellement active
+  ansible.builtin.command: exportfs -s
+  register: enterprise_nfs_server_exports
+  changed_when: false
+
+- name: Réappliquer la configuration si son export a été retiré du runtime
+  # Le parseur complet et indépendant rejette en plus les exports trop larges.
+  ansible.builtin.command: exportfs -ra
+  changed_when: true
+  when: >-
+    enterprise_nfs_server_exports.stdout_lines
+    | select('match', '^/srv/ex294-enterprise-feed\s') | list | length == 0

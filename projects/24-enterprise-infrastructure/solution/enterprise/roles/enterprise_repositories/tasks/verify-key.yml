@@ -1,0 +1,22 @@
+---
+- name: Relever SHA-256 et attributs de la clé copiée par l’opérateur
+  ansible.builtin.stat:
+    path: "{{ item.path }}"
+    follow: false
+    checksum_algorithm: sha256
+  register: enterprise_repositories_key
+  loop:
+    - {path: "{{ enterprise_repo_key }}", sha256: "{{ enterprise_repo_key_sha256 }}"}
+    - {path: "{{ enterprise_repo_metadata_key }}", sha256: "{{ enterprise_repo_metadata_sha256 }}"}
+
+- name: Confirmer la provenance de la clé avant de lui faire confiance
+  ansible.builtin.assert:
+    that:
+      - item.stat.isreg | default(false)
+      - item.stat.uid == 0
+      - item.stat.gid == 0
+      - item.stat.mode in ['0644', '0444']
+      - item.stat.checksum == item.item.sha256
+  loop: "{{ enterprise_repositories_key.results }}"
+  loop_control:
+    label: "{{ item.item.path }}"

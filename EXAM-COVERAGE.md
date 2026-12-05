@@ -2,6 +2,8 @@
 
 La [matrice publique](EXAM-OBJECTIVES.md) définit les 58 identifiants. Les huit sujets sont des créations pédagogiques. Les trois derniers comportent chacun 19 tâches sur 240 minutes, pour 300 points.
 
+Les fiches [Aurore](exams/exam-06/self-assessment.md), [Méridien](exams/exam-07/self-assessment.md) et [Sillage](exams/exam-08/self-assessment.md) donnent un protocole d’autoévaluation des preuves O. Le [parc entreprise](projects/24-enterprise-infrastructure/solution/enterprise/synthese.md) permet de réviser des objectifs dans un scénario intégré sans modifier les huit barèmes.
+
 | Niveau | Interprétation |
 | --- | --- |
 | DOCUMENTED | L’objectif, les projets et le contrat de preuve sont documentés. |

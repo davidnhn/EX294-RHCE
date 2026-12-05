@@ -1,0 +1,17 @@
+---
+- name: Importer la clé RPM vérifiée
+  ansible.builtin.rpm_key:
+    key: "{{ enterprise_repo_key }}"
+    state: present
+
+- name: Déclarer le dépôt RPM local avec les deux contrôles de signature
+  ansible.builtin.yum_repository:
+    name: "{{ enterprise_repo_id }}"
+    description: Dépôt approuvé pour le parc entreprise EX294
+    baseurl: "{{ enterprise_repo_url }}"
+    gpgkey: "{{ ['file://' ~ enterprise_repo_key, 'file://' ~ enterprise_repo_metadata_key] | unique | list }}"
+    enabled: true
+    gpgcheck: true
+    repo_gpgcheck: true
+    sslverify: true
+    state: present

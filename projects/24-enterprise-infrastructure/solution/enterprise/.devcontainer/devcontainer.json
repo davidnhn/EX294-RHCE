@@ -1,0 +1,30 @@
+{
+  "name": "EX294 Ansible Core 2.16",
+  "image": "localhost/ex294-ee:2.16.15",
+  "remoteUser": "ex294",
+  "updateRemoteUserUID": false,
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+  "workspaceFolder": "/workspace",
+  "containerEnv": {
+    "ANSIBLE_CONFIG": "/workspace/ansible.cfg",
+    "ANSIBLE_NAVIGATOR_CONFIG": "/workspace/ansible-navigator.yml",
+    "ANSIBLE_HOST_KEY_CHECKING": "True"
+  },
+  "overrideCommand": true,
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "redhat.ansible",
+        "ms-python.python"
+      ],
+      "settings": {
+        "ansible.ansible.path": "/opt/ex294/bin/ansible",
+        "ansible.config.path": "/workspace/ansible.cfg",
+        "ansible.executionEnvironment.enabled": false,
+        "ansible.validation.lint.enabled": true,
+        "ansible.validation.lint.path": "/opt/ex294/bin/ansible-lint",
+        "python.defaultInterpreterPath": "/opt/ex294/bin/python"
+      }
+    }
+  }
+}

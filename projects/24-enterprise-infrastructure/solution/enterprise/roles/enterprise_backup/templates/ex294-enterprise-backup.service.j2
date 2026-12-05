@@ -1,0 +1,7 @@
+[Unit]
+Description=Copie d’archive du catalogue entreprise
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/local/sbin/ex294-enterprise-backup /srv/ex294-enterprise-feed /var/lib/ex294-enterprise-backup

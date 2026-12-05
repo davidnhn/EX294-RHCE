@@ -1,0 +1,3 @@
+---
+enterprise_role_packages: [nfs-utils, tar, gzip, util-linux, curl, lsof]
+enterprise_storage_enabled: false

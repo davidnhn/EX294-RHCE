@@ -1,0 +1,10 @@
+---
+# Versions du parcours. L’installation hors ligne emploie les archives vérifiées.
+collections:
+  - name: ansible.posix
+    version: '1.6.2'
+  - name: community.general
+    version: '10.7.0'
+roles:
+  - name: ex294_local_notice
+    src: .local/archives/ex294_local_notice.tar.gz

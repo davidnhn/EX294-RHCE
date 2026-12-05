@@ -1,0 +1,9 @@
+---
+- name: Montrer le titre, son type et les données de rendu sans écrire sur la cible
+  ansible.builtin.debug:
+    msg:
+      titre: "{{ enterprise_web_title }}"
+      type: "{{ enterprise_web_title | ansible.builtin.type_debug }}"
+      environnement: "{{ enterprise_environment }}"
+      alias: "{{ inventory_hostname }}"
+      texte: "{{ lookup('ansible.builtin.template', 'status.txt.j2') | trim }}"

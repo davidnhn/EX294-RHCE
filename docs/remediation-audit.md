@@ -1,5 +1,11 @@
 # Audit correctif EX294
 
+## Lot 8 · Vues de contrôle et infrastructure autonome
+
+Les sondes de contenu d’Aurore et du témoin de Méridien utilisent l’élévation attendue pour les fichiers protégés. La fixture WSL exerce les commandes réelles des rubriques avec root et nobody. Les critères de review des trois sujets ont une fiche d’autoévaluation. Les [constats sur les huit rubriques](grader-audit.md) documentent la portée de cette revue.
+
+Le [parc autonome](../projects/24-enterprise-infrastructure/solution/enterprise/README.md) isole ses sources et vérifie l’état sans charger les rôles de déploiement. L’export exclut le dépôt parent, les sujets et les entrées privées. Le [protocole du lot 9](../projects/24-enterprise-infrastructure/solution/enterprise/validation.md) exige les transactions signées, les contrôles RHEL, la persistance et la reconstruction sur VM. Consulter le [journal](validation.md) pour les résultats effectivement observés.
+
 Base auditée `5d8f8e1734409993c9b511a2cc1fd85e4f3fd822`. Branche `improvement/rhce-training-v2`. Revue réalisée le 3 décembre 2026.
 
 **Haute** signale un succès trompeur, un état persistant non couvert ou un scénario de stockage insuffisamment protégé. **Moyenne** signale une preuve partielle ou un prérequis manquant. **Faible** désigne un contrôle cohérent dont la portée mérite d’être précisée. La sévérité porte sur le parcours pédagogique.

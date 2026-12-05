@@ -1,0 +1,5 @@
+---
+- name: Recharger autofs entreprise
+  ansible.builtin.systemd_service:
+    name: autofs
+    state: reloaded

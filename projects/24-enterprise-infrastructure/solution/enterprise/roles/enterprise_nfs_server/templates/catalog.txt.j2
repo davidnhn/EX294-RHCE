@@ -1,0 +1,4 @@
+environnement={{ enterprise_environment }}
+{% for alias in groups['managed'] | sort %}
+{{ alias }}={{ hostvars[alias].enterprise_site }}
+{% endfor %}

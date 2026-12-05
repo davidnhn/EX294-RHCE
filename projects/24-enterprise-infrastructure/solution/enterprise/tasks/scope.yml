@@ -1,0 +1,16 @@
+---
+- name: Exiger le parcours complet sur le parc privé
+  ansible.builtin.assert:
+    that:
+      - ansible_play_hosts_all | sort == ['infra01', 'web01', 'web02']
+      - groups['managed'] | sort == ['infra01', 'web01', 'web02']
+      - groups['webservers'] | sort == ['web01', 'web02']
+      - groups['infrastructure'] == ['infra01']
+      - ansible_connection | default('ssh') in ['ssh', 'paramiko']
+      - ansible_host is match('^192[.]168[.]56[.](?:[1-9][0-9]?|1[0-9]{2}|2[0-4][0-9]|25[0-4])$')
+      - "(groups['managed'] | map('extract', hostvars, 'ansible_host') | unique | list | length) == 3"
+    fail_msg: Périmètre entreprise refusé. Vérifiez le réseau privé, les trois alias et la sélection.
+  become: false
+
+- name: Vérifier l’identité de laboratoire avant toute connexion privilégiée
+  ansible.builtin.import_tasks: assert-managed.yml

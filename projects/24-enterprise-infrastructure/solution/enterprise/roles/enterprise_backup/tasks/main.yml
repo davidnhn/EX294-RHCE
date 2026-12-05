@@ -1,0 +1,43 @@
+---
+- name: Créer une destination d’archive distincte et privée
+  ansible.builtin.file:
+    path: /var/lib/ex294-enterprise-backup
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Installer le script d’archive déterministe
+  ansible.builtin.copy:
+    src: backup.sh
+    dest: /usr/local/sbin/ex294-enterprise-backup
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Installer le couple service et timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: [ex294-enterprise-backup.service, ex294-enterprise-backup.timer]
+  notify: Relire les unités entreprise
+
+- name: Recharger systemd si ses unités ont été modifiées
+  ansible.builtin.meta: flush_handlers
+
+- name: Activer la planification quotidienne
+  ansible.builtin.systemd_service:
+    name: ex294-enterprise-backup.timer
+    state: started
+    enabled: true
+
+- name: Converger immédiatement sur une archive cohérente
+  # Le script compare les octets et annonce lui-même s’il a remplacé l’archive.
+  ansible.builtin.command:
+    argv: [/usr/local/sbin/ex294-enterprise-backup, /srv/ex294-enterprise-feed, /var/lib/ex294-enterprise-backup]
+  register: enterprise_backup_result
+  changed_when: enterprise_backup_result.stdout == 'UPDATED'
+  when: not ansible_check_mode

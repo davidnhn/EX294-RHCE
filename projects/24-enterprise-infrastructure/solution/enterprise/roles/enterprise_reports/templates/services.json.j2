@@ -1,0 +1,8 @@
+{# group_names est une liste locale à l’hôte. L’ordre de publication est explicite. #}
+{% set services = ['chronyd', 'firewalld'] %}
+{% set specialization = ['httpd', 'autofs'] if 'webservers' in group_names else ['nfs-server', 'ex294-enterprise-backup.timer'] %}
+{{ {
+  'environnement': enterprise_environment,
+  'site': enterprise_site,
+  'services': (services + specialization) | sort
+} | to_nice_json(indent=2, ensure_ascii=false) }}

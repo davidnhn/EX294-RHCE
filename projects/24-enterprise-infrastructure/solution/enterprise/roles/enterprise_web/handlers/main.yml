@@ -1,0 +1,5 @@
+---
+- name: Recharger Apache entreprise
+  ansible.builtin.systemd_service:
+    name: httpd
+    state: reloaded

@@ -1,0 +1,1 @@
+%ex294enterprise ALL=(root) NOPASSWD: /usr/bin/id -u

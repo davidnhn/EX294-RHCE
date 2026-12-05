@@ -1,0 +1,4 @@
+---
+# Identifiants du contrat. Les réglages de séance sont dans l’inventaire et Vault.
+enterprise_accounts_group: ex294enterprise
+enterprise_accounts_user: ex294service
