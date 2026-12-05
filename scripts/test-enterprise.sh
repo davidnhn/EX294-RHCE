@@ -11,6 +11,8 @@ mkdir -- "$workspace" "$work/out" "$work/resources"
 
 # Tester le même export ciblé que la procédure de séance.
 git -C "$repo" archive "HEAD:$subtree" | tar -xf - -C "$workspace"
+cmp -- "$repo/projects/15-storage-lvm/solution/files/inspect_disk.py" \
+    "$workspace/roles/enterprise_storage/files/inspect_disk.py"
 cd -- "$workspace"
 unset ANSIBLE_CONFIG ANSIBLE_NAVIGATOR_CONFIG ANSIBLE_COLLECTIONS_PATH ANSIBLE_ROLES_PATH
 export ANSIBLE_NOCOLOR=1
@@ -58,6 +60,7 @@ if ansible-playbook site.yml --limit web01 > "$work/refusal" 2>&1; then
     exit 1
 fi
 grep -Fq 'Périmètre entreprise refusé' "$work/refusal"
+python3 tests/check-residuals.py
 
 ansible-playbook variables.yml > "$work/variables"
 grep -Fq 'Portail du quai nord | formation | web01 | nord' "$work/variables"

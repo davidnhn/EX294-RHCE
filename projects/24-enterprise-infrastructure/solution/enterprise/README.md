@@ -53,7 +53,7 @@ ansible-vault view --vault-id enterprise@prompt "$inputs/vault.yml" |
 chmod 0600 "$inputs/reference.yml"
 ```
 
-Sur le contrôleur RHEL, relevez `rpm -q rhel-system-roles` puis `rpm -ql rhel-system-roles | grep '/usr/share/doc/'`. Ouvrez le README SELinux et confirmez `selinux_state`, `selinux_fcontexts` et `selinux_restore_dirs`. L’inclusion du rôle officiel `redhat.rhel_system_roles.selinux` intervient à l’exécution après les gardes. Si le RPM est indisponible, la phase distante RHEL reste **BLOCKED** et les exercices locaux restent accessibles. [Documentation Red Hat](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/using_selinux/configuring-selinux-by-using-rhel-system-roles)
+Sur le contrôleur RHEL, relevez `rpm -q rhel-system-roles` puis `rpm -ql rhel-system-roles | grep '/usr/share/doc/'`. Ouvrez le README SELinux et confirmez `selinux_state`, `selinux_fcontexts` et `selinux_restore_dirs`. Exécutez `ansible-playbook -i localhost, --syntax-check checks/rhel-role.yml` dans chaque runtime prévu. Le déploiement répète cette résolution côté contrôleur avant les premières modifications distantes. Si le RPM est indisponible, la phase distante RHEL reste **BLOCKED** et les autres exercices locaux restent accessibles. [Documentation Red Hat](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/using_selinux/configuring-selinux-by-using-rhel-system-roles)
 
 ## Exécuter avec Core ou Navigator natif
 

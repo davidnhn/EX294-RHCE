@@ -7,6 +7,9 @@
     - name: Vérifier les trois cibles et leur identité attestée
       ansible.builtin.import_tasks: tasks/scope.yml
 
+    - name: Vérifier la disponibilité du rôle système côté contrôleur
+      ansible.builtin.import_tasks: tasks/require-rhel-role.yml
+
     - name: Collecter les faits sur les trois VM
       ansible.builtin.setup:
 

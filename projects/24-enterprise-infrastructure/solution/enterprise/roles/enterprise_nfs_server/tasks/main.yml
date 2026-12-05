@@ -49,15 +49,6 @@
 - name: Charger la définition avant que les clients ne se connectent
   ansible.builtin.meta: flush_handlers
 
-- name: Relever la politique réellement active
-  ansible.builtin.command: exportfs -s
-  register: enterprise_nfs_server_exports
-  changed_when: false
-
-- name: Réappliquer la configuration si son export a été retiré du runtime
-  # Le parseur complet et indépendant rejette en plus les exports trop larges.
-  ansible.builtin.command: exportfs -ra
-  changed_when: true
-  when: >-
-    enterprise_nfs_server_exports.stdout_lines
-    | select('match', '^/srv/ex294-enterprise-feed\s') | list | length == 0
+- name: Vérifier et rétablir la politique NFS active
+  ansible.builtin.import_tasks: runtime.yml
+  when: not ansible_check_mode

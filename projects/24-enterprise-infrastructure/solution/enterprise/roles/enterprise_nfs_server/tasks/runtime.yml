@@ -1,0 +1,27 @@
+---
+- name: Comparer la politique chargée à la liste précise des clients
+  vars:
+    enterprise_nfs_server_probe: >-
+      {{ (playbook_dir ~ '/checks/files/verify_exports.py') | quote }} /srv/ex294-enterprise-feed
+      {{ hostvars['web01'].ansible_host | quote }} {{ hostvars['web02'].ansible_host | quote }}
+  block:
+    - name: Lire les exports actifs sans modification
+      ansible.builtin.script:
+        cmd: "{{ enterprise_nfs_server_probe }}"
+        executable: /usr/bin/python3
+      register: enterprise_nfs_server_policy
+      changed_when: false
+      # 3 désigne une politique non conforme. Une panne de lecture interrompt le play.
+      failed_when: enterprise_nfs_server_policy.rc | default(2) not in [0, 3]
+
+    - name: Recharger les déclarations persistantes en cas de dérive
+      ansible.builtin.command: exportfs -ra
+      changed_when: true
+      when: enterprise_nfs_server_policy.rc == 3
+
+    - name: Exiger une politique conforme après le rechargement
+      ansible.builtin.script:
+        cmd: "{{ enterprise_nfs_server_probe }}"
+        executable: /usr/bin/python3
+      changed_when: false
+      when: enterprise_nfs_server_policy.rc == 3

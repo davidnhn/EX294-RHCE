@@ -1,0 +1,8 @@
+---
+- name: Résoudre le rôle système SELinux sans cible distante
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Charger la définition statique du rôle officiel
+      ansible.builtin.import_role:
+        name: redhat.rhel_system_roles.selinux

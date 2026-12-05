@@ -303,6 +303,9 @@ if __name__ == "__main__":
             print(other_disks(args[1]))
         elif len(args) == 2 and args[0] == "verify-reservation":
             verify_reservation(args[1])
+        elif len(args) == 2 and args[0] == "guard-reserved":
+            # Le déploiement entreprise ne crée jamais la réservation opérateur.
+            print(reserve(args[1], create=False))
         elif len(args) == 3 and args[0] in {"plan", "verify", "verify-layout", "verify-filesystem"}:
             action, alias, data_size = args
             check = {"plan": plan, "verify": verify, "verify-layout": verify_layout, "verify-filesystem": verify_filesystem}[action]

@@ -55,5 +55,9 @@ if __name__ == "__main__":
         exports = subprocess.check_output(["exportfs", "-s"], text=True, timeout=15)
         verify_exports(exports, share, clients)
         print("Export actif limité aux clients attendus, en ro et avec root_squash.")
-    except (ValueError, OSError, subprocess.SubprocessError) as error:
-        sys.exit(f"Contrôle NFS refusé : {error}")
+    except ValueError as error:
+        print(f"Contrôle NFS refusé : {error}", file=sys.stderr)
+        sys.exit(3)
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"Impossible de lire les exports actifs : {error}", file=sys.stderr)
+        sys.exit(2)

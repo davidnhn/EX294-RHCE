@@ -108,26 +108,28 @@
           - enterprise_check_archive.stdout | trim is match('^[a-f0-9]{64}$')
       when: not enterprise_check_web
 
-    - name: Vérifier le stockage facultatif et la persistance des volumes
-      ansible.builtin.script:
-        cmd: >-
-          roles/enterprise_storage/files/inspect_disk.py verify
-          {{ p15_disk | quote }} {{ p15_data_size | default('2g') | quote }}
-        executable: /usr/bin/python3
-      become: true
-      changed_when: false
-      when: enterprise_storage_enabled | default(false)
+    - name: Contrôler le stockage facultatif sur infra01
+      when:
+        - inventory_hostname == 'infra01'
+        - enterprise_storage_enabled | default(false) | bool
+      block:
+        - name: Vérifier le stockage facultatif et la persistance des volumes
+          ansible.builtin.script:
+            cmd: >-
+              roles/enterprise_storage/files/inspect_disk.py verify
+              {{ p15_disk | quote }} {{ p15_data_size | default('2g') | quote }}
+            executable: /usr/bin/python3
+          become: true
+          changed_when: false
 
-    - name: Comparer le témoin et sa déclaration de stockage
-      ansible.builtin.slurp:
-        src: /srv/ex294-data/enterprise-witness.txt
-      register: enterprise_check_witness
-      when: enterprise_storage_enabled | default(false)
+        - name: Comparer le témoin et sa déclaration de stockage
+          ansible.builtin.slurp:
+            src: /srv/ex294-data/enterprise-witness.txt
+          register: enterprise_check_witness
 
-    - name: Exiger le témoin attendu sur le volume déjà contrôlé
-      ansible.builtin.assert:
-        that: enterprise_check_witness.content | b64decode | trim == 'Stockage entreprise ' ~ enterprise_environment
-      when: enterprise_storage_enabled | default(false)
+        - name: Exiger le témoin attendu sur le volume déjà contrôlé
+          ansible.builtin.assert:
+            that: enterprise_check_witness.content | b64decode | trim == 'Stockage entreprise ' ~ enterprise_environment
 
     - name: Relever le boot ID pour la preuve de persistance
       ansible.builtin.command: cat /proc/sys/kernel/random/boot_id
