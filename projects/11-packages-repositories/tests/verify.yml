@@ -29,8 +29,11 @@
             repo = config['ex294-lab']
             assert repo.getboolean('enabled'), 'dépôt désactivé'
             assert repo.getboolean('gpgcheck'), 'contrôle GPG inactif'
+            assert repo.getboolean('repo_gpgcheck'), 'signature des métadonnées non exigée'
+            assert not repo.getboolean('skip_if_unavailable'), 'dépôt indisponible ignoré'
             assert repo['baseurl'] == 'file:///var/tmp/ex294-11-repo', 'origine différente'
-            assert repo['gpgkey'] == 'file:///var/tmp/ex294-11-repo/key.asc', 'clé différente'
+            keys = {f'file:///var/tmp/ex294-11-repo/{name}' for name in ('key.asc', 'repo-key.asc')}
+            assert set(repo['gpgkey'].split()) == keys, 'clés différentes'
       changed_when: false
     - name: Contrôler la signature demandée et la version
       ansible.builtin.assert:

@@ -32,7 +32,9 @@
             repo = config['ex294-l3']
             assert repo.getboolean('enabled')
             assert repo.getboolean('gpgcheck')
+            assert repo.getboolean('repo_gpgcheck')
             assert not repo.getboolean('skip_if_unavailable')
             assert repo['baseurl'] == 'file:///var/tmp/ex294-11-l3-repo'
-            assert repo['gpgkey'] == 'file:///var/tmp/ex294-11-l3-repo/key.asc'
+            keys = {f'file:///var/tmp/ex294-11-l3-repo/{name}' for name in ('key.asc', 'repo-key.asc')}
+            assert set(repo['gpgkey'].split()) == keys
       changed_when: false

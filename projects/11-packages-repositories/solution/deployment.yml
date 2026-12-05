@@ -5,6 +5,7 @@
   become: true
   any_errors_fatal: true
   vars:
+    p11_target_repo_dir: /var/tmp/ex294-11-l3-repo
     p11_deploy_profile: "{{ 'webservers' if 'webservers' in group_names else 'infrastructure' }}"
     p11_deploy_packages:
       webservers: [jq]
@@ -16,20 +17,24 @@
       ansible.builtin.assert:
         that:
           - "p11_key_fingerprint | default('') is match('^[A-Fa-f0-9]{40,64}$')"
+          - "p11_metadata_key_sha256 | default('') is match('^[a-f0-9]{64}$')"
           - "p11_deploy_tree_version | default('') is match('^[A-Za-z0-9._+~]+-[A-Za-z0-9._+~]+$')"
   tasks:
     - name: Distribuer les RPM signés et leurs métadonnées
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/../../../.lab/rpmrepo/"
-        dest: /var/tmp/ex294-11-l3-repo/
+        dest: "{{ p11_target_repo_dir }}/"
         owner: root
         group: root
         mode: '0644'
         directory_mode: '0755'
 
+    - name: Attester la clé qui signe repomd.xml avant la transaction
+      ansible.builtin.import_tasks: tasks/verify-metadata-key.yml
+
     - name: Importer seulement la clé dont l'empreinte est approuvée
       ansible.builtin.rpm_key:
-        key: /var/tmp/ex294-11-l3-repo/key.asc
+        key: "{{ p11_target_repo_dir }}/key.asc"
         fingerprint: "{{ p11_key_fingerprint }}"
         state: present
 
@@ -37,9 +42,12 @@
       ansible.builtin.yum_repository:
         name: ex294-l3
         description: Dépôt signé de pratique EX294 L3
-        baseurl: file:///var/tmp/ex294-11-l3-repo
-        gpgkey: file:///var/tmp/ex294-11-l3-repo/key.asc
+        baseurl: "file://{{ p11_target_repo_dir }}"
+        gpgkey:
+          - "file://{{ p11_target_repo_dir }}/key.asc"
+          - "file://{{ p11_target_repo_dir }}/repo-key.asc"
         gpgcheck: true
+        repo_gpgcheck: true
         enabled: true
         skip_if_unavailable: false
         state: present

@@ -7,6 +7,7 @@
     p11_package: tree
     p11_package_version: ""
     p11_repository_dir: "{{ playbook_dir }}/../../../.lab/rpmrepo/"
+    p11_target_repo_dir: /var/tmp/ex294-11-repo
   pre_tasks:
     - name: Vérifier l’identité de laboratoire
       ansible.builtin.import_tasks: ../../../lab/tasks/assert-managed.yml
@@ -15,20 +16,24 @@
       ansible.builtin.assert:
         that:
           - "p11_key_fingerprint | default('') is match('^[A-Fa-f0-9]{40,64}$')"
+          - "p11_metadata_key_sha256 | default('') is match('^[a-f0-9]{64}$')"
           - "p11_package is match('^[A-Za-z0-9_.+-]+$')"
 
     - name: Copier le dépôt préparé et sa clé
       ansible.builtin.copy:
         src: "{{ p11_repository_dir }}"
-        dest: /var/tmp/ex294-11-repo/
+        dest: "{{ p11_target_repo_dir }}/"
         owner: root
         group: root
         mode: '0644'
         directory_mode: '0755'
 
+    - name: Attester la clé qui signe repomd.xml avant la transaction
+      ansible.builtin.import_tasks: tasks/verify-metadata-key.yml
+
     - name: Enregistrer la clé après contrôle de l’empreinte
       ansible.builtin.rpm_key:
-        key: /var/tmp/ex294-11-repo/key.asc
+        key: "{{ p11_target_repo_dir }}/key.asc"
         fingerprint: "{{ p11_key_fingerprint }}"
         state: present
 
@@ -36,10 +41,14 @@
       ansible.builtin.yum_repository:
         name: ex294-lab
         description: Dépôt signé de pratique EX294
-        baseurl: file:///var/tmp/ex294-11-repo
+        baseurl: "file://{{ p11_target_repo_dir }}"
         enabled: true
         gpgcheck: true
-        gpgkey: file:///var/tmp/ex294-11-repo/key.asc
+        repo_gpgcheck: true
+        gpgkey:
+          - "file://{{ p11_target_repo_dir }}/key.asc"
+          - "file://{{ p11_target_repo_dir }}/repo-key.asc"
+        skip_if_unavailable: false
         state: present
 
     - name: Installer la version requise

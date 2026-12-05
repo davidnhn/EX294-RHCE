@@ -55,6 +55,7 @@ def baseline(expected):
             "URL et clé locales du dépôt")
     require(all(section.getboolean(flag) for flag in ("enabled", "gpgcheck", "repo_gpgcheck")),
             "Dépôt activé et signatures RPM et métadonnées exigées")
+    require(not section.getboolean("skip_if_unavailable"), "Un dépôt indisponible doit interrompre la transaction")
     run("rpm", "-q", *sorted(set(expected["packages"])))
 
     group = grp.getgrnam("ex294enterprise")

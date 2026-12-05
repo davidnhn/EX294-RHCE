@@ -6,16 +6,19 @@ Sur `infra01` préparée, relevez `dnf repolist --enabled` et `rpm -q tree` avan
 
 ## TP sur VM
 
-Depuis la racine du dépôt sur le contrôleur, préparez `.lab/rpmrepo/` avec repodata, les RPM et key.asc. Travaillez avec la trame dans une branche d’exercice.
+Depuis la racine du dépôt sur le contrôleur, préparez `.lab/rpmrepo/` à partir du [dépôt hors ligne](../../docs/offline-rhel10.md). Gardez ensemble les RPM originaux, `repodata/repomd.xml` et sa signature. Travaillez avec la trame dans une branche d’exercice.
 
-1. Créez `.lab/rpmrepo/`. Téléchargez `tree` (ou un RPM de test signé) et les dépendances nécessaires du dépôt natif. Par exemple, utilisez `dnf download --resolve --alldeps --destdir .lab/rpmrepo tree` avec le plugin download. Préparez `repodata` avec `createrepo_c .lab/rpmrepo`.
-2. Placez la clé publique correspondante sous `.lab/rpmrepo/key.asc`. Vérifiez la signature du RPM avec `rpmkeys --checksig --verbose paquet.rpm` et comparez l’empreinte publiée. Le projet utilise une clé de signature pour les paquets retenus.
-3. Déclarez un dépôt local via `yum_repository`, importez la clé avec `rpm_key`, puis limitez la transaction à ce dépôt. Si vous choisissez un autre RPM, fournissez `p11_package` également au correcteur.
+1. Téléchargez `tree` et ses dépendances depuis les sources approuvées, en suivant la procédure RPM hors ligne. Générez les métadonnées et signez-les après le dernier changement de contenu.
+2. Conservez `repo-key.asc` et placez sous `key.asc` la clé publique Red Hat qui signe les RPM du scénario. Si `rpm-keys.asc` du bundle contient plusieurs clés, extrayez la clé approuvée qui signe les RPM retenus. Contrôlez séparément l’empreinte OpenPGP du signataire des RPM et le SHA-256 du fichier de clé des métadonnées.
+3. Configurez `gpgcheck=1` et `repo_gpgcheck=1`, importez la clé RPM avec `rpm_key`, puis limitez la transaction à ce dépôt. Si vous choisissez un autre RPM, fournissez `p11_package` également au correcteur.
 
 Comparez votre travail à la [solution](solution/site.yml). Appliquez-la puis lancez le contrôle séparé.
 
 ```bash
-ansible-playbook projects/11-packages-repositories/solution/site.yml -e p11_key_fingerprint=EMPREINTE_APPROUVEE
+read -r -p 'Empreinte OpenPGP approuvée des RPM · ' fingerprint
+read -r -p 'SHA-256 attesté de repo-key.asc · ' metadata_sha
+ansible-playbook projects/11-packages-repositories/solution/site.yml \
+  -e "p11_key_fingerprint=$fingerprint" -e "p11_metadata_key_sha256=$metadata_sha"
 ansible-playbook projects/11-packages-repositories/tests/verify.yml
 ```
 

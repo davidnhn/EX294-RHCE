@@ -13,5 +13,6 @@
     enabled: true
     gpgcheck: true
     repo_gpgcheck: true
+    skip_if_unavailable: false
     sslverify: true
     state: present

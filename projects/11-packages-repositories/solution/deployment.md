@@ -1,12 +1,14 @@
 # Correction · Installer un profil de paquets depuis un dépôt signé
 
-Préparez le dépôt comme au [TP de base](../02-guided-lab.md) en téléchargeant ensemble les trois paquets avec leurs dépendances dans `.lab/rpmrepo`. Les RPM doivent être signés par la clé approuvée. Pour chaque lot de RPM, vérifiez les signatures avec `rpmkeys --checksig --verbose CHEMIN_RPM`. Construisez `repodata` avec `createrepo_c .lab/rpmrepo`. Pour `tree`, relevez `VERSION-RELEASE` avec `rpm -qp --qf '%{VERSION}-%{RELEASE}\n' CHEMIN_RPM_TREE`. L’article pratique ci-dessous part d’un snapshot où ce paquet est absent ou déjà à la bonne version.
+Préparez le dépôt comme au [TP de base](../02-guided-lab.md) en téléchargeant ensemble les trois paquets avec leurs dépendances dans `.lab/rpmrepo`. Vérifiez les signatures des RPM et signez `repomd.xml` en suivant la [procédure hors ligne](../../../docs/offline-rhel10.md). Pour `tree`, relevez `VERSION-RELEASE` avec `rpm -qp --qf '%{VERSION}-%{RELEASE}\n' CHEMIN_RPM_TREE`. Sur le snapshot de preuve, `tree` doit être absent pour observer une installation réelle.
 
 ```bash
 p=projects/11-packages-repositories
 read -r -p 'Empreinte approuvée de key.asc : ' fingerprint
+read -r -p 'SHA-256 attesté de repo-key.asc · ' metadata_sha
 read -r -p 'VERSION-RELEASE de tree : ' tree_version
-args=(-e "p11_key_fingerprint=$fingerprint" -e "p11_deploy_tree_version=$tree_version")
+args=(-e "p11_key_fingerprint=$fingerprint" -e "p11_metadata_key_sha256=$metadata_sha" \
+  -e "p11_deploy_tree_version=$tree_version")
 bash scripts/check-convergence.sh --expect-hosts web01,web02,infra01 "$p/solution/deployment.yml" "$p/tests/deployment.yml" "${args[@]}"
 ```
 

@@ -1,0 +1,14 @@
+---
+- name: Lire l’empreinte de la clé qui signe les métadonnées
+  ansible.builtin.stat:
+    path: "{{ p11_target_repo_dir }}/repo-key.asc"
+    follow: false
+    checksum_algorithm: sha256
+  register: p11_repo_metadata_key
+
+- name: Exiger la clé de métadonnées approuvée par l’opérateur
+  ansible.builtin.assert:
+    that:
+      - p11_repo_metadata_key.stat.isreg | default(false)
+      - p11_repo_metadata_key.stat.uid == 0
+      - p11_repo_metadata_key.stat.checksum == p11_metadata_key_sha256
