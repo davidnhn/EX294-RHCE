@@ -1,5 +1,7 @@
 # Validation
 
+Le [registre RHEL 10 du lot 9](vm-validation.md) suit la préparation du parc, l’attestation des VM et la validation des 25 projets et des huit examens.
+
 ## Niveaux de preuve
 
 | Niveau | Contrôle | Preuve |
