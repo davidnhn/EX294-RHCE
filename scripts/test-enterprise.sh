@@ -9,13 +9,8 @@ trap 'rm -rf -- "$work"' EXIT
 workspace="$work/espace entreprise"
 mkdir -- "$workspace" "$work/out" "$work/resources"
 
-# La copie de CI vient de la révision testée. L’option --worktree sert au test avant commit.
-if [[ ${1-} == --worktree ]]; then
-    tar -C "$repo/$subtree" --exclude=.local --exclude=.lab --exclude=__pycache__ -cf - . |
-        tar -xf - -C "$workspace"
-else
-    git -C "$repo" archive "HEAD:$subtree" | tar -xf - -C "$workspace"
-fi
+# Tester le même export ciblé que la procédure de séance.
+git -C "$repo" archive "HEAD:$subtree" | tar -xf - -C "$workspace"
 cd -- "$workspace"
 unset ANSIBLE_CONFIG ANSIBLE_NAVIGATOR_CONFIG ANSIBLE_COLLECTIONS_PATH ANSIBLE_ROLES_PATH
 export ANSIBLE_NOCOLOR=1

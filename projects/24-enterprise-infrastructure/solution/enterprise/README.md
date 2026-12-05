@@ -21,6 +21,7 @@ mkdir -m 0700 "$workspace" "$trusted"
 subtree=projects/24-enterprise-infrastructure/solution/enterprise
 git archive "$revision:$subtree" | tar -xf - -C "$workspace"
 git archive "$revision:$subtree" | tar -xf - -C "$trusted"
+chmod -R a-w "$trusted"
 printf '%s\n' "$revision"
 ```
 

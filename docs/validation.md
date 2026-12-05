@@ -190,3 +190,18 @@ Parmi les mutations, le témoin correct sur un mauvais XFS aboutit à 276/300 et
 | **BLOCKED** | Les déploiements, reboot, reconstructions et prises de snapshots sur RHEL 10 restent à exécuter au lot 9. L’interface de VS Code, les connexions SSH de séance, les transactions RPM signées, les manipulations LVM, les droits de comptes, les rôles système et le réseau privé sont des preuves opérateur ou VM encore à observer. |
 
 Les refus résiduels du lot 6 couvrent aussi la réservation opérateur absente, la perte d’activation après un nouveau `boot_id` dans chacun des cinq anciens sujets et la distinction entre un outil de correction indisponible et le binaire d’un paquet à installer. Aucune commande de restauration n’est déclenchée par le correcteur.
+
+## Lot 8 · Infrastructure d’entreprise autonome
+
+Essais du 5 décembre 2026 sous WSL Ubuntu 24.04, Python 3.12 et Core 2.16.15. Le [protocole entreprise](../projects/24-enterprise-infrastructure/solution/enterprise/validation.md) donne les commandes de preuve et les validations du lot 9.
+
+| État | Périmètre exercé |
+| --- | --- |
+| **STATIC_VALIDATED** | Les 98 tests existants et trois régressions supplémentaires réussissent. Les huit rubriques, 25 projets et 120 objectifs sont vérifiés. Le lint couvre 146 fichiers du parcours et 29 fichiers Ansible de la variante entreprise. |
+| **LOCAL_VALIDATED · examens** | Les commandes réelles des quatre sondes refusent l’accès à `nobody` et réussissent sous root, sur des fichiers et parents temporaires aux modes demandés. Les fiches recouvrent 248 points pour Aurore, 75 pour Méridien et 166 pour Sillage. Le clone Aurore vérifie le bare, l’ascendance, le SHA publié et la configuration active. |
+| **LOCAL_VALIDATED · portabilité** | Export du seul projet dans `Espace entreprise`, puis résolution de la configuration de la copie. Installation des collections 1.6.2 et 10.7.0 depuis les archives du bundle et du rôle externe depuis le tarball local. Sélection partielle refusée avant connexion, titres par hôte et de groupe, défaut de rôle et extra-var confirmés avec Core et Navigator natif. Le rôle des rapports et la notice sont rejoués sans changement. |
+| **LOCAL_VALIDATED · données** | Le catalogue NFS rendu correspond aux trois sites. Le lecteur accepte l’export limité en lecture seule et refuse la variante serveur en écriture. Une archive réelle est restaurée à l’octet près, puis la variante tronquée est refusée. Le Vault de séance est généré, ouvert et contrôlé sans afficher le jeton. |
+| **OCI_VALIDATED · local** | Le bundle a passé la vérification des 63 ressources. Dans un moteur Docker temporaire isolé sans accès réseau, l’index de l’EE importé est `sha256:308e61f21f6b552a69863eb66f267545b0a77e207944a6e7da305f945edfa3dc`. Navigator a lancé Core 2.16.15, lu `/workspace/ansible.cfg` dans le projet exporté monté en lecture seule, affiché le graphe et validé la syntaxe. Le rendu local avec l’extra-var OCI produit les deux pages attendues. |
+| **BLOCKED** | Le RPM RHEL System Roles et les VM ne sont pas disponibles pour constater les transactions signées, les états déployés et leur convergence, les refus et écritures LVM, les montages et services distants, le reboot et la reconstruction. L’ouverture graphique du Dev Container reste à observer. |
+
+Le moteur OCI a été lancé avec le stockage containerd pour conserver l’identifiant d’index approuvé. Le premier essai en stockage VFS présentait l’identifiant de configuration au garde du lot 4, qui l’a refusé. La preuve réussie conserve le même garde et la même archive attestée.

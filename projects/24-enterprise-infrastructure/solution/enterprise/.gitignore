@@ -3,3 +3,8 @@
 *.retry
 .ansible-navigator.log
 __pycache__/
+operator.yml
+vault.yml
+vault-pass
+reference.yml
+known_hosts
